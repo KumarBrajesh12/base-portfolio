@@ -53,19 +53,17 @@ export default async function TopicPage({ params }: { params: { slug: string[] }
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
         <VisitTracker visit={{ slug: `/${slug.join('/')}`, title: meta.title, category: meta.category, description: meta.description || '' }} />
         
-        <div className="lg:grid lg:grid-cols-[1fr_250px] lg:gap-12 relative">
-          {/* Left Column: Content */}
-          <div className="min-w-0">
-            <header className="mb-6 md:mb-10 lg:flex lg:items-center lg:justify-between gap-6">
-              <div className="flex-1">
-                <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-2">
-                  {meta.title}
-                </h1>
-                <div className="flex items-center gap-3 text-sm text-gray-400">
-                  <span className="bg-[#272727] px-2.5 py-1 rounded-md text-gray-300">
-                    {meta.category}
-                  </span>
-                </div>
+        <div className="relative">
+          {/* Main Content: Scrolled freely */}
+          <div className="lg:mr-72 min-w-0">
+            <header className="mb-6 md:mb-10">
+              <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-2">
+                {meta.title}
+              </h1>
+              <div className="flex items-center gap-3 text-sm text-gray-400">
+                <span className="bg-[#272727] px-2.5 py-1 rounded-md text-gray-300">
+                  {meta.category}
+                </span>
               </div>
             </header>
 
@@ -83,7 +81,7 @@ export default async function TopicPage({ params }: { params: { slug: string[] }
             </div>
           </div>
 
-          {/* Right Column: Shortcut Sidebar (Desktop only) */}
+          {/* Persistent Shortcuts Sidebar: Fixed to screen */}
           <aside className="hidden lg:block">
             {headings && <ShortcutPills headings={headings} />}
           </aside>
