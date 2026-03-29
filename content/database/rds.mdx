@@ -1,0 +1,115 @@
+---
+title: Amazon RDS (Relational Database Service)
+category: AWS Cloud
+icon: https://icon.icepanel.io/AWS/Service-Icons/Database/RDS.svg
+description: Comprehensive guide to managed relational databases (Postgres, MySQL, Aurora), high availability, and performance tuning.
+---
+
+## What is RDS?
+
+Amazon Relational Database Service (Amazon RDS) makes it easy to set up, operate, and scale a relational database in the AWS Cloud. It provides cost-efficient and resizable capacity while automating time-consuming administration tasks such as hardware provisioning, database setup, patching, and backups.
+
+### Why RDS?
+Managing databases is hard. RDS handles the **"undifferentiated heavy lifting"** of database management, allowing you to focus on your application and data instead of scaling or backing up servers.
+
+---
+
+## Supported Database Engines
+
+RDS supports six familiar database engines:
+1. **Amazon Aurora**: High-performance, AWS-native relational database (compatible with MySQL and PostgreSQL).
+2. **PostgreSQL**
+3. **MySQL**
+4. **MariaDB**
+5. **Oracle**
+6. **Microsoft SQL Server**
+
+---
+
+## Core Concepts & Features
+
+### 1. Multi-AZ Deployment (High Availability)
+RDS automatically provisions and maintains a synchronous "standby" replica in a different Availability Zone (AZ).
+- **Failover**: If the primary instance fails, RDS automatically fails over to the standby instance within minutes.
+- **Goal**: Disaster recovery and uptime, not read performance.
+
+### 2. Read Replicas (Scalability)
+RDS uses the database's native replication feature to create a read-only copy of the primary database instance.
+- **Asynchronous**: Updates from the primary are replicated to the read replicas asynchronously.
+- **Goal**: Scaling read-heavy workloads (e.g., reporting, BI).
+
+### 3. Backups
+- **Automated Backups**: Enabled by default. RDS creates a daily snapshot and records transaction logs. Allows Point-in-Time Recovery (PITR).
+- **Manual Snapshots**: User-initiated. They are kept until you explicitly delete them.
+
+### 4. Storage Types
+- **General Purpose SSD (gp2, gp3)**: Balanced price/performance.
+- **Provisioned IOPS SSD (io1)**: High-performance storage for I/O-intensive workloads.
+- **Magnetic**: Legacy, low-cost storage.
+
+---
+
+## Architecture & Flows
+
+<Mermaid chart={`graph TD;
+    App[Web App] -->|Write/Read| Prim[RDS Primary Instance - AZ1]
+    Prim -->|Sync Replication| Standby[RDS Standby - AZ2]
+    Prim -->|Async Replication| Read1[Read Replica 1]
+    Prim -->|Async Replication| Read2[Read Replica 2]
+    App -.->|Read Only Queries| Read1
+    App -.->|Read Only Queries| Read2
+`} />
+
+---
+
+## Setup & Configuration (Step-by-Step)
+
+### 1. Create a DB Subnet Group
+RDS needs to know which subnets in your VPC it can use.
+- **Requirement**: Must include subnets in at least two different Availability Zones.
+
+### 2. Create Security Group
+- **Inbound**: Allow Port 5432 (Postgres) or 3306 (MySQL) from your application servers' security group.
+
+### 3. Launch DB Instance
+```bash
+aws rds create-db-instance \
+    --db-instance-identifier my-postgres-db \
+    --db-instance-class db.t3.micro \
+    --engine postgres \
+    --allocated-storage 20 \
+    --master-username bjadmin \
+    --master-user-password MySecurePassword123 \
+    --vpc-security-group-ids sg-0123456789abcdef0 \
+    --db-subnet-group-name my-db-subcategory-group
+```
+
+---
+
+## Best Practices
+
+- **Never Publicly Accessible**: Keep your RDS instances in private subnets with restricted security group rules.
+- **Monitoring**: Use **Enhanced Monitoring** and **Performance Insights** to identify slow queries.
+- **Encryption**: Always enable **Encryption at Rest** using KMS.
+- **Multi-AZ for Production**: Ensure high availability for critical databases.
+- **IAM Database Authentication**: Use IAM to manage database access instead of passwords where supported.
+
+---
+
+## Common Mistakes
+
+- **Public Access**: Making the database reachable from the internet (`0.0.0.0/0`).
+- **Ignoring Storage Growth**: Running out of storage (enable Storage Auto-scaling).
+- **Not Testing Backups**: Failing to practice Point-in-Time Recovery before a real disaster.
+- **Sizing**: Choosing an instance class too small for the peak load.
+
+---
+
+## Interview Questions (Self-Check)
+
+1. **What is the difference between Multi-AZ and Read Replicas?**
+   > *Multi-AZ is for high availability and disaster recovery (synchronous). Read Replicas are for scaling read performance (asynchronous).*
+2. **How does RDS handle patching?**
+   > *You can define a "Maintenance Window" during which RDS will apply patches.*
+3. **What is Amazon Aurora?**
+   > *A cloud-native relational database that is 5x faster than standard MySQL and 3x faster than standard PostgreSQL.*

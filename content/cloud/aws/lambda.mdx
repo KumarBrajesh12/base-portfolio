@@ -1,0 +1,130 @@
+---
+title: AWS Lambda (Serverless Compute)
+category: AWS Cloud
+icon: https://icon.icepanel.io/AWS/Service-Icons/Compute/Lambda.svg
+description: Comprehensive guide to event-driven compute, function-as-a-service (FaaS), execution lifecycles, and performance optimization.
+---
+
+## What is AWS Lambda?
+
+AWS Lambda is a serverless compute service that lets you run code without provisioning or managing servers. Lambda executes your code only when needed and scales automatically, from a few requests per day to thousands per second. You pay only for the compute time you consume—there is no charge when your code is not running.
+
+### Why Serverless?
+Traditional computing requires **managing infrastructure** (CPU, OS, Patching). Lambda abstracts all that away, allowing you to focus strictly on your **business logic**.
+
+---
+
+## Core Concepts & Features
+
+### 1. Function-as-a-Service (FaaS)
+You upload your code (the function) to AWS Lambda. Each function has a handler that Lambda calls when an event triggers it.
+
+### 2. Event Sources (Triggers)
+Lambda is **event-driven**. Common triggers include:
+- **S3**: Trigger a function when a file is uploaded.
+- **DynamoDB**: Trigger a function when a record is updated.
+- **API Gateway**: Trigger a function when an HTTP request is received.
+- **SNS/SQS**: Trigger a function when a message is published to a topic or queue.
+
+### 3. Execution Role
+An IAM role that you associate with the function. Lambda assumes this role when it executes the function, allowing it to access other AWS services.
+
+### 4. Concurrent Executions
+Lambda scales by running multiple instances of your function in parallel.
+- **Burst Limit**: The number of concurrent executions allowed at once.
+- **Reserved Concurrency**: Guarantees a certain number of concurrent executions for a specific function.
+- **Provisioned Concurrency**: Keeps functions "warm" and ready to respond in double-digit milliseconds.
+
+---
+
+## Pricing Model
+
+You pay for:
+1. **Requests**: The number of times your function is called.
+2. **Duration**: The time it takes for your code to execute (measured in milliseconds).
+3. **Memory Allocation**: You choose the memory (from 128 MB to 10 GB), and AWS allocates CPU power proportionally.
+
+---
+
+## Architecture & Flows
+
+<Mermaid chart={`graph LR;
+    User[Client Application] -->|HTTP Request| API[API Gateway]
+    API -->|Trigger| Lambda[AWS Lambda Function]
+    Lambda -->|Read/Write| DB[(DynamoDB)]
+    Lambda -->|Log Events| Logs[CloudWatch Logs]
+`} />
+
+---
+
+## Setup & Configuration (Step-by-Step)
+
+### 1. Create Execution Role
+Lambda needs permission to log to CloudWatch.
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "logs:CreateLogGroup",
+      "Resource": "arn:aws:logs:us-east-1:123456789012:*"
+    }
+  ]
+}
+```
+
+### 2. Write a Function (Node.js)
+```javascript
+export const handler = async (event) => {
+  console.log("Event received: ", JSON.stringify(event));
+  
+  const response = {
+    statusCode: 200,
+    body: JSON.stringify('Hello from Lambda!'),
+  };
+  
+  return response;
+};
+```
+
+### 3. Deploy via AWS CLI
+```bash
+# Create Function
+aws lambda create-function \
+    --function-name my-first-lambda \
+    --runtime nodejs20.x \
+    --role arn:aws:iam::123456789012:role/service-role/my-lambda-role \
+    --handler index.handler \
+    --zip-file fileb://function.zip
+```
+
+---
+
+## Performance & Best Practices
+
+- **Minimize Package Size**: Keep deployment packages small (e.g., exclude unnecessary dependencies) to reduce cold start times.
+- **Handler Code vs Initialization Code**: Put database connection code **outside** the handler so it can be reused across multiple function executions.
+- **Memory Optimization**: Monitor memory usage and adjust accordingly. More memory also gives more CPU power.
+- **Environment Variables**: Use them to store configuration (e.g., DB connection strings) instead of hardcoding.
+- **Error Handling**: Implement retries and use **Dead Letter Queues (DLQ)** for failed asynchronous executions.
+
+---
+
+## Common Mistakes
+
+- **Cold Starts**: Not optimizing code or using VPC-enabled functions improperly, causing high latency on initial requests.
+- **Timeouts**: Setting the timeout too low for long-running tasks or too high for quick ones (leading to wasted costs if the function hangs).
+- **Public Keys in Code**: Not using AWS Secrets Manager or Environment Variables for sensitive data.
+- **Over-provisioning Memory**: Choosing 2 GB of memory for a task that only needs 128 MB.
+
+---
+
+## Interview Questions (Self-Check)
+
+1. **What is a "Cold Start" in AWS Lambda?**
+   > *The latency that occurs when Lambda starts a new execution environment to handle a request.*
+2. **How do you monitor Lambda functions?**
+   > *Using CloudWatch Logs (for debugging) and CloudWatch Metrics (for performance stats).*
+3. **What is the maximum execution duration (timeout) for a Lambda function?**
+   > *15 minutes (900 seconds).*

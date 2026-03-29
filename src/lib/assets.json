@@ -1,0 +1,13 @@
+{
+  "tech_logos": {
+    "S3": "https://icon.icepanel.io/AWS/Service-Icons/Storage/Simple-Storage-Service.svg",
+    "EC2": "https://icon.icepanel.io/AWS/Service-Icons/Compute/EC2.svg",
+    "IAM": "https://icon.icepanel.io/AWS/Service-Icons/Security-Identity-Compliance/IAM.svg",
+    "VPC": "https://icon.icepanel.io/AWS/Service-Icons/Networking-Content-Delivery/VPC.svg",
+    "RDS": "https://icon.icepanel.io/AWS/Service-Icons/Database/RDS.svg",
+    "Lambda": "https://icon.icepanel.io/AWS/Service-Icons/Compute/Lambda.svg",
+    "Terraform": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/terraform.svg",
+    "MongoDB": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/mongodb.svg",
+    "Security": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/owasp.svg"
+  }
+}

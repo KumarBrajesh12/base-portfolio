@@ -1,0 +1,135 @@
+---
+title: Amazon VPC (Virtual Private Cloud)
+category: AWS Cloud
+icon: https://icon.icepanel.io/AWS/Service-Icons/Networking-Content-Delivery/VPC.svg
+description: Comprehensive guide to your private virtual network in the AWS Cloud, including subnets, routing, IGW, and NAT.
+---
+
+## What is VPC?
+
+Amazon Virtual Private Cloud (Amazon VPC) is a logically isolated section of the AWS Cloud where you can launch AWS resources in a virtual network that you've defined. You have complete control over your virtual networking environment, including selection of your own IP address range, creation of subnets, and configuration of route tables and network gateways.
+
+### Why VPC?
+If AWS is a public cloud, VPC is your **private digital datacenter**. Every resource (EC2, RDS, Lambda) starts inside a VPC. It provides the isolation needed to secure your applications from the rest of the world.
+
+---
+
+## Core Components
+
+### 1. IPv4 CIDR Block
+The range of private IP addresses for your VPC (e.g., `10.0.0.0/16`).
+- **Private Subnets**: Resources that do not have a direct route to the internet.
+- **Public Subnets**: Resources that have a route to the internet via an Internet Gateway.
+
+### 2. Subnets
+A range of IP addresses in your VPC.
+- **Public Subnet**: Connected to an **Internet Gateway (IGW)**.
+- **Private Subnet**: Usually connected to a **NAT Gateway** to get outbound internet access without being reachable from the outside.
+
+### 3. Route Tables
+A set of rules (routes) that determine where network traffic is directed.
+- **Local Route**: Allows communication between resources within the same VPC.
+- **IGW Route**: A rule (`0.0.0.0/0` -> `igw-id`) makes a subnet "public".
+
+### 4. Internet Gateway (IGW)
+Allows communication between your VPC and the internet.
+- **Horizontally Scalable**: Highly available and managed by AWS.
+- **Prerequisite**: A public IP must be assigned to the resource for it to use the IGW.
+
+### 5. NAT Gateway (Network Address Translation)
+Allows resources in a **private subnet** to connect to the internet (e.g., for software updates) but prevents the internet from initiating a connection with those resources.
+- **Cost**: Managed by AWS and charged per hour + per GB processed.
+- **Placement**: Must be placed in a **public subnet**.
+
+---
+
+## VPC Security
+
+### Security Groups (Instance Level)
+- Act as a virtual firewall for your **instance** to control inbound and outbound traffic.
+- **Stateful**: If you allow an inbound request, the outbound response is automatically allowed.
+- **Rules**: You can only create "Allow" rules.
+
+### Network ACLs (Subnet Level)
+- Act as a firewall for controlling traffic in and out of one or more **subnets**.
+- **Stateless**: You must explicitly define both inbound and outbound rules.
+- **Rules**: You can create both "Allow" and "Deny" rules.
+
+---
+
+## Architecture & Flows
+
+<Mermaid chart={`graph TD;
+    User[Internet User] -->|443| IGW[Internet Gateway]
+    IGW -->|Route| PubSub[Public Subnet]
+    PubSub -->|Allowed| ALB[Load Balancer]
+    ALB -->|Forward| PrivSub[Private Subnet]
+    PrivSub -->|Security Group| EC2[EC2 App Server]
+    NAT[NAT Gateway] -->|Outbound Only| IGW
+    PrivSub -.->|Updates| NAT
+`} />
+
+---
+
+## Setup & Configuration (Step-by-Step)
+
+### 1. Create VPC
+```bash
+aws ec2 create-vpc --cidr-block 10.0.0.0/16
+```
+
+### 2. Create Subnets
+```bash
+# Public Subnet
+aws ec2 create-subnet --vpc-id vpc-123456 --cidr-block 10.0.1.0/24
+
+# Private Subnet
+aws ec2 create-subnet --vpc-id vpc-123456 --cidr-block 10.0.2.0/24
+```
+
+### 3. Attach Internet Gateway
+```bash
+# Create IGW
+aws ec2 create-internet-gateway
+
+# Attach to VPC
+aws ec2 attach-internet-gateway --vpc-id vpc-123456 --internet-gateway-id igw-098765
+```
+
+### 4. Create Route to Internet
+```bash
+# Create route table for public subnet
+aws ec2 create-route-table --vpc-id vpc-123456
+
+# Add a route for internet traffic
+aws ec2 create-route --route-table-id rtb-112233 --destination-cidr-block 0.0.0.0/0 --gateway-id igw-098765
+```
+
+---
+
+## Best Practices
+
+- **Private by Default**: Place your databases and backend servers in private subnets.
+- **Security Hub**: Regularly review VPC Flow Logs to monitor traffic patterns.
+- **Minimize NAT Gateway Usage**: High costs. Use **VPC Endpoints** for AWS services (like S3/DynamoDB) to keep traffic inside the AWS network and save money.
+- **CIDR Selection**: Don't overlap with your home/office network if you plan to use a VPN.
+
+---
+
+## Common Mistakes
+
+- **Routing Tables**: Forgetting to associate a route table with a subnet.
+- **IGW Attachment**: Not attaching the Internet Gateway to the VPC.
+- **NACLS vs Security Groups**: Confusing stateless vs stateful rules.
+- **Public IP Allocation**: Expecting an EC2 in a public subnet to reach the internet without an assigned Public IP.
+
+---
+
+## Interview Questions (Self-Check)
+
+1. **What is the difference between a Security Group and a Network ACL?**
+   > *Security Group is instance-level and stateful (allow only). NACL is subnet-level and stateless (allow/deny).*
+2. **How does a resource in a private subnet reach the internet?**
+   > *Through a NAT Gateway placed in a public subnet.*
+3. **What is a VPC Peering connection?**
+   > *A networking connection between two VPCs that enables you to route traffic between them using private IPv4 addresses.*

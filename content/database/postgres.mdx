@@ -1,0 +1,26 @@
+---
+title: PostgreSQL
+category: Databases
+description: Core relational database management system emphasizing extensibility and SQL compliance.
+---
+
+## What is PostgreSQL?
+
+PostgreSQL is a powerful, open-source object-relational database system with over 35 years of active development that has earned it a strong reputation for reliability, feature robustness, and performance.
+
+### Use Case
+
+- Financial systems
+- Geographic Information Systems (GIS) with PostGIS
+- General-purpose enterprise backend database
+
+## Core Concepts
+
+- **ACID Compliant**: Complete support for Atomicity, Consistency, Isolation, Durability.
+- **MVCC**: Multi-Version Concurrency Control allows readers to not block writers.
+- **Extensions**: System extensions like `pg_stat_statements` or `uuid-ossp`.
+
+<Mermaid chart={`graph TD;
+    API[Web App Backend] -->|Connection Pooler e.g. PgBouncer| PG[PostgreSQL Main]
+    PG -->|Streaming Replication| PGB[Postgres Read Replica]
+`} />

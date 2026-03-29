@@ -1,0 +1,107 @@
+---
+title: OWASP Top 10 (Web Application Security)
+category: Security
+icon: https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/owasp.svg
+description: Comprehensive security guide to the most critical web application security risks and how to mitigate them.
+---
+
+## What is OWASP Top 10?
+
+The **Open Web Application Security Project (OWASP)** is a nonprofit foundation that works to improve the security of software. The **OWASP Top 10** is a standard awareness document for developers and web application security. It represents a broad consensus about the most critical security risks to web applications.
+
+### Why Security?
+A single breach can lead to data loss, financial ruin, and loss of user trust. Understanding the most common attack vectors is the first step toward building **Defensive Code**.
+
+---
+
+## Core Security Risks (Top 5 Focused)
+
+### 1. Broken Access Control
+When users can act outside of their intended permissions.
+- **Example**: Changing the user ID in a URL (e.g., `api/user/10` to `api/user/11`) and successfully viewing another user's private data.
+- **Mitigation**: Implement strict **server-side checks** for every request. Never rely on the client or URL for authorization.
+
+### 2. Cryptographic Failures (Sensitive Data Exposure)
+Failure to protect data in transit and at rest.
+- **Example**: Storing passwords in plain text or using weak hashing algorithms (MD5).
+- **Mitigation**: Use strong, salted hashing (e.g., Argon2 or Bcrypt). Enforce **TLS (HTTPS)** for all data in transit.
+
+### 3. Injection (SQLi, XSS)
+When untrusted data is sent to an interpreter as part of a command or query.
+- **Example (SQLi)**: Injecting `' OR 1=1 --` into a login form to bypass authentication.
+- **Mitigation**: Use **parameterized queries** (e.g., Mongoose, Sequelize, or `pg`). **Sanitize** all user inputs.
+
+### 4. Insecure Design
+Design flaws that cannot be fixed by coding (e.g., using a secret question for password reset that is easily guessable).
+- **Mitigation**: Use threat modeling and established security design patterns from the start.
+
+### 5. Security Misconfiguration
+Insecure default configurations, open cloud storage, or overly verbose error messages.
+- **Example**: Leaving an S3 bucket public or showing a full stack trace to an end-user.
+- **Mitigation**: Use **automated tools** (like AWS Security Hub) to scan for misconfigurations. Remove unused features and defaults.
+
+---
+
+## Architecture of a Secure Request
+
+<Mermaid chart={`graph LR;
+    User[Client Application] -->|HTTPS| ALB[Load Balancer / WAF]
+    ALB -->|WAF Filters| App[Application Server]
+    App -->|Input Sanitization| Logic[Business Logic]
+    Logic -->|Parameterized Query| DB[(Database)]
+    DB --> Logic
+    Logic -->|Sanitized JSON| User
+`} />
+
+- **WAF (Web Application Firewall)**: Filters out common attacks (SQLi, XSS) before they reach your server.
+- **Defense in Depth**: Applying multiple layers of security so if one fails, others are still in place.
+
+---
+
+## Setup & Best Practices (Step-by-Step)
+
+### 1. Hashing Passwords (Node.js)
+```javascript
+import bcrypt from 'bcrypt';
+
+// 1. Hash a password before saving
+const saltRounds = 12;
+const hashedPassword = await bcrypt.hash("MyPassword123", saltRounds);
+
+// 2. Compare when logging in
+const match = await bcrypt.compare("MyPassword123", hashedPassword);
+```
+
+### 2. Secure HTTP Headers (Helmet)
+```javascript
+import helmet from 'helmet';
+import express from 'express';
+
+const app = express();
+app.use(helmet()); // Sets Security Headers (XSS Filter, HSTS, etc.)
+```
+
+---
+
+## The Principle of Least Privilege
+Always give a user or service the **minimum amount of access** it needs to perform its job.
+- **Example**: Don't give an EC2 instance `AdministratorAccess` if it only needs to read from one S3 bucket.
+
+---
+
+## Common Mistakes
+
+- **Trusting Client Data**: Never assume that data coming from the frontend (URLs, LocalStorage, Hidden Fields) is safe.
+- **Storing Secrets in Code**: Hardcoding API keys or DB passwords in your repository. Use **Environment Variables** (`.env`).
+- **Ignoring Dependency Updates**: Using old versions of libraries with known vulnerabilities. Use `npm audit` regularly.
+
+---
+
+## Interview Questions (Self-Check)
+
+1. **What is SQL Injection?**
+   > *A common attack where an attacker inserts malicious SQL code into an input field, which is then executed by the database.*
+2. **How does HTTPS protect data?**
+   > *It encrypts the communication between the client and the server, preventing attackers from "sniffing" sensitive information like passwords or credit card numbers.*
+3. **What is Cross-Site Scripting (XSS)?**
+   > *An attack where a malicious script is injected into a website and executed in the browsers of other users.*

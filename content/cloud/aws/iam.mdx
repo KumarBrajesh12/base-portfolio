@@ -1,0 +1,149 @@
+---
+title: Amazon IAM (Identity and Access Management)
+category: AWS Cloud
+icon: https://icon.icepanel.io/AWS/Service-Icons/Security-Identity-Compliance/IAM.svg
+description: Comprehensive security guide to managing AWS identities, permissions, groups, and multi-factor authentication.
+---
+
+## What is IAM?
+
+AWS Identity and Access Management (IAM) is a web service that helps you securely control access to AWS resources. You use IAM to control who is authenticated (signed in) and authorized (has permissions) to use resources.
+
+### Why IAM?
+IAM is the fundamental security layer of AWS. Without IAM, your resources are wide open or completely locked down. It allows you to grant specific permissions to coworkers, applications, and services without sharing long-term credentials like passwords or access keys.
+
+---
+
+## Core Concepts
+
+### 1. Users
+A user represents a person or an application that interacts with AWS.
+- **Root User**: The email address you used to create the AWS account. Has full access to everything. **Never use the root user for daily tasks.**
+- **IAM User**: Created within the account for specific people or services.
+
+### 2. Groups
+A collection of IAM users. Permissions assigned to a group are automatically applied to all users within that group.
+- **Example**: An "Admins" group with full access, a "Developers" group with read/write access.
+
+### 3. Roles
+An identity that you can create in your account that has specific permissions.
+- **Difference from Users**: Roles do not have passwords or access keys.
+- **Temporary Access**: Intended to be assumable by anyone who needs it (users, applications, other AWS services).
+- **Use Case**: Give an EC2 instance permission to access an S3 bucket without hardcoding keys on the server.
+
+### 4. Policies
+A JSON document that defines permissions.
+- **Managed Policies**: Created and managed by AWS (e.g., `AdministratorAccess`).
+- **Customer Managed Policies**: Created and managed by you.
+- **Inline Policies**: Embedded directly into a single user, group, or role.
+
+---
+
+## JSON Policy Structure Explained
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "VisualEditor0",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::my-bucket-name/*"
+      ],
+      "Condition": {
+        "IpAddress": {
+          "aws:SourceIp": "203.0.113.0/24"
+        }
+      }
+    }
+  ]
+}
+```
+- **Version**: Policy language version. Always use `2012-10-17`.
+- **Statement**: Array of rule objects.
+- **Sid**: (Optional) Statement ID.
+- **Effect**: `Allow` or `Deny`.
+- **Action**: The specific AWS operations you are allowing (e.g., `s3:PutObject`).
+- **Resource**: The AWS resource the policy applies to (ARN).
+- **Condition**: (Optional) Under what circumstances the policy is in effect (e.g., Source IP, Time).
+
+---
+
+## Multi-Factor Authentication (MFA)
+
+MFA adds an extra layer of security. Even if a password is compromised, the attacker still needs the physical MFA device/app.
+- **Virtual MFA**: Apps like Google Authenticator or Authy.
+- **Universal 2nd Factor (U2F)**: Hardware keys (e.g., YubiKey).
+- **Hardware MFA Device**: A standalone physical token.
+
+---
+
+## Architecture & Flows
+
+### How IAM Evaluation Works
+1. **Default Deny**: All requests are denied by default.
+2. **Explicit Allow**: A policy must explicitly say "Allow".
+3. **Explicit Deny**: If any policy says "Deny", the request is rejected immediately, even if another policy says "Allow".
+
+<Mermaid chart={`graph TD;
+    Req[IAM Request] --> DenyCheck{Explicit Deny?}
+    DenyCheck -->|Yes| Fail[Access Denied]
+    DenyCheck -->|No| AllowCheck{Explicit Allow?}
+    AllowCheck -->|Yes| Pass[Access Granted]
+    AllowCheck -->|No| Fail
+`} />
+
+---
+
+## Setup & Configuration (Step-by-Step)
+
+### 1. Secure Root User
+- Change root password.
+- **Enable MFA** immediately.
+- Delete root access keys.
+
+### 2. Create Admin User
+- Create a new IAM user (e.g., `bj-admin`).
+- Attach the `AdministratorAccess` policy.
+- Use this user instead of root for daily work.
+
+### 3. Create Group and Users
+```bash
+# Create a Group
+aws iam create-group --group-name Developers
+
+# Attach Policy to Group
+aws iam attach-group-policy --group-name Developers --policy-arn arn:aws:iam::aws:policy/AmazonS3FullAccess
+
+# Create a User
+aws iam create-user --user-name john-doe
+
+# Add User to Group
+aws iam add-user-to-group --user-name john-doe --group-name Developers
+```
+
+---
+
+## Best Practices
+
+- **Principal of Least Privilege**: Grant only the permissions required for the task.
+- **Use IAM Roles for Services**: Never store access keys on EC2 instances.
+- **Rotate Credentials**: Change passwords and keys every 90 days.
+- **Enable CloudTrail**: Log all IAM actions for auditing.
+- **Strong Password Policy**: Require length, symbols, and rotation.
+
+---
+
+## Interview Questions (Self-Check)
+
+1. **What is the difference between a User and a Role?**
+   > *A User is a permanent identity with long-term credentials. A Role is temporary and meant to be assumed by entities like applications or other AWS accounts.*
+2. **If a user has an 'Allow' policy for S3 but their Group has a 'Deny' policy for S3, what happens?**
+   > *The user is denied. 'Deny' always overrides 'Allow' in IAM evaluation logic.*
+3. **How does an application running on an EC2 instance get permissions to AWS?**
+   > *By attaching an IAM Role to the EC2 instance (Instance Profile).*

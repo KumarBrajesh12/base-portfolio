@@ -1,0 +1,120 @@
+---
+title: Amazon EC2 (Elastic Compute Cloud)
+category: AWS Cloud
+icon: https://icon.icepanel.io/AWS/Service-Icons/Compute/EC2.svg
+description: Comprehensive guide to resizable compute capacity, instance types, purchasing models, and networking security.
+---
+
+## What is EC2?
+
+Amazon Elastic Compute Cloud (Amazon EC2) provides scalable computing capacity in the AWS Cloud. It eliminates the need to invest in hardware up front, so you can develop and deploy applications faster. You can use Amazon EC2 to launch as many or as few virtual servers as you need, configure security and networking, and manage storage.
+
+### Why EC2?
+Before cloud computing, scaling required physical server procurement. EC2 allows "Elastic" scaling—meaning you can grow or shrink your compute power in minutes based on demand.
+
+---
+
+## Core Concepts
+
+### 1. Instances
+An instance is a virtual server in the AWS Cloud. You choose the CPU, memory, storage, and networking capacity based on your needs.
+
+### 2. AMI (Amazon Machine Image)
+A template that contains the software configuration (operating system, application server, and applications) required to launch your instance.
+- **AWS Marketplace**: AMIs from third-party vendors.
+- **Community AMIs**: Shared by other AWS users.
+- **My AMIs**: Your own custom-built images.
+
+### 3. Instance Types
+Optimized for different use cases:
+- **General Purpose (T, M)**: Balanced CPU/Memory. Best for web servers/small DBs.
+- **Compute Optimized (C)**: High-performance processors. Best for batch processing/media encoding.
+- **Memory Optimized (R, X, High Memory)**: Fast performance for workloads that process large data sets in memory (RAM).
+- **Storage Optimized (I, D, H)**: High, sequential read and write access to very large data sets on local storage.
+- **Accelerated Computing (P, G, F)**: Use hardware accelerators (GPUs/FPGAs).
+
+---
+
+## Purchasing Options (Cost Optimization)
+
+| Model | Description | Use Case |
+| --- | --- | --- |
+| **On-Demand** | Pay by the second/hour. No commitment. | Short-term, unpredictable workloads. |
+| **Reserved Instances** | 1 or 3-year commitment. Up to 72% discount. | Steady-state, predictable usage. |
+| **Savings Plans** | Flexible commitment ($/hour). | Broad usage across EC2/Lambda/Fargate. |
+| **Spot Instances** | Use spare AWS capacity. Up to 90% discount. | Fault-tolerant, flexible start/end times. |
+| **Dedicated Hosts** | Physical server fully dedicated to you. | Compliance, restrictive software licenses. |
+
+---
+
+## Setup & Configuration
+
+### Launching an EC2 Instance (Step-by-Step)
+
+1. **Choose AMI**: Select "Amazon Linux 2023" for a modern, lightweight Linux environment.
+2. **Select Instance Type**: Choose `t3.micro` if you are using the Free Tier.
+3. **Configure Network**: 
+   - Select your **VPC**.
+   - Assign a **Public IP** if you need internet access.
+4. **Add Storage**: Configure Root Volume (EBS). Usually 8GB - 20GB for Linux.
+5. **Security Group**: 
+   - Add rule: **Port 22 (SSH)** from "My IP".
+   - Add rule: **Port 80 (HTTP)** from "0.0.0.0/0".
+6. **Key Pair**: Create and download your `.pem` file. **Never lose this!**
+
+### Accessing via SSH
+
+```bash
+# Set permissions (Linux/Mac)
+chmod 400 my-key-pair.pem
+
+# Connect
+ssh -i "my-key-pair.pem" ec2-user@<public-ip-address>
+```
+
+---
+
+## Architecture & Security
+
+### Security Groups (Stateful)
+Security groups act as a virtual firewall for your instance to control inbound and outbound traffic.
+- **Stateful**: If you allow an inbound request, the outbound response is automatically allowed.
+
+### Network ACLs (Stateless)
+Applied at the Subnet level.
+- **Stateless**: Inbound and outbound rules must be defined explicitly.
+
+<Mermaid chart={`graph TD;
+    User[Internet User] -->|Port 80| SG[Security Group]
+    SG -->|Allowed| EC2[EC2 Instance]
+    EC2 -->|Response| SG
+    SG -->|Auto-Allowed| User
+`} />
+
+---
+
+## Best Practices
+
+- **Role-Based Access**: Use **IAM Roles** instead of hardcoding AWS access keys inside your code on the instance.
+- **Auto Scaling**: Use Auto Scaling Groups (ASG) to ensure you have the right number of instances to handle the load.
+- **EBS Snapshots**: Regularly back up your data volumes.
+- **Instance Metadata Service (IMDSv2)**: Ensure you use Version 2 for better security against SSRF attacks.
+
+---
+
+## Common Mistakes
+
+- **Opening SSH to 0.0.0.0/0**: Allows anyone in the world to attempt brute-force login.
+- **Using On-Demand for everything**: Leads to significantly higher AWS bills.
+- **Storing sensitive data on Instance Store**: Data is lost once the instance is stopped or terminated (use EBS for persistence).
+
+---
+
+## Interview Questions
+
+1. **What is the difference between stopping and terminating an instance?**
+   > *Stopping "shuts down" the virtual machine (data on EBS remains). Terminating deletes the instance and usually its associated EBS volumes.*
+2. **How do you scale an EC2 instance horizontally?**
+   > *By using an Auto Scaling Group (ASG) combined with an Elastic Load Balancer (ELB).*
+3. **Can you change the instance type of a running instance?**
+   > *No, you must stop the instance first, changing the instance type, and then start it again.*
