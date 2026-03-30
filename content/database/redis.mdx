@@ -1,0 +1,326 @@
+---
+title: Redis (In-Memory Data Store)
+category: Databases
+icon: https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/redis.svg
+description: High-performance, in-memory key-value data store used as a database, cache, message broker, and streaming engine.
+---
+
+## 📌 What is Redis?
+
+**Redis (Remote Dictionary Server)** is an open-source, in-memory data structure store. It is one of the most popular databases in the world, primarily used for its extreme speed and versatility.
+
+*   **Ultra-Fast**: Operates entirely in RAM, delivering sub-millisecond latency.
+*   **Data Structures**: Supports strings, hashes, lists, sets, sorted sets, and more.
+*   **Versatile**: Can be used as a primary database, a caching layer, or a message broker.
+
+---
+
+## ❓ Why Redis Exists
+
+**Problem with Traditional Databases:**
+*   **Disk Latency**: Relational databases (SQL) store data on disk, which is significantly slower than RAM.
+*   **High Latency**: Frequent read/write operations can slow down application response times.
+*   **Scaling Load**: Directly hitting the main database for every single user request can lead to crashes during traffic spikes.
+
+**With Redis:**
+*   **In-Memory Speed**: Data is stored and accessed from RAM, making it perfect for high-speed tasks.
+*   **Reduced DB Load**: Frequently accessed data is cached in Redis, shielding the main database from heavy traffic.
+*   **Real-Time Performance**: Ideal for leaderboards, session management, and real-time analytics.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Key-Value Store
+Redis stores data as a mapping between a unique **Key** and a **Value**.
+*   **Key**: A unique string used to identify the data.
+*   **Value**: Can be a simple string or a complex data structure.
+
+### 2. Supported Data Structures
+| Type | Best For |
+| :--- | :--- |
+| **String** | Simple caches, counters, and session tokens. |
+| **Hash** | Storing objects with multiple fields (e.g., User profiles). |
+| **List** | Message queues and chronologically ordered data. |
+| **Set** | Unique collections (e.g., unique IP addresses). |
+| **Sorted Set** | Leaderboards and prioritized queues. |
+
+### 3. Persistence Options
+Even though Redis is in-memory, it can persist data to disk:
+*   **RDB (Redis Database)**: Periodic point-in-time snapshots of the dataset.
+*   **AOF (Append Only File)**: Logs every write operation received by the server.
+
+### 4. TTL (Time To Live)
+The ability to set an expiration time on any key. Once the time expires, Redis automatically deletes the key.
+
+### 5. Pub/Sub (Messaging)
+A messaging pattern where "Publishers" send messages to channels without knowing who the "Subscribers" are.
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Getting Started with Redis (Step-by-Step)
+
+1.  **Install Redis**:
+    ```bash
+    # On Ubuntu/Debian
+    sudo apt install redis-server
+    ```
+2.  **Start the Server**:
+    ```bash
+    redis-server
+    ```
+3.  **Connect via CLI**:
+    ```bash
+    redis-cli
+    ```
+4.  **Basic Commands**:
+    ```bash
+    # Set a key
+    SET user:101 "John Doe"
+    
+    # Get a key
+    GET user:101
+    
+    # Set with Expiry (10 seconds)
+    SET session:token "xyz123" EX 10
+    ```
+
+---
+
+## 🏗️ Architecture
+
+### The Cache-Aside Pattern
+This is the most common way to implement Redis as a caching layer for your application.
+
+<Mermaid chart={`graph TD;
+    App[Application] -->|1. Check Cache| Redis[Redis Cache]
+    Redis -->|Cache Hit| App
+    Redis -->|2. Cache Miss| DB[(Main Database)]
+    DB -->|3. Return Data| App
+    App -->|4. Update Cache| Redis
+`} />
+
+---
+
+## ⚙️ Advanced Setup Scenarios (Edge Cases)
+
+### ⚡ 1. Caching Layer Strategy
+**🛠️ Setup:** Implement the "Cache-Aside" pattern to reduce database load and speed up page renders.
+
+### 🔄 2. Intelligent Cache Invalidation
+**Problem:** Data in the database changes, but the cache still shows old data.
+**🛠️ Solution:** Use a combination of **TTL** (short expiration) and manual "Purge" commands whenever a database `UPDATE` or `DELETE` occurs.
+
+### 📈 3. High Availability (Redis Sentinel)
+**🛠️ Setup:** Use Redis Sentinel to monitor your primary and replica nodes, providing automatic failover if the primary node goes down.
+
+### 🔁 4. Global Session Management
+**🛠️ Use Case:** Storing user session tokens in Redis so that multiple backend servers can authenticate users in a stateless way.
+
+### 📦 5. Distributed Rate Limiting
+**🛠️ Setup:** Use a Redis counter with an expiration to limit how many API calls a user can make per minute.
+
+### 🔐 6. Securing Redis
+**🛠️ Strategy:**
+1.  **Require Password**: Enable `requirepass` in `redis.conf`.
+2.  **Bind to Localhost**: Prevent external access by binding to `127.0.0.1`.
+3.  **Disable Dangerous Commands**: Use `rename-command` to hide commands like `FLUSHALL`.
+
+### ⚠️ 7. Preventing Data Loss
+**🛠️ Solution:** Enable **AOF persistence with `everysec` fsync policy** to ensure that at most 1 second of data is lost during a crash.
+
+### 🌐 8. Redis Clustering (Scaling)
+**🛠️ Setup:** Use Redis Cluster to automatically shard your data across multiple Redis nodes, allowing you to scale past the memory limits of a single server.
+
+### 🔄 9. Real-Time Chat (Pub/Sub)
+**🛠️ Use Case:** Use Redis Pub/Sub to broadcast chat messages to thousands of connected users instantly.
+
+### ⚠️ 10. Memory Eviction (Memory Full)
+**Problem:** Redis is out of RAM.
+**🛠️ Solution:** Set a `maxmemory` limit and an eviction policy like **allkeys-lru** (Least Recently Used) to automatically delete old data to make room for new data.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **No TTL on Caches**: Filling up memory with data that is no longer needed.
+*   **Using Redis as a Primary DB without Persistence**: Losing all your data after a server reboot.
+*   **Storing Massive Objects**: Storing multi-megabyte strings in a single key, which blocks the single-threaded Redis process.
+*   **Running without a Password**: Exposing your entire in-memory dataset to the internet.
+
+---
+
+## 🏆 Best Practices
+
+*   **Use Keyspaces**: Use colons to organize your keys (e.g., `user:101:profile`).
+*   **Monitor Memory**: Always keep an eye on `used_memory` and set memory limits early.
+*   **Choose the Right Structure**: Don't use a String if a Hash or Set would be more efficient.
+*   **Keep it Local**: Whenever possible, run Redis in the same network/VPC as your application to minimize latency.
+
+---
+
+## 🎯 Top 20 Interview Questions — Redis
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is Redis?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An open-source, in-memory data structure store used as a database, cache, and message broker.
+</div>
+</details>
+
+<details>
+<summary><strong>2. Why is Redis so fast?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It stores data in RAM and uses highly optimized data structures, avoiding slow disk I/O operations.
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is TTL?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Time To Live. It is the expiration time assigned to a key after which the key is automatically deleted.
+</div>
+</details>
+
+<details>
+<summary><strong>4. Is Redis single-threaded?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Yes, its core request-handling process is single-threaded, which simplifies architecture and ensures data consistency without complex locking.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is the difference between Redis and a Relational DB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Redis is in-memory and NoSQL (fast but limited by RAM); Relational DBs are disk-based and structured (slower but handles massive persistence).
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. What are the key data structures in Redis?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Strings, Hashes, Lists, Sets, and Sorted Sets.
+</div>
+</details>
+
+<details>
+<summary><strong>7. Explain RDB vs. AOF persistence?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+RDB takes snapshots at intervals (fast recovery, slight data loss); AOF logs every write (slower recovery, highly durable).
+</div>
+</details>
+
+<details>
+<summary><strong>8. What is the "Cache-Aside" pattern?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An application strategy where the app first checks the cache; if the data isn't there, it fetches it from the DB and then updates the cache.
+</div>
+</details>
+
+<details>
+<summary><strong>9. How does Redis handle Pub/Sub?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It allows clients to subscribe to channels and publishers to send messages to those channels, facilitating real-time communication.
+</div>
+</details>
+
+<details>
+<summary><strong>10. What is an "Eviction Policy"?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Rules followed by Redis to decide which data to delete when the `maxmemory` limit is reached (e.g., LRU - Least Recently Used).
+</div>
+</details>
+
+<details>
+<summary><strong>11. What is Redis Sentinel?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A system designed to manage Redis instances, providing monitoring, notifications, and automatic failover.
+</div>
+</details>
+
+<details>
+<summary><strong>12. What are Atomic Operations in Redis?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Operations that complete entirely without interruption, ensuring data integrity even with multiple simultaneous clients (e.g., `INCR`).
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. How do you scale Redis to handle Terabytes of data?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By using **Redis Cluster** to shard data across multiple physical or virtual servers.
+</div>
+</details>
+
+<details>
+<summary><strong>14. How do you handle "Cache Stampede"?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By using locking (Redlock) or background refreshing of keys before they expire to prevent all consumers from hitting the DB at once when a hot key expires.
+</div>
+</details>
+
+<details>
+<summary><strong>15. What is the "Redlock" algorithm?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A distributed locking mechanism that ensures a lock is valid across multiple Redis nodes in a cluster.
+</div>
+</details>
+
+<details>
+<summary><strong>16. How to optimize memory usage in Redis?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use Hashes for small objects, enable compression, and use the `MEMORY USAGE` command to identify large keys.
+</div>
+</details>
+
+<details>
+<summary><strong>17. Redis vs. Memcached?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Redis supports more data types, persistence, and clustering; Memcached is simpler and strictly used for caching strings/objects.
+</div>
+</details>
+
+<details>
+<summary><strong>18. What happens during a Redis fork (BGSAVE)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Redis creates a child process to write the snapshot to disk using "Copy-On-Write" to minimize the impact on the main process performance.
+</div>
+</details>
+
+<details>
+<summary><strong>19. How to design a leaderboard using Redis?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use the **Sorted Set (ZSET)** structure, which automatically sorts members by their score.
+</div>
+</details>
+
+<details>
+<summary><strong>20. Why use Redis for Rate Limiting?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Its speed and atomic `INCR` command allow you to track and limit millions of API requests per second with negligible overhead.
+</div>
+</details>
+
+---
+
+## ⚡ Important Points (Cheat Sheet)
+
+*   **RAM Only**: Speed is king, but memory is limited.
+*   **TTL is Mandatory**: Never cache without an expiration plan.
+*   **Cache-Aside**: The pattern you'll use 90% of the time.
+*   **Persistent if needed**: Choose between RDB (snapshots) or AOF (logs).
+*   **Structures Matter**: Use Hashes for objects, Strings for simple values.
+
+---
+
+## 🚀 Summary
+
+Redis is the **heart of high-performance modern applications**. By offloading the burden of frequent data access from your main database to memory, it ensures that your application remains responsive and scalable under even the most extreme traffic conditions.

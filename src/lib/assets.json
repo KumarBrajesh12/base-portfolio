@@ -8,6 +8,15 @@
     "Lambda": "https://icon.icepanel.io/AWS/Service-Icons/Compute/Lambda.svg",
     "Terraform": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/terraform.svg",
     "MongoDB": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/mongodb.svg",
-    "Security": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/owasp.svg"
+    "CloudFront": "https://icon.icepanel.io/AWS/Service-Icons/Networking-Content-Delivery/CloudFront.svg",
+    "API-Gateway": "https://icon.icepanel.io/AWS/Service-Icons/App-Integration/API-Gateway.svg",
+    "Step-Functions": "https://icon.icepanel.io/AWS/Service-Icons/Application-Integration/Step-Functions.svg",
+    "SQS": "https://icon.icepanel.io/AWS/Service-Icons/App-Integration/Simple-Queue-Service.svg",
+    "SNS": "https://icon.icepanel.io/AWS/Service-Icons/App-Integration/Simple-Notification-Service.svg",
+    "DynamoDB": "https://icon.icepanel.io/AWS/Service-Icons/Database/DynamoDB.svg",
+    "Redis": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/redis.svg",
+    "Security": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/owasp.svg",
+    "Docker": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/docker.svg",
+    "Kubernetes": "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/kubernetes.svg"
   }
 }

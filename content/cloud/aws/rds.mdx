@@ -1,0 +1,308 @@
+---
+title: Amazon RDS (Relational Database Service)
+category: AWS Cloud
+icon: https://icon.icepanel.io/AWS/Service-Icons/Database/RDS.svg
+description: Fully managed relational database service supporting MySQL, PostgreSQL, MariaDB, Oracle, and SQL Server with automated backups and high availability.
+---
+
+## 📌 What is RDS?
+
+**Amazon RDS (Relational Database Service)** is a managed database service by Amazon Web Services that simplifies the setup, operation, and scaling of relational databases in the cloud.
+
+*   **Zero Server Management**: AWS handles patching, backups, and hardware.
+*   **Fully Managed**: Focus on your data and application instead of the underlying database infrastructure.
+*   **Highly Available**: Supports automatic failover and data redundancy.
+
+---
+
+## ❓ Why RDS Exists
+
+**Before RDS:**
+*   **Manual Setup**: You had to buy servers, install the OS, and configure the DB engine yourself.
+*   **Complex Backups**: Setting up automated, point-in-time recovery was difficult and error-prone.
+*   **Scaling Pain**: Vertical scaling usually required significant downtime and manual intervention.
+
+**With RDS:**
+*   **Automated Maintenance**: AWS patches your database during a window you define.
+*   **One-Click Scaling**: Easily change instance types or storage size with minimal downtime.
+*   **Built-in HA**: Multi-AZ deployments ensure your database stays online even if a data center fails.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. DB Instance
+A DB instance is an isolated database environment in the AWS Cloud. It is the basic building block of RDS, containing one or more user-created databases.
+
+### 2. Supported DB Engines
+*   **PostgreSQL** (Recommended for most modern apps)
+*   **MySQL**
+*   **MariaDB**
+*   **Oracle**
+*   **Microsoft SQL Server**
+
+### 3. Multi-AZ Deployment (High Availability)
+*   **Primary DB**: Your main active database.
+*   **Standby DB**: A synchronous "hot" copy in a different Availability Zone.
+*   **Failover**: If the primary fails, AWS automatically points your DNS to the standby.
+
+### 4. Read Replicas (Read Performance)
+*   Asynchronous copies of your primary database.
+*   Used to scale out read-heavy workloads (e.g., analytics or reporting).
+*   Can be promoted to a primary database if needed.
+
+### 5. Storage Types
+| Type | Best For |
+| :--- | :--- |
+| **General Purpose (SSD)** | Most database workloads; balanced price/performance. |
+| **Provisioned IOPS (SSD)** | High-performance apps needing consistent, high disk throughput. |
+| **Magnetic** | Small, legacy databases where cost is the only concern. |
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Create a Production-Ready RDS Instance (Step-by-Step)
+
+1.  **Go to RDS Console** and click "Create database".
+2.  **Choose Engine**: Select PostgreSQL or MySQL.
+3.  **Choose Templates**: Select "Production" to enable Multi-AZ by default.
+4.  **Settings**: Set your DB instance identifier and master credentials (use Secrets Manager later!).
+5.  **Connectivity**: 
+    *   Place it in a **Private Subnet**.
+    *   Set "Public access" to **No**.
+    *   Assign a Security Group that only allows your EC2/API Gateway.
+6.  **Additional Configuration**: Enable Automated Backups (retention period >= 7 days).
+
+---
+
+## 🏗️ Architecture
+
+### High Availability (Multi-AZ) Pattern
+This diagram shows how RDS handles a data center failure automatically.
+
+<Mermaid chart={`graph TD;
+    App[Application] -->|Write/Read| DNS[RDS Endpoint]
+    DNS -->|Points To| Primary[Primary DB - AZ 1]
+    Primary ---|Synchronous Replication| Standby[Standby DB - AZ 2]
+    Standby -.->|Failover Case| DNS
+`} />
+
+---
+
+## ⚙️ Advanced Setup Scenarios (Edge Cases)
+
+### 🔐 1. Private Database Strategy
+**🛠️ Setup:** Never give your RDS a public IP. Place it in a private subnet and use a **Bastion Host** (jump box) or **AWS VPN** for manual access.
+
+### ⚖️ 2. High Availability (Multi-AZ)
+**🛠️ Setup:** Enable Multi-AZ during creation. AWS handles the synchronous replication and DNS failover; you don't change your connection string.
+
+### 📈 3. Scaling Read Throughput
+**🛠️ Setup:** Create multiple **Read Replicas**. Update your application logic to send `SELECT` queries to replica endpoints and `INSERT/UPDATE` to the primary.
+
+### 💰 4. Cost Optimization
+**🛠️ Strategy:** Use **Reserved Instances** (RI) for 1 or 3 years to save up to 60%. Stop non-production databases overnight to save on compute costs (storage is still charged).
+
+### 🔄 5. Disaster Recovery (Snapshots)
+**🛠️ Setup:** Enable automated backups. For extra safety, take manual **Snapshots** and copy them to a different AWS Region.
+
+### ⚠️ 6. Connection Exhaustion
+**Problem:** Your DB crashes because too many Lambda functions are opening connections.
+**🛠️ Solution:** Use **RDS Proxy** to pool and share database connections efficiently.
+
+### 🔐 7. Security with IAM Auth
+**🛠️ Setup:** Use IAM Roles instead of database passwords for authentication. This eliminates the risk of hardcoded credentials in your application.
+
+### 📦 8. Database Migration (DMS)
+**🛠️ Tool:** Use **AWS Database Migration Service (DMS)** to migrate data from on-premise or other clouds into RDS with minimal downtime.
+
+### 🌍 9. Cross-Region Read Replicas
+**🛠️ Use Case:** Reduce latency for global users or prepare for a full-region disaster.
+
+### ⚡ 10. Performance Insights
+**🛠️ Setup:** Enable **Performance Insights** to visualize exactly which SQL queries are causing CPU spikes or I/O waits.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **Publicly Accessible DB**: Exposing your database to the internet is a massive security risk.
+*   **No Multi-AZ in Production**: Single-AZ databases will have downtime during maintenance windows.
+*   **Ignoring Connection Limits**: Not using a connection pool for serverless applications.
+*   **No Backup Retention**: Forgetting to set a retention period for automated backups.
+
+---
+
+## 🏆 Best Practices
+
+*   **Always Private**: Keep your DB instances in private subnets.
+*   **Enable Encryption**: Use AWS KMS to encrypt data at rest.
+*   **IAM Roles**: Use IAM for authentication where supported.
+*   **Monitoring**: Set CloudWatch alarms for "Free Storage Space" and "CPU Utilization".
+
+---
+
+## 🎯 Top 20 Interview Questions — RDS
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is Amazon RDS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The Relational Database Service is a managed DB service that makes it easy to set up and scale databases in AWS.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What DB engines are supported?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+MySQL, PostgreSQL, MariaDB, Oracle, and Microsoft SQL Server.
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is a DB Instance?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The basic compute resource of RDS, similar to an EC2 instance but optimized for database performance.
+</div>
+</details>
+
+<details>
+<summary><strong>4. What is the difference between RDS and EC2 for databases?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+RDS is managed (backups, patching, HA handled by AWS); EC2 gives you full control but requires you to manage everything yourself.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is the purpose of the RDS Endpoint?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A DNS name used by your application to connect to the database instead of an IP address.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. Multi-AZ vs. Read Replicas?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Multi-AZ is for High Availability (synchronous); Read Replicas are for scaling read performance (asynchronous).
+</div>
+</details>
+
+<details>
+<summary><strong>7. How does RDS handle failover in Multi-AZ?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+AWS automatically changes the DNS record of your endpoint to point to the Standby DB. No app code change is needed.
+</div>
+</details>
+
+<details>
+<summary><strong>8. What are the two types of backups in RDS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Automated backups (point-in-time recovery) and Manual Snapshots (user-initiated).
+</div>
+</details>
+
+<details>
+<summary><strong>9. How do you scale an RDS instance vertically?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By modifying the DB Instance Class (e.g., from `t3.micro` to `m5.large`).
+</div>
+</details>
+
+<details>
+<summary><strong>10. Can you stop an RDS instance to save costs?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Yes, you can stop it for up to 7 days. You still pay for the storage, but not the compute.
+</div>
+</details>
+
+<details>
+<summary><strong>11. What is Provisioned IOPS storage?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Storage designed for I/O intensive workloads where you define exactly how many input/output operations per second you need.
+</div>
+</details>
+
+<details>
+<summary><strong>12. How do you upgrade the DB engine version?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+You can perform a minor version upgrade manually or automatically. Major version upgrades must be manually triggered.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. What is RDS Proxy and why is it used?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A database proxy that handles connection pooling, making it easier for serverless functions (Lambda) to scale without hitting DB connection limits.
+</div>
+</details>
+
+<details>
+<summary><strong>14. How do you migrate an on-premise DB to RDS with zero downtime?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By using **AWS DMS (Database Migration Service)** with Change Data Capture (CDC) enabled.
+</div>
+</details>
+
+<details>
+<summary><strong>15. How do you secure database credentials?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By storing them in **AWS Secrets Manager**, which also handles automatic password rotation.
+</div>
+</details>
+
+<details>
+<summary><strong>16. What happens to a Multi-AZ standby during maintenance?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+AWS patches the standby first, then fails over to it, then patches the primary to minimize downtime.
+</div>
+</details>
+
+<details>
+<summary><strong>17. Can you have cross-region Read Replicas?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Yes, this is useful for disaster recovery and for serving global users with lower latency.
+</div>
+</details>
+
+<details>
+<summary><strong>18. What is Performance Insights?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A dashboard that helps you find the most expensive SQL queries by visualizing the database load over time.
+</div>
+</details>
+
+<details>
+<summary><strong>19. How do you recover a deleted RDS instance?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+You can recover it only if you have a manual Snapshot or if "Final Snapshot" was enabled during deletion.
+</div>
+</details>
+
+<details>
+<summary><strong>20. Why would you choose Amazon Aurora over RDS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Aurora is cloud-native, up to 5x faster than MySQL, handles storage automatically, and offers faster failover and recovery.
+</div>
+</details>
+
+---
+
+## ⚡ Important Points (Cheat Sheet)
+
+*   **Managed**: No OS access, but easy maintenance.
+*   **HA**: Multi-AZ for failover (Production Must-Have).
+*   **Scaling**: Replicas for reads, Instance sizing for writes.
+*   **Security**: Keep it private; use Security Groups.
+*   **Snapshots**: Your final line of defense against data loss.
+
+---
+
+## 🚀 Summary
+
+Amazon RDS is the **gold standard** for relational databases in the cloud. It eliminates the heavy lifting of database administration, allowing teams to scale their data layer with confidence and security.

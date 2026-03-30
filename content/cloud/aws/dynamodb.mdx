@@ -1,0 +1,310 @@
+---
+title: Amazon DynamoDB
+category: AWS Cloud
+icon: https://icon.icepanel.io/AWS/Service-Icons/Database/DynamoDB.svg
+description: Fully managed NoSQL database service that provides fast and predictable performance with seamless scalability, ideal for high-traffic web apps and microservices.
+---
+
+## 📌 What is DynamoDB?
+
+**Amazon DynamoDB** is a fully managed, serverless, NoSQL database service that provides fast and predictable performance with seamless scalability. It is designed to handle massive amounts of data and millions of requests per second.
+
+*   **Key-Value & Document**: Supports flexible data models.
+*   **Serverless**: No servers to manage, patch, or scale manually.
+*   **Single-Digit Latency**: Consistent performance at any scale.
+
+---
+
+## ❓ Why DynamoDB Exists
+
+**Problem with Traditional Databases:**
+*   **Scaling Issues**: Difficult to scale write-heavy workloads across multiple servers.
+*   **Complex Sharding**: Developers often have to manually horizontal-scale their databases.
+*   **Performance Bottlenecks**: Relational databases can struggle with multi-terabyte datasets under high load.
+
+**With DynamoDB:**
+*   **Automatic Scaling**: DynamoDB automatically manages throughput based on demand.
+*   **No Schema Constraints**: Add or remove attributes from items at any time.
+*   **High Performance**: Built to deliver milliseconds responses for the world's largest applications.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Table
+A collection of data items. In DynamoDB, you store data in tables.
+
+### 2. Item & Attribute
+*   **Item**: A single record in a table (similar to a row in SQL).
+*   **Attribute**: A fundamental data element (similar to a column in SQL).
+
+### 3. Primary Key
+*   **Partition Key (PK)**: A single attribute used to distribute data across physical partitions.
+*   **Composite Key**: A combination of a **Partition Key** and a **Sort Key (SK)**. This allows you to store multiple items with the same PK, differentiated by the SK.
+
+### 4. Secondary Indexes
+*   **Global Secondary Index (GSI)**: An index with a partition key and an optional sort key that can be different from those on the base table.
+*   **Local Secondary Index (LSI)**: An index that has the same partition key as the table, but a different sort key.
+
+### 5. Capacity Modes
+*   **On-Demand**: Pay only for what you use. Best for unpredictable workloads.
+*   **Provisioned**: You define the Read/Write Capacity Units (RCUs/WCUs). Best for stable, predictable traffic.
+
+### 6. Read Consistency
+*   **Eventually Consistent (Default)**: Maximizes read throughput but might not reflect the most recent write immediately.
+*   **Strongly Consistent**: Returns the most up-to-date data but uses more throughput.
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Create and Use a DynamoDB Table (Step-by-Step)
+
+1.  **Go to DynamoDB Console** and click "Create table".
+2.  **Define Keys**: Set your Partition Key (e.g., `UserId`) and optional Sort Key.
+3.  **Choose Capacity Mode**: Start with "On-Demand" for flexibility.
+4.  **Insert an Item**:
+    ```bash
+    aws dynamodb put-item \
+    --table-name Users \
+    --item '{"UserId": {"S": "u123"}, "Name": {"S": "John Doe"}, "Email": {"S": "john@example.com"}}'
+    ```
+5.  **Query the Item**:
+    ```bash
+    aws dynamodb get-item --table-name Users --key '{"UserId": {"S": "u123"}}'
+    ```
+
+---
+
+## 🏗️ Architecture
+
+### Event-Driven Flow (DynamoDB Streams)
+DynamoDB Streams capture every change in your table and can trigger automatic actions.
+
+<Mermaid chart={`graph LR;
+    User[App User] -->|Write| Table[(DynamoDB Table)]
+    Table -->|Capture Change| Stream[DynamoDB Streams]
+    Stream -->|Trigger| Lambda[AWS Lambda]
+    Lambda -->|Process| Notify[Send Notification / Update Cache]
+`} />
+
+---
+
+## ⚙️ Advanced Setup Scenarios (Edge Cases)
+
+### ⚡ 1. High Throughput Systems
+**🛠️ Setup:** Use **On-Demand** mode for sudden traffic spikes. Ensure your Partition Key has high cardinality (many unique values) to avoid "hot partitions".
+
+### 🔑 2. Solving the Hot Partition Problem
+**Problem:** Too many requests hitting the same Partition Key, causing throttling.
+**🛠️ Solution:** Add a random suffix to your PK (Write Sharding) or use a more distributed attribute as your Partition Key.
+
+### 📈 3. Query Optimization
+**🛠️ Strategy:** Use **GSIs** to enable fast lookups on non-primary key attributes. **Never use `Scan`** in production if you can use `Query`; Scans are expensive and slow.
+
+### 🔄 4. Real-Time Event Processing
+**🛠️ Setup:** Enable **DynamoDB Streams** to trigger a Lambda function whenever data is inserted or updated. Great for building search indexes or auditing.
+
+### 💰 5. Cost Optimization with TTL
+**🛠️ Setup:** Enable **Time To Live (TTL)** on an attribute. DynamoDB will automatically delete expired items for free, saving you significant storage costs.
+
+### 🔐 6. Fine-Grained Access Control
+**🛠️ Strategy:** Use IAM **LeadingKeys** conditions to allow users to only access items in a table that match their specifically assigned UserID.
+
+### 📦 7. Large Data Handling (>400KB)
+**Problem:** DynamoDB items are limited to 400KB.
+**🛠️ Solution:** Store the large data (like a profile picture or document) in **S3** and store only the S3 URL in DynamoDB.
+
+### 🔁 8. Disaster Recovery (PITR)
+**🛠️ Setup:** Enable **Point-In-Time Recovery**. This allows you to restore your table to any single second in the last 35 days, protecting against accidental deletes or corruption.
+
+### ⚠️ 9. Consistency Sensitivity
+**🛠️ Solution:** If your app needs the absolute latest data immediately after a write (like a bank balance), specify `ConsistentRead: true` in your API calls.
+
+### 🌐 10. Global Tables
+**🛠️ Setup:** Use **Global Tables** to replicate your data across multiple AWS Regions automatically. This provides local-read latency for global users and 99.999% availability.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **Bad PK Design**: Using an attribute like `Status` or `Gender` as a PK, leading to massive hot partitions.
+*   **Over-using Scans**: A `Scan` searches the entire table, which is slow and consumes massive amounts of RCU.
+*   **Forgetting TTL**: Storing temporary data (like session tokens) forever, leading to bloated storage costs.
+*   **Ignore Proportional Scaling**: Thinking GSIs scale their capacity automatically with the base table (they have their own capacity settings!).
+
+---
+
+## 🏆 Best Practices
+
+*   **Model for Access Patterns**: Know your queries before you design your table.
+*   **Avoid Scans**: Always prefer `Query` or `GetItem`.
+*   **Use Small Items**: Keep item sizes small to maximize performance and minimize costs.
+*   **Monitor Throttling**: Set CloudWatch alarms for `ReadThrottleEvents` and `WriteThrottleEvents`.
+
+---
+
+## 🎯 Top 20 Interview Questions — DynamoDB
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is Amazon DynamoDB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A fully managed, serverless NoSQL database service that provides high performance at any scale.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What are the two types of Primary Keys?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Partition Key (Simple) and Partition Key + Sort Key (Composite).
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is a Partition Key?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The attribute used by DynamoDB's internal hash function to determine which physical partition the data is stored on.
+</div>
+</details>
+
+<details>
+<summary><strong>4. What is a Sort Key?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An attribute used to sort items that share the same Partition Key.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is an Item?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Similar to a row in a relational database; it is a collection of attributes.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. What is the difference between GSI and LSI?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+GSI can have a completely different PK and SK; LSI must have the same PK as the table but a different SK.
+</div>
+</details>
+
+<details>
+<summary><strong>7. On-Demand vs. Provisioned Capacity?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+On-Demand scales automatically; Provisioned requires you to set the throughput limits yourself.
+</div>
+</details>
+
+<details>
+<summary><strong>8. What are DynamoDB Streams?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An ordered flow of information about changes to items in a DynamoDB table.
+</div>
+</details>
+
+<details>
+<summary><strong>9. Query vs. Scan?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Query finds items based on primary key values (efficient); Scan reads every item in the table (expensive).
+</div>
+</details>
+
+<details>
+<summary><strong>10. What is Time To Live (TTL)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A feature that allows you to define a timestamp for automatic item deletion.
+</div>
+</details>
+
+<details>
+<summary><strong>11. Strongly vs. Eventually Consistent Reads?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Eventually consistent reads are faster and cheaper; Strongly consistent reads guarantee you get the absolute latest data.
+</div>
+</details>
+
+<details>
+<summary><strong>12. What is the maximum size of a single DynamoDB item?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+400 KB, including attribute names and values.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. What is a "Hot Partition"?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A physical partition that is receiving a disproportionately high amount of traffic, leading to throttling.
+</div>
+</details>
+
+<details>
+<summary><strong>14. How do you implement "Write Sharding"?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By appending a random or calculated suffix to your partition key to distribute writes more evenly.
+</div>
+</details>
+
+<details>
+<summary><strong>15. How do you handle large file storage (>400KB)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Store the file in S3 and save the S3 object URL as an attribute in DynamoDB.
+</div>
+</details>
+
+<details>
+<summary><strong>16. What is Global Tables?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Automatically replicates your DynamoDB tables across multiple AWS Regions for high availability and low latency.
+</div>
+</details>
+
+<details>
+<summary><strong>17. What is DAX (DynamoDB Accelerator)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A fully managed, highly available, in-memory cache for DynamoDB that delivers up to a 10x performance improvement.
+</div>
+</details>
+
+<details>
+<summary><strong>18. How do you audit changes to a DynamoDB table?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Enable DynamoDB Streams and process the events with a Lambda function to log them to S3 or CloudWatch.
+</div>
+</details>
+
+<details>
+<summary><strong>19. What is Point-In-Time Recovery (PITR)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A continuous backup service that allows you to restore your table to any point in the last 35 days.
+</div>
+</details>
+
+<details>
+<summary><strong>20. Why avoid the Scan operation in a high-traffic table?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It consumes Read Capacity Units proportional to the size of the table, not the number of items returned, which can lead to excessive costs and throttling.
+</div>
+</details>
+
+---
+
+## ⚡ Important Points (Cheat Sheet)
+
+*   **NoSQL Power**: High performance at any scale.
+*   **PK Design**: The most critical part of your schema design.
+*   **Query > Scan**: Always try to query using indexes.
+*   **Streams = Events**: Trigger code automatically on data changes.
+*   **On-Demand**: Perfect for serverless and unpredictable traffic.
+*   **Cost Factor**: Use TTL and small items to save money.
+
+---
+
+## 🚀 Summary
+
+Amazon DynamoDB is the **engine of modern serverless apps**. It provides unmatched reliability and performance, but demands careful schema design to avoid pitfalls like hot partitions. Master your primary keys, and DynamoDB will scale with you to billions of requests.

@@ -1,0 +1,307 @@
+---
+title: Docker (Containerization)
+category: DevOps
+icon: https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/docker.svg
+description: Master Docker containerization—packaging, shipping, and running applications in lightweight, portable, and isolated environments.
+---
+
+## 📌 What is Docker?
+
+**Docker** is an open-source platform that enables developers to build, deploy, run, update, and manage containers—lightweight, standalone, executable packages of software that include everything needed to run an application: code, runtime, system tools, system libraries, and settings.
+
+*   **Lightweight**: Containers share the host machine's OS kernel, requiring fewer resources than Virtual Machines.
+*   **Portable**: "Build once, run anywhere"—from a developer's laptop to a massive cloud production environment.
+*   **Isolated**: Ensures that applications stay separate from each other and the underlying system.
+
+---
+
+## ❓ Why Docker Exists
+
+**Before Docker:**
+*   **"Works on My Machine"**: Environment differences between dev and prod led to mysterious bugs and delayed shipments.
+*   **Dependency Hell**: Different apps requiring different versions of the same library caused massive configuration conflicts.
+*   **Heavy VMs**: Scaling individual services required booting up entire Operating Systems, which was slow and resource-heavy.
+
+**With Docker:**
+*   **Consistent Environments**: The exact same container image runs on every machine.
+*   **Isolated Dependencies**: Every application has its own set of libraries, completely shielded from others.
+*   **Fast Deployment**: Containers boot up in seconds, making scaling and CI/CD incredibly efficient.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Image
+A read-only blueprint that contains the instructions for creating a Docker container. Think of it as a "snapshot" of your application.
+
+### 2. Container
+A running instance of an image. It is an isolated process that runs your application.
+
+### 3. Dockerfile
+A simple text file with instructions on how to build a Docker image.
+```dockerfile
+FROM node:18
+WORKDIR /app
+COPY . .
+RUN npm install
+CMD ["npm", "start"]
+```
+
+### 4. Docker Engine
+The client-server application that builds and runs containers. It includes a long-running daemon (`dockerd`) and a CLI client.
+
+### 5. Registry (Docker Hub)
+A storage and distribution system for Docker images. You "push" your images to a registry and "pull" them when you need to deploy.
+
+### 6. Volume
+A mechanism for persisting data produced by and used by Docker containers. Since containers are stateless, volumes ensure your data survives container restarts.
+
+### 7. Network
+Allows containers to communicate with each other and the outside world. Docker provides drivers like `bridge`, `host`, and `overlay`.
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Basic Docker Workflow (Step-by-Step)
+
+1.  **Install Docker**: Use `sudo apt install docker.io` or Docker Desktop.
+2.  **Pull an Image**: `docker pull nginx`
+3.  **Run a Container**: `docker run -p 8080:80 nginx`
+4.  **Build Your Own**:
+    ```bash
+    # Create a Dockerfile
+    # Then build the image
+    docker build -t my-custom-app .
+    ```
+
+---
+
+## 🏗️ Architecture
+
+### Docker Build & Run Cycle
+This diagram shows how a Dockerfile becomes a running application in the cloud.
+
+<Mermaid chart={`graph LR;
+    File[Dockerfile] -->|Build| Image[Docker Image]
+    Image -->|Push| Hub[Docker Hub]
+    Hub -->|Pull| Engine[Docker Engine]
+    Engine -->|Run| Container[Running Container]
+`} />
+
+---
+
+## ⚙️ Advanced Setup Scenarios (Edge Cases)
+
+### ⚡ 1. Multi-Container Orchestration (Composer)
+**🛠️ Setup:** Use **Docker Compose** to manage complex apps (e.g., App + DB + Redis) as a single unit using a `docker-compose.yml` file.
+
+### 📦 2. Persistent Data for Databases
+**🛠️ Setup:** Use **Volumes** to ensure that your database data isn't lost when the container is stopped or updated.
+```bash
+docker run -v pg_data:/var/lib/postgresql/data postgres
+```
+
+### 🌐 3. Internal Service Discovery
+**🛠️ Setup:** Place containers on the same **User-Defined Bridge Network**. They can then talk to each other using their container names as hostnames.
+
+### 🔐 4. Building Secure Images
+**🛠️ Strategy:** Always use a non-root user inside your container and use **Minimal Base Images** like Alpine Linux to reduce the attack surface.
+
+### ⚡ 5. Optimizing Image Size (Multi-Stage)
+**🛠️ Setup:** Use **Multi-Stage Builds** to compile code in one large image and then copy only the necessary binary into a tiny production image.
+
+### 🔄 6. Seamless CI/CD Integration
+**🛠️ Setup:** Configure your Github Actions or Jenkins to build, tag, and push a new image to Docker Hub on every code commit.
+
+### 📈 7. Scaling and Orchestration
+**🛠️ Strategy:** When managing hundreds of containers, move from Docker Engine to **Kubernetes (K8s)** or **Docker Swarm** for automated scaling and self-healing.
+
+### ⚠️ 8. Real-time Debugging
+**🛠️ Commands:**
+*   `docker logs -f <id>`: Stream container logs to your terminal.
+*   `docker exec -it <id> sh`: Open a shell inside a running container to inspect files.
+
+### 🔁 9. Designing Stateless Applications
+**🛠️ Strategy:** Treat containers as "cattle, not pets". Never store important data inside the container's writable layer; always use external databases or volumes.
+
+### ⚠️ 10. Port Conflict Management
+**Problem:** Multiple apps trying to use port 80.
+**🛠️ Solution:** Map internal container ports to different host ports using `-p <host_port>:<container_port>`.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **Bloated Images**: Including source code, build tools, and caches in the final production image.
+*   **Running as Root**: Giving containers unnecessary system privileges.
+*   **Forgetting .dockerignore**: Including `node_modules` or `.git` folders in the build context, making builds incredibly slow.
+*   **Hardcoding Configurations**: Not using Environment Variables for database URLs or API keys.
+
+---
+
+## 🏆 Best Practices
+
+*   **Use .dockerignore**: Keep your build context small.
+*   **One Process Per Container**: Don't try to run a database and an app server in the same container.
+*   **Use Environment Variables**: Make your images portable across Dev/QA/Prod.
+*   **Leverage Multi-Stage Builds**: Drastically reduces your final image size.
+
+---
+
+## 🎯 Top 20 Interview Questions — Docker
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is Docker?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The world's leading containerization platform for building and running portable applications.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is a Docker Container?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A lightweight, isolated environment that packages an application and its entire runtime requirements.
+</div>
+</details>
+
+<details>
+<summary><strong>3. Docker Image vs. Container?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An Image is the read-only blueprint (class); a Container is the running instance (object).
+</div>
+</details>
+
+<details>
+<summary><strong>4. What is a Dockerfile?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A text document containing all the commands a user could call on the command line to assemble an image.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is Docker Hub?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A public cloud-based registry for storing and sharing Docker images.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. What is Docker Compose?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A tool for defining and running multi-container Docker applications using a YAML file.
+</div>
+</details>
+
+<details>
+<summary><strong>7. How do you persist data in Docker?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By using **Volumes** or **Bind Mounts** to store data on the host machine's file system.
+</div>
+</details>
+
+<details>
+<summary><strong>8. What is a Docker Volume?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A managed storage area on the host that allows data to persist even if the container is deleted.
+</div>
+</details>
+
+<details>
+<summary><strong>9. Docker vs. Virtual Machines?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Docker shares the host OS kernel and is lightweight; VMs include a full OS and are much slower and heavier.
+</div>
+</details>
+
+<details>
+<summary><strong>10. What is "Port Mapping"?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The `-p` flag that maps a port on the host machine to a port inside the container.
+</div>
+</details>
+
+<details>
+<summary><strong>11. How do you reduce Docker image size?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use Alpine Linux as a base, minimize the number of layers, and use multi-stage builds.
+</div>
+</details>
+
+<details>
+<summary><strong>12. What is the Docker Daemon?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A background service (`dockerd`) that manages Docker objects like images, containers, networks, and volumes.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. What are Multi-Stage Builds?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A method to build highly optimized images by using multiple `FROM` statements in a single Dockerfile.
+</div>
+</details>
+
+<details>
+<summary><strong>15. How do containers communicate?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Usually via an internal Docker network, where they can reach each other using their container names.
+</div>
+</details>
+
+<details>
+<summary><strong>16. Stateless vs. Stateful Containers?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Stateless containers don't save any data; Stateful containers use external volumes to store persistent data (like databases).
+</div>
+</details>
+
+<details>
+<summary><strong>17. What is the purpose of `.dockerignore`?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+To prevent large or sensitive files (like `node_modules` or `.env`) from being sent to the Docker build context.
+</div>
+</details>
+
+<details>
+<summary><strong>18. How do you handle environment variables?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Using the `-e` flag in the command line or defining them in a `docker-compose.yml` file.
+</div>
+</details>
+
+<details>
+<summary><strong>19. Docker Swarm vs. Kubernetes?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Docker Swarm is simpler and built into Docker; Kubernetes is more powerful, complex, and the industry standard for orchestration.
+</div>
+</details>
+
+<details>
+<summary><strong>20. Why use a Non-Root user in a container?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+To follow the principle of least privilege and prevent a compromised container from gaining root access to the host machine.
+</div>
+</details>
+
+---
+
+## ⚡ Important Points (Cheat Sheet)
+
+*   **Dockerfile** = Build instructions.
+*   **Image** = Frozen snapshot.
+*   **Container** = Running environment.
+*   **Volume** = Permanent storage.
+*   **Networks** = Inter-container talk.
+
+---
+
+## 🚀 Summary
+
+Docker is the **foundation of modern DevOps**. It provides the consistency and isolation needed to turn a "fragile" application into a "portable" container that can scale infinitely in the cloud. Mastering Docker is the first step toward modern cloud-native architecture.

@@ -1,0 +1,309 @@
+---
+title: Amazon API Gateway
+category: AWS Cloud
+icon: https://icon.icepanel.io/AWS/Service-Icons/App-Integration/API-Gateway.svg
+description: Fully managed service for creating, publishing, maintaining, monitoring, and securing REST, HTTP, and WebSocket APIs at any scale.
+---
+
+## 📌 What is API Gateway?
+
+**Amazon API Gateway** is a fully managed service that makes it easy for developers to create, publish, maintain, monitor, and secure APIs at any scale. It acts as the "front door" for applications to access data, business logic, or functionality from your backend services.
+
+*   **Multilingual Support**: Handles HTTP, REST, and WebSocket APIs.
+*   **Central Entry Point**: Connects to Lambda, EC2, or any publicly accessible endpoint.
+*   **Scalable**: Automatically scales with your traffic.
+
+---
+
+## ❓ Why API Gateway Exists
+
+**Without API Gateway:**
+*   **Custom Routing**: Need to write complex routing logic in your backend.
+*   **Decentralized Security**: Hard to manage authentication and authorization consistently.
+*   **Scaling Burdens**: Manual effort required to handle traffic spikes.
+
+**With API Gateway:**
+*   **Managed Layer**: AWS handles the infrastructure and routing.
+*   **Built-in Security**: Easy integration with Cognito, IAM, and Lambda Authorizers.
+*   **Throttling & Quotas**: Protect your backend from performance issues with built-in rate limiting.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. API Types
+| Type | Best For |
+| :--- | :--- |
+| **REST API** | Feature-rich, supports API keys, per-client throttling, and request transformation. |
+| **HTTP API** | Lightweight, low-latency, and up to 71% cheaper than REST APIs. |
+| **WebSocket API** | Real-time, two-way communication (chat apps, dashboards). |
+
+### 2. Resources & Methods
+*   **Resource**: A logical path (e.g., `/users`, `/orders`).
+*   **Method**: An HTTP verb associated with a resource (GET, POST, DELETE).
+
+### 3. Integrations
+The backend service that receives the request.
+*   **Lambda Proxy**: Passes the entire raw request to a Lambda function.
+*   **HTTP Proxy**: Forwards requests to an HTTP endpoint (e.g., an EC2 Load Balancer).
+*   **Mock**: Returns a response without calling a backend (useful for testing).
+
+### 4. Endpoint Types
+*   **Edge-Optimized**: Best for geographically distributed clients (uses CloudFront).
+*   **Regional**: Best for clients in the same region.
+*   **Private**: Only accessible from within your VPC.
+
+### 5. Stages & Deployments
+*   **Stage**: A named reference to a deployment (e.g., `dev`, `test`, `prod`).
+*   **Deployment**: A snapshot of your API configuration that is ready to be called.
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Create a Lambda-Integrated API (Step-by-Step)
+
+1.  **Create a Lambda Function**: This will be your backend logic.
+2.  **Go to API Gateway Console** and choose "Create API".
+3.  **Choose HTTP API** (for better performance and cost).
+4.  **Add Route**: Define your path (e.g., `/hello`) and method (GET).
+5.  **Configure Integration**: Select your Lambda function.
+6.  **Deploy**: Create a stage (e.g., `prod`) and get your Invoke URL.
+
+---
+
+## 🏗️ Architecture
+
+### Serverless API Flow
+API Gateway acts as the gateway to your serverless backend.
+
+<Mermaid chart={`graph LR;
+    User[Client App] -->|HTTPS| APIG[API Gateway]
+    APIG -->|Trigger| Lambda[AWS Lambda]
+    Lambda -->|Query| DB[(DynamoDB)]
+    APIG -.->|Auth| Cognito[Amazon Cognito]
+    APIG -.->|Logs| CW[CloudWatch]
+`} />
+
+---
+
+## ⚙️ Advanced Setup Scenarios (Edge Cases)
+
+### 🌐 1. Lambda Proxy Integration
+**🛠️ Setup:** Enable "Proxy Integration" to pass headers, query parameters, and body directly to your Lambda code.
+
+### 🔐 2. Secure API (Authentication)
+**🛠️ Options:**
+*   **Cognito User Pools**: For JWT-based authentication.
+*   **IAM**: For internal AWS service-to-service calls.
+*   **Lambda Authorizers**: Custom logic to validate tokens or headers.
+
+### ⚡ 3. High Traffic Handling
+**🛠️ Setup:** Enable **Throttling** (rate and burst limits) to prevent your backend from being overwhelmed by too many requests.
+
+### 💰 4. Cost Optimization
+**🛠️ Strategy:** Use **HTTP APIs** instead of REST APIs if you don't need advanced features like API Keys or WAF.
+
+### 🔄 5. Rate Limiting
+**🛠️ Setup:** Set a limit on the number of requests per second that your API will accept.
+
+### 🌍 6. Private API (VPC Only)
+**🛠️ Setup:** Use an **Interface VPC Endpoint** to ensure your API is never exposed to the public internet.
+
+### 📦 7. Large Payload Issues
+**Problem:** API Gateway has a 10MB payload limit.
+**🛠️ Solution:** Use S3 with pre-signed URLs. The client uploads to S3, and the API Gateway only receives the S3 key.
+
+### 🔁 8. API Versioning
+**🛠️ Setup:** Use Stages (e.g., `/v1`, `/v2`) or custom domain names with path-based routing.
+
+### 🔐 9. CORS Issues
+**Fix:** Enable CORS in the API Gateway console to allow browsers to make cross-origin requests to your API.
+
+### ⚠️ 10. Timeout Limitations
+**Problem:** API Gateway has a hard 29-second timeout.
+**🛠️ Solution:** Use an asynchronous pattern. API Gateway sends a message to **SQS**, returns a 202 Accepted, and a Lambda processes the task in the background.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **Overlooking Throttling**: Not setting limits can lead to unexpected AWS bills or backend crashes.
+*   **Using REST for Simple Tasks**: REST APIs are more expensive and slower than HTTP APIs for simple Lambda integrations.
+*   **Hardcoding CORS**: Forgetting to update CORS settings when moving from dev to prod.
+*   **No Logging**: Not enabling CloudWatch Logs makes debugging API failures almost impossible.
+
+---
+
+## 🏆 Best Practices
+
+*   **Validate Early**: Use API Gateway Request Validation to reject bad requests before they hit your backend.
+*   **Cache as Much as Possible**: Reduce latency and costs by caching frequent, non-sensitive responses.
+*   **Monitor Errors**: Set up CloudWatch Alarms for 4XX and 5XX error spikes.
+*   **Version Your API**: Never make breaking changes to an API without versioning.
+
+---
+
+## 🎯 Top 20 Interview Questions — API Gateway
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is API Gateway?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A fully managed service for creating, publishing, and securing APIs.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What are the three main types of APIs in API Gateway?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+REST API, HTTP API, and WebSocket API.
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is a "Resource" in API Gateway?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The path of your API endpoint, such as `/v1/users`.
+</div>
+</details>
+
+<details>
+<summary><strong>4. What is a "Stage"?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A snapshot of your API that acts as an environment (e.g., production, development).
+</div>
+</details>
+
+<details>
+<summary><strong>5. How do you trigger code from an API?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By configuring an **Integration** (commonly with AWS Lambda).
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. REST API vs HTTP API?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+HTTP APIs are cheaper and faster; REST APIs support more enterprise features like API Keys and request transformations.
+</div>
+</details>
+
+<details>
+<summary><strong>7. What is Lambda Proxy Integration?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A mode where the API Gateway passes the entire request object to Lambda without any modification.
+</div>
+</details>
+
+<details>
+<summary><strong>8. What is CORS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Cross-Origin Resource Sharing. It is required to allow web browsers to access your API from a different domain.
+</div>
+</details>
+
+<details>
+<summary><strong>9. How do you protect your API backend from traffic spikes?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By enabling **Throttling** and **Usage Plans**.
+</div>
+</details>
+
+<details>
+<summary><strong>10. What is an API Key?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A string used to identify a client and control access to your API via Usage Plans.
+</div>
+</details>
+
+<details>
+<summary><strong>11. What is API Caching?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Storing API responses to reduce the number of calls to your backend and lower latency.
+</div>
+</details>
+
+<details>
+<summary><strong>12. What are the three endpoint types?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Edge-Optimized (global), Regional, and Private (VPC only).
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. How do you handle a request that takes longer than 29 seconds?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+API Gateway has a hard 29s timeout. You must use an asynchronous pattern (e.g., API Gateway → SQS).
+</div>
+</details>
+
+<details>
+<summary><strong>14. What is a Lambda Authorizer?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A Lambda function that controls access to your API using bearer token authentication or request parameters.
+</div>
+</details>
+
+<details>
+<summary><strong>15. How do you allow file uploads larger than 10MB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+API Gateway cannot handle these. Instead, generate an S3 pre-signed URL and have the client upload directly to S3.
+</div>
+</details>
+
+<details>
+<summary><strong>16. How do you version your APIs?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Using different Stages or including the version in the URL path (e.g., `/v1`, `/v2`).
+</div>
+</details>
+
+<details>
+<summary><strong>17. How do you monitor API performance?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Enable CloudWatch Logs and review Execution and Access logs.
+</div>
+</details>
+
+<details>
+<summary><strong>18. What happens if multiple integrations match a request?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+API Gateway uses the most specific route match logic to determine which integration to execute.
+</div>
+</details>
+
+<details>
+<summary><strong>19. What is a Deployment in API Gateway?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A snapshot of your API's resources and methods that must be mapped to a stage to be accessible.
+</div>
+</details>
+
+<details>
+<summary><strong>20. How do you reduce the cost of high-volume APIs?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Switch to HTTP APIs and enable caching to reduce backend compute costs.
+</div>
+</details>
+
+---
+
+## ⚡ Important Points (Cheat Sheet)
+
+*   **Front Door**: Entry point for all backend services.
+*   **Security First**: Built-in auth with Cognito/IAM.
+*   **Scale Fast**: Throttling protects your backend.
+*   **Cheaper Option**: Use HTTP APIs for standard Lambda integrations.
+*   **Stage Is Version**: Always deploy changes to a stage.
+
+---
+
+## 🚀 Summary
+
+Amazon API Gateway is the **nexus of modern cloud architecture**. It provides a secure, scalable, and manageable way to expose your applications to the world. Whether you're building a simple web app or a complex enterprise system, API Gateway ensures your services are protected and performant.

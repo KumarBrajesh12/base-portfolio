@@ -1,0 +1,324 @@
+---
+title: Amazon SQS & SNS
+category: AWS Cloud
+icon: https://icon.icepanel.io/AWS/Service-Icons/App-Integration/Simple-Queue-Service.svg
+description: Master AWS messaging services to build decoupled, scalable, and reliable event-driven architectures using Simple Queue Service (SQS) and Simple Notification Service (SNS).
+---
+
+## 📌 What are SQS & SNS?
+
+Both **Amazon SQS** and **Amazon SNS** are highly available, durable, and scalable messaging services provided by AWS. They are the building blocks of decoupled and distributed systems.
+
+*   **Amazon SQS (Simple Queue Service)**: A message **queueing** service. It uses a **pull-based** model where consumers retrieve messages from a queue.
+*   **Amazon SNS (Simple Notification Service)**: A **pub/sub** (publish/subscribe) messaging service. It uses a **push-based** model where messages are sent immediately to multiple subscribers.
+
+---
+
+## ❓ Why They Exist
+
+**Without Messaging:**
+*   **Tight Coupling**: If Service A calls Service B directly and Service B is down, the whole process fails.
+*   **Synchronous Bottlenecks**: Service A must wait for Service B to finish before it can move on.
+*   **Scaling Issues**: Hard to handle sudden spikes in traffic without crashing the target service.
+
+**With SQS/SNS:**
+*   **Decoupled Architecture**: Services don't need to know about each other; they just interact with the queue or topic.
+*   **Asynchronous Processing**: Service A sends a message and continues its work; Service B processes it when ready.
+*   **Improved Reliability**: Messages are stored safely until they are successfully processed.
+
+---
+
+## 🧠 Core Concepts
+
+### 📩 Amazon SQS (The Queue)
+1.  **Queue**: A temporary storage for messages that are waiting to be processed.
+2.  **Standard vs. FIFO Queues**:
+    *   **Standard**: Unlimited throughput, at-least-once delivery (duplicates possible), best-effort ordering.
+    *   **FIFO (First-In-First-Out)**: Exactly-once processing, strict ordering, limited throughput (3,000 req/sec with batching).
+3.  **Visibility Timeout**: The period during which SQS prevents other consumers from receiving and processing a message that has already been picked up.
+4.  **Dead Letter Queue (DLQ)**: A separate queue where messages are sent if they fail to be processed after a certain number of attempts.
+
+### 📣 Amazon SNS (The Broadcaster)
+1.  **Topic**: A logical access point and communication channel to which messages are published.
+2.  **Subscribers**: Entities that "listen" to a topic. Supported protocols include:
+    *   **SQS Queues** (Fan-out pattern)
+    *   **AWS Lambda**
+    *   **HTTP/S endpoints**
+    *   **Email / SMS / PUSH notifications**
+3.  **Fan-Out**: When a single message published to an SNS topic is distributed to multiple SQS queues or other subscribers simultaneously.
+
+---
+
+## ⚖️ SQS vs. SNS: Which to use?
+
+| Feature | Amazon SQS | Amazon SNS |
+| :--- | :--- | :--- |
+| **Model** | **Pull-based** (Consumer polls) | **Push-based** (Broadcast to all) |
+| **Persistence** | Messages stored until deleted | No persistence (Lost if no subscribers) |
+| **Consumer Type** | One-to-one (usually) | One-to-many (Fan-out) |
+| **Best For** | Background jobs, worker tasks | Notifications, triggering multiple actions |
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 SQS Implementation (CLI Example)
+```bash
+# Create a Standard Queue
+aws sqs create-queue --queue-name MyDocQueue
+
+# Send a Message
+aws sqs send-message --queue-url <URL> --message-body "Order_123_Pending"
+
+# Receive a Message
+aws sqs receive-message --queue-url <URL>
+```
+
+### 🚀 SNS Implementation (CLI Example)
+```bash
+# Create a Topic
+aws sns create-topic --name MyOrderUpdates
+
+# Subscribe an Email (or SQS ARN)
+aws sns subscribe --topic-arn <ARN> --protocol email --notification-endpoint user@example.com
+
+# Publish to Topic
+aws sns publish --topic-arn <ARN> --message "Your order has shipped!"
+```
+
+---
+
+## 🏗️ Architecture
+
+### The Fan-Out Pattern (SNS → Multiple SQS)
+This is the most powerful pattern for decoupling microservices. One event (e.g., "Order Placed") triggers multiple independent processes.
+
+<Mermaid chart={`graph LR;
+    Order[Order Service] -->|Publish| SNS[SNS Topic: OrderPlaced]
+    SNS -->|Push| SQS1[SQS: Invoice Service]
+    SNS -->|Push| SQS2[SQS: Shipping Service]
+    SNS -->|Push| SQS3[SQS: Email Service]
+    SQS1 --> Worker1[Invoice Lambda]
+    SQS2 --> Worker2[Shipping Worker]
+    SQS3 --> Worker3[Email Lambda]
+`} />
+
+---
+
+## ⚙️ Advanced Setup Scenarios (Edge Cases)
+
+### 🔄 1. Decoupled Microservices
+**🛠️ Setup:** Use SQS between services so Service A doesn't crash if Service B is slow or undergoing maintenance.
+
+### 📣 2. The Fan-Out Pattern
+**🛠️ Setup:** Subscribe multiple SQS queues to a single SNS topic. This allows different teams to build independent services that react to the same event.
+
+### ⚠️ 3. Handling Message Poisoning (DLQ)
+**🛠️ Setup:** Configure a **Dead Letter Queue**. If a message causes a consumer to crash 5 times, SQS moves it to the DLQ for manual inspection instead of retrying forever.
+
+### 🔁 4. Implementing Retries
+**🛠️ Strategy:** For SQS, return the message to the queue by letting the visibility timeout expire. For SNS, AWS automatically retries delivery using an exponential backoff policy.
+
+### ⚡ 5. Massive Throughput
+**🛠️ Strategy:** Use **Standard SQS Queues** and scale your consumers (e.g., an Auto Scaling Group of EC2s or thousands of Lambda instances).
+
+### 🔒 6. Encrypting Sensitive Data
+**🛠️ Setup:** Enable **Server-Side Encryption (SSE)** using AWS KMS to protect the contents of messages at rest.
+
+### ⏳ 7. Scheduled/Delayed Tasks
+**🛠️ Setup:** Use **Delay Queues** to postpone the delivery of all new messages to a queue for up to 15 minutes.
+
+### 📦 8. Sending Large Payloads (>256KB)
+**Problem:** Both SQS and SNS have a 256KB limit.
+**🛠️ Solution:** Use the **Claim Check Pattern**: Store the data in **S3** and put the S3 location (link) in the message.
+
+### 🔁 9. Ensuring Strict Ordering
+**🛠️ Setup:** Use **FIFO Queues**. This ensures that messages are processed in the exact order they were sent, and that no duplicate messages are delivered.
+
+### 🌐 10. Complex Event-Driven Chains
+**Example:** S3 Upload → Lambda → SNS Topic → Multiple SQS Queues → Background Workers.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **Ignoring DLQs**: Letting failing messages clog up your main queue forever.
+*   **Using FIFO Unnecessarily**: Using FIFO when you don't need strict ordering reduces your potential throughput.
+*   **Consumers not Idempotent**: Designing code that breaks if it processes the same message twice (at-least-once delivery means you *will* get duplicates occasionally).
+*   **Short Visibility Timeout**: If your consumer takes 60s to finish but your timeout is 30s, the message will reappear and be picked up by another worker, leading to duplicate work.
+
+---
+
+## 🏆 Best Practices
+
+*   **Always use a DLQ**: It's your safety net for failed processing logic.
+*   **Enable Long Polling**: Reduces empty responses and lowers your AWS bill.
+*   **Make Consumers Idempotent**: Always check if a message has already been processed (e.g., check a database for the Order ID first).
+*   **Fan-out for Scalability**: Use SNS to distribute events to multiple queues instead of having one service talk to multiple queues directly.
+
+---
+
+## 🎯 Top 20 Interview Questions — SQS & SNS
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is Amazon SQS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The Simple Queue Service is a managed message queueing service for decoupling components.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is Amazon SNS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The Simple Notification Service is a pub/sub service for broadcasting messages to many subscribers.
+</div>
+</details>
+
+<details>
+<summary><strong>3. Main difference between SQS and SNS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+SQS is pull-based (consumer requests data); SNS is push-based (service sends data to all subscribers).
+</div>
+</details>
+
+<details>
+<summary><strong>4. What is a Dead Letter Queue (DLQ)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A queue where messages are sent if they cannot be successfully processed after several retries.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is a message visibility timeout?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The amount of time a message is hidden from other consumers after it has been picked up for processing.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. Standard vs. FIFO Queues?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Standard allows infinite throughput but no strict ordering; FIFO guarantees strict order and exactly-once processing but has lower throughput.
+</div>
+</details>
+
+<details>
+<summary><strong>7. What is "at-least-once" delivery?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A guarantee that every message will be delivered at least once, though occasionally a duplicate may appear (standard queue behavior).
+</div>
+</details>
+
+<details>
+<summary><strong>8. What is the maximum message size?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+256 KB.
+</div>
+</details>
+
+<details>
+<summary><strong>9. What is the Fan-out pattern?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Sending a message to an SNS topic that then pushes that message into multiple SQS queues specialized for different tasks.
+</div>
+</details>
+
+<details>
+<summary><strong>10. How do you handle messages larger than 256 KB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use the S3 Extended Client library to store the payload in S3 and pass a reference pointer in the message.
+</div>
+</details>
+
+<details>
+<summary><strong>11. What is "Long Polling"?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Waiting up to 20 seconds for a message to arrive in an empty queue before returning a response, which saves money and API calls.
+</div>
+</details>
+
+<details>
+<summary><strong>12. Can SNS send messages to endpoints outside of AWS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Yes, it can send via HTTP/S, Email, SMS, and Mobile Push notifications.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. What is idempotency and why is it important in SQS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Idempotency means that performing the same operation multiple times has the same result as doing it once. It's critical because Standard queues sometimes deliver the same message twice.
+</div>
+</details>
+
+<details>
+<summary><strong>14. How do you ensure high availability in SQS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+SQS is a regional service that automatically stores messages redundantly across multiple Availability Zones (AZs).
+</div>
+</details>
+
+<details>
+<summary><strong>15. How do you prevent "message poisoning"?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By using a Dead Letter Queue with a Maximum Receives limit.
+</div>
+</details>
+
+<details>
+<summary><strong>16. Explain the Saga pattern using SQS/SNS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Managing distributed transactions by sending events via SNS. If a later step fails, an event is sent to trigger "compensating" actions (rollbacks) in earlier services.
+</div>
+</details>
+
+<details>
+<summary><strong>17. How do you secure data in transit and at rest in SQS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+In transit: Use HTTPS/TLS. At rest: Enable SSE-KMS (Server-Side Encryption with Key Management Service).
+</div>
+</details>
+
+<details>
+<summary><strong>18. Why would you use SQS alongside SNS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Adding SQS provides persistent storage and retries. If the subscriber's SQS is down, the message stays in SNS (for a while) or the queue (for up to 14 days), preventing data loss.
+</div>
+</details>
+
+<details>
+<summary><strong>19. What is a Message Group ID in FIFO queues?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A tag used to group messages together. SQS ensures that messages within the same group are processed in the order they arrived.
+</div>
+</details>
+
+<details>
+<summary><strong>20. How do you troubleshoot high latency in an SQS-based system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Check the Visibility Timeout, check for consumer scaling issues, and analyze the 'ApproximateAgeOfOldestMessage' metric in CloudWatch.
+</div>
+</details>
+
+---
+
+## ⚡ Important Points (Cheat Sheet)
+
+*   **SQS** = Worker Queue (Pull)
+*   **SNS** = Broadcast Notification (Push)
+*   **Fan-out Pattern** = SNS → Multiple SQS (Gold Standard)
+*   **DLQ** = The trash bin for dangerous/failing messages.
+*   **FIFO** = Ordered + No duplicates (Lower throughput).
+*   **Long Polling** = Lower costs + Faster processing.
+
+---
+
+## 🚀 Summary
+
+SQS and SNS are the heart of **event-driven architectures**. They allow you to build systems that are incredibly resilient to failure and capable of scaling to massive traffic loads by ensuring that services remain loosely coupled and focused on their individual tasks.

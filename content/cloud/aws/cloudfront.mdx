@@ -1,0 +1,312 @@
+---
+title: Amazon CloudFront (CDN)
+category: AWS Cloud
+icon: https://icon.icepanel.io/AWS/Service-Icons/Networking-Content-Delivery/CloudFront.svg
+description: Global content delivery network (CDN) service that securely delivers data, videos, applications, and APIs to customers globally with low latency and high transfer speeds.
+---
+
+## 📌 What is CloudFront?
+
+**Amazon CloudFront** is a Content Delivery Network (CDN) by Amazon Web Services that delivers content with low latency and high speed using a global network of edge locations.
+
+*   **Low latency**: Content is served from the nearest edge location.
+*   **High speed**: Optimized network paths for fast delivery.
+*   **Global network**: Hundreds of edge locations around the world.
+
+---
+
+## ❓ Why CloudFront Exists
+
+**Without CDN:**
+*   **High latency**: Servers are far from users.
+*   **Slow loading**: Content travels long distances.
+*   **Poor user experience**: Buffering and slow page loads.
+
+**With CloudFront:**
+*   **Nearest location**: Content served from the closest edge server.
+*   **Faster delivery**: Caching reduces round-trip times.
+*   **Reduced origin load**: Most requests are served from the cache.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. CDN (Content Delivery Network)
+*   A system of distributed servers that deliver web content based on the geographic locations of the user.
+
+### 2. Edge Location
+*   The actual physical location where content is cached and served to users.
+
+### 3. Origin
+*   The source of your content. Common origins include:
+    *   **S3 bucket**: For static content.
+    *   **EC2 instance / Load Balancer**: For dynamic content and APIs.
+    *   **Custom Origin**: Any HTTP server outside of AWS.
+
+### 4. Distribution
+*   A configuration of CloudFront that defines how and where your content should be delivered.
+
+### 5. Cache Behavior
+*   A set of rules that defines how CloudFront handles requests for specific file paths (e.g., `/images/*` vs `/api/*`).
+
+### 6. TTL (Time To Live)
+*   Determines how long content stays in the cache before CloudFront checks the origin for updates.
+
+### 7. Invalidation
+*   A manual way to clear content from the CloudFront cache before the TTL expires.
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Create CloudFront Distribution (Step-by-Step)
+
+1.  **Go to CloudFront Console** and click "Create distribution".
+2.  **Choose Origin**: Select your S3 bucket, ALB, or EC2 instance.
+3.  **Configure Cache Behavior**:
+    *   Set Path Pattern (e.g., `*`).
+    *   Choose Viewer Protocol Policy (e.g., `Redirect HTTP to HTTPS`).
+4.  **Set TTL Settings**: Use default or customize based on your content type.
+5.  **Enable Security**: Attach a Web ACL (WAF) or set up Signed URLs if needed.
+6.  **Deploy**: Once deployed, you'll get a CloudFront Domain Name (e.g., `d12345.cloudfront.net`).
+
+### 🌐 Connect S3 + CloudFront (Securely)
+**🛠️ Setup:** Enable **Origin Access Control (OAC)** for S3 origins. This prevents users from accessing S3 directly and forces them to go through CloudFront.
+
+---
+
+## 🏗️ Architecture
+
+### CloudFront Global Delivery Flow
+CloudFront acts as the gateway between your users and your origin servers.
+
+<Mermaid chart={`graph LR;
+    User[User in London] -->|Request| Edge[Edge Location - London]
+    Edge -->|Cache Hit| User
+    Edge -.->|Cache Miss| Origin[Origin: S3/ALB/EC2]
+    Origin -.->|Serve Content| Edge
+    Edge -.->|Store Cache| Edge
+`} />
+
+---
+
+## ⚙️ Advanced Setup Scenarios (Edge Cases)
+
+### 🌐 1. Private Content Delivery
+**🛠️ Setup:** Use **Signed URLs** or **Signed Cookies** to restrict access to authorized users (e.g., paid video content).
+
+### 🔐 2. Secure S3 with CloudFront
+**🛠️ Setup:** Block all public access in S3 and use **OAC** to grant CloudFront permission to fetch objects.
+
+### ⚡ 3. Dynamic Content (API)
+**🛠️ Setup:** Use ALB or API Gateway as the origin. Disable caching for these paths so requests always reach the backend.
+
+### 📦 4. Cache Optimization
+**🛠️ Setup:** Use multiple cache behaviors. Long TTL for images/CSS, and zero or very short TTL for JSON/API responses.
+
+### 🔄 5. Cache Invalidation
+**🛠️ CLI Snippet:**
+```bash
+aws cloudfront create-invalidation --distribution-id DIST_ID --paths "/*"
+```
+
+### 🌍 6. Multi-Origin Setup
+**🛠️ Setup:** Configure different origins for different paths. Send `/images/*` to S3 and `/api/*` to an EC2 instance.
+
+### 🔐 7. HTTPS Setup
+**🛠️ Setup:** Use **AWS Certificate Manager (ACM)** to attach an SSL certificate. Always redirect HTTP to HTTPS at the CloudFront level.
+
+### ⚠️ 8. Stale Content Issue
+**Problem:** Users see old content after an update.
+**🛠️ Solution:** Force an **Invalidation** or use versioned filenames (e.g., `style.v2.css`).
+
+### 💰 9. Cost Optimization
+**🛠️ Strategy:** Set long TTLs to reduce origin fetch costs and avoid frequent manual invalidations (which incur costs).
+
+### 🔄 10. Geo Restriction
+**🛠️ Setup:** Enable "Geo Restriction" to allow or block users from specific countries.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **Not invalidating cache**: Thinking content updates immediately after upload.
+*   **Making S3 public**: Defeating the purpose of OAC and creating security risks.
+*   **Wrong TTL settings**: Caching sensitive data or not caching static assets long enough.
+*   **Caching dynamic APIs**: Breaking application logic by serving old API responses.
+
+---
+
+## 🏆 Best Practices
+
+*   **Use HTTPS everywhere**: Secure your distribution with SSL.
+*   **Use OAC for S3**: Never leave your buckets open to the public.
+*   **Optimize Cache TTL**: Balance performance and freshness.
+*   **Use Signed URLs**: For any content that isn't intended for everyone.
+
+---
+
+## 🎯 Top 20 Interview Questions — CloudFront
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is CloudFront?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The AWS global Content Delivery Network (CDN) service for high performance content distribution.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is an edge location?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A physical server location where CloudFront caches content to serve it closer to users.
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is the origin in CloudFront?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The source from which CloudFront gets the content (S3, EC2, ALB, etc.).
+</div>
+</details>
+
+<details>
+<summary><strong>4. What is a distribution?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A configuration that connects an origin to a global network of edge locations.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is caching?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Storing content at edge locations to reduce latency and origin load.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. What is TTL?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Time To Live. It defines how long an object stays in the cache before it is considered stale.
+</div>
+</details>
+
+<details>
+<summary><strong>7. What is cache invalidation?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The process of manually removing files from the cache before their TTL expires.
+</div>
+</details>
+
+<details>
+<summary><strong>8. How do you secure an S3 bucket with CloudFront?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Enable Origin Access Control (OAC) and block all other access to the S3 bucket.
+</div>
+</details>
+
+<details>
+<summary><strong>9. Can CloudFront handle dynamic content?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Yes, using custom origins like ALB or EC2, but caching is often disabled or set to a very low TTL for dynamic data.
+</div>
+</details>
+
+<details>
+<summary><strong>10. What is a Signed URL?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A URL that provides temporary access to private content via CloudFront.
+</div>
+</details>
+
+<details>
+<summary><strong>11. CloudFront vs S3 Transfer Acceleration?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+CloudFront is for caching/delivery. S3 Transfer Acceleration is specifically for speeding up uploads.
+</div>
+</details>
+
+<details>
+<summary><strong>12. How does CloudFront handle HTTPS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It uses SSL/TLS certificates (from ACM) to encrypt traffic between viewers and CloudFront and optionally between CloudFront and the origin.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. How do you handle a stale cache?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+You can either trigger an invalidation or use file versioning (common in CI/CD pipelines).
+</div>
+</details>
+
+<details>
+<summary><strong>14. What is a multi-origin setup?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Using different origins for different path patterns within a single CloudFront distribution.
+</div>
+</details>
+
+<details>
+<summary><strong>15. How do you restrict access to your content globally?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Combine Geo Restriction for country blocking and Signed URLs for user-level authorization.
+</div>
+</details>
+
+<details>
+<summary><strong>16. How can you optimize CloudFront costs?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Increase cache hit ratio (high TTL), minimize invalidations, and choose the correct Price Class (e.g., Price Class 100 for North America/Europe only).
+</div>
+</details>
+
+<details>
+<summary><strong>17. How does CloudFront perform network path optimization?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It uses the AWS global private network for origin fetches instead of the public internet.
+</div>
+</details>
+
+<details>
+<summary><strong>18. What is Geo Restriction?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A feature that allows you to whitelist or blacklist specific countries from accessing your distribution.
+</div>
+</details>
+
+<details>
+<summary><strong>19. What is OAC vs OAI?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+OAC (Origin Access Control) is the modern replacement for OAI (Origin Access Identity). OAC supports more features like S3 SSE-KMS and POST requests.
+</div>
+</details>
+
+<details>
+<summary><strong>20. How do you monitor CloudFront performance?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Using CloudWatch metrics (Cache Hit Rate, Error Rates), CloudFront Access Logs, and Real-time logs via Kinesis.
+</div>
+</details>
+
+---
+
+## ⚡ Important Points (Cheat Sheet)
+
+*   **CloudFront** = CDN for global delivery
+*   **Edge** = Server where magic (caching) happens
+*   **Origin** = Where your files live (S3/EC2/ALB)
+*   **TTL** = Life expectancy of a cached file
+*   **Invalidation** = "Kill" the cache manually
+*   **OAC** = The key to a secure S3 setup
+
+---
+
+## 🚀 Summary
+
+CloudFront is the ultimate tool for **speed and security** in AWS. It bridge the gap between your servers and your users, ensuring content is delivered in milliseconds while protecting your origin from traffic spikes and unauthorized access.

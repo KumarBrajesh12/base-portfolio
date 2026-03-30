@@ -5,116 +5,546 @@ icon: https://icon.icepanel.io/AWS/Service-Icons/Compute/EC2.svg
 description: Comprehensive guide to resizable compute capacity, instance types, purchasing models, and networking security.
 ---
 
-## What is EC2?
+## 📌 What is EC2?
 
-Amazon Elastic Compute Cloud (Amazon EC2) provides scalable computing capacity in the AWS Cloud. It eliminates the need to invest in hardware up front, so you can develop and deploy applications faster. You can use Amazon EC2 to launch as many or as few virtual servers as you need, configure security and networking, and manage storage.
+**Amazon EC2 (Elastic Compute Cloud)** is a service by Amazon Web Services that provides **resizable virtual servers (instances)** in the cloud.
 
-### Why EC2?
-Before cloud computing, scaling required physical server procurement. EC2 allows "Elastic" scaling—meaning you can grow or shrink your compute power in minutes based on demand.
+It allows you to:
+* Run applications without managing physical hardware
+* Scale compute capacity on demand
+* Pay only for what you use
 
 ---
 
-## Core Concepts
+## ❓ Why EC2 Exists (Problem It Solves)
 
-### 1. Instances
-An instance is a virtual server in the AWS Cloud. You choose the CPU, memory, storage, and networking capacity based on your needs.
+Before cloud:
+* Needed physical servers
+* High upfront cost
+* Slow scaling (weeks/months)
+
+With EC2:
+* Launch servers in minutes
+* Scale up/down instantly
+* No infrastructure management
+
+👉 This is called **Elastic Computing**
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Instance
+A virtual machine with:
+* CPU
+* RAM
+* Storage
+* Network
 
 ### 2. AMI (Amazon Machine Image)
-A template that contains the software configuration (operating system, application server, and applications) required to launch your instance.
-- **AWS Marketplace**: AMIs from third-party vendors.
-- **Community AMIs**: Shared by other AWS users.
-- **My AMIs**: Your own custom-built images.
+Pre-configured template containing:
+* OS (Linux, Windows)
+* Software
+* Configurations
+
+**Types:**
+* AWS AMIs
+* Marketplace AMIs
+* Community AMIs
+* Custom AMIs (golden images)
 
 ### 3. Instance Types
-Optimized for different use cases:
-- **General Purpose (T, M)**: Balanced CPU/Memory. Best for web servers/small DBs.
-- **Compute Optimized (C)**: High-performance processors. Best for batch processing/media encoding.
-- **Memory Optimized (R, X, High Memory)**: Fast performance for workloads that process large data sets in memory (RAM).
-- **Storage Optimized (I, D, H)**: High, sequential read and write access to very large data sets on local storage.
-- **Accelerated Computing (P, G, F)**: Use hardware accelerators (GPUs/FPGAs).
+Choose based on workload:
+
+| Type | Example | Use Case |
+| --- | --- | --- |
+| General Purpose | t3, m5 | Web apps |
+| Compute Optimized | c5 | High CPU tasks |
+| Memory Optimized | r5 | In-memory DB |
+| Storage Optimized | i3 | Big data |
+| GPU | p3, g4 | ML/AI |
+
+### 4. Key Pair
+Used for secure login:
+* `.pem` (Linux/Mac)
+* `.ppk` (Windows)
+
+### 5. Elastic Block Store (EBS)
+Persistent storage:
+* Like a hard disk
+* Survives instance stop
+
+### 6. Instance Store
+Temporary storage:
+* Fast
+* Lost when instance stops
+
+### 7. Elastic IP
+Static public IP address
 
 ---
 
-## Purchasing Options (Cost Optimization)
+## 💰 Pricing Models
 
 | Model | Description | Use Case |
 | --- | --- | --- |
-| **On-Demand** | Pay by the second/hour. No commitment. | Short-term, unpredictable workloads. |
-| **Reserved Instances** | 1 or 3-year commitment. Up to 72% discount. | Steady-state, predictable usage. |
-| **Savings Plans** | Flexible commitment ($/hour). | Broad usage across EC2/Lambda/Fargate. |
-| **Spot Instances** | Use spare AWS capacity. Up to 90% discount. | Fault-tolerant, flexible start/end times. |
-| **Dedicated Hosts** | Physical server fully dedicated to you. | Compliance, restrictive software licenses. |
+| On-Demand | Pay per use | Short-term |
+| Reserved | 1–3 years | Predictable workloads |
+| Savings Plans | Flexible | Mixed usage |
+| Spot | Cheap (interruptible) | Batch jobs |
+| Dedicated | Physical server | Compliance |
 
 ---
 
-## Setup & Configuration
+## ⚙️ Setup & Configuration
 
-### Launching an EC2 Instance (Step-by-Step)
+### 🚀 Launch EC2 (Step-by-Step)
+1. Choose AMI → Amazon Linux / Ubuntu
+2. Select Instance Type → `t3.micro` (free tier)
+3. Configure Network:
+   * Select VPC
+   * Enable Public IP
+4. Add Storage → 8–20 GB (EBS)
+5. Security Group:
+   * SSH (22) → My IP
+   * HTTP (80) → Anywhere
+6. Create Key Pair
 
-1. **Choose AMI**: Select "Amazon Linux 2023" for a modern, lightweight Linux environment.
-2. **Select Instance Type**: Choose `t3.micro` if you are using the Free Tier.
-3. **Configure Network**: 
-   - Select your **VPC**.
-   - Assign a **Public IP** if you need internet access.
-4. **Add Storage**: Configure Root Volume (EBS). Usually 8GB - 20GB for Linux.
-5. **Security Group**: 
-   - Add rule: **Port 22 (SSH)** from "My IP".
-   - Add rule: **Port 80 (HTTP)** from "0.0.0.0/0".
-6. **Key Pair**: Create and download your `.pem` file. **Never lose this!**
-
-### Accessing via SSH
-
+### 🔐 Connect via SSH
 ```bash
-# Set permissions (Linux/Mac)
-chmod 400 my-key-pair.pem
-
-# Connect
-ssh -i "my-key-pair.pem" ec2-user@<public-ip-address>
+chmod 400 key.pem
+ssh -i key.pem ec2-user@<public-ip>
 ```
 
 ---
 
-## Architecture & Security
+## 🌐 Networking Deep Dive
+
+### VPC (Virtual Private Cloud)
+* Your private network in AWS
+
+### Subnet
+* Public (internet access)
+* Private (internal)
 
 ### Security Groups (Stateful)
-Security groups act as a virtual firewall for your instance to control inbound and outbound traffic.
-- **Stateful**: If you allow an inbound request, the outbound response is automatically allowed.
+* Instance-level firewall
+* Automatically allows response traffic
 
-### Network ACLs (Stateless)
-Applied at the Subnet level.
-- **Stateless**: Inbound and outbound rules must be defined explicitly.
+### NACL (Stateless)
+* Subnet-level firewall
+* Must define inbound + outbound
 
-<Mermaid chart={`graph TD;
-    User[Internet User] -->|Port 80| SG[Security Group]
-    SG -->|Allowed| EC2[EC2 Instance]
-    EC2 -->|Response| SG
-    SG -->|Auto-Allowed| User
-`} />
+### Internet Gateway
+* Connects VPC to internet
 
----
-
-## Best Practices
-
-- **Role-Based Access**: Use **IAM Roles** instead of hardcoding AWS access keys inside your code on the instance.
-- **Auto Scaling**: Use Auto Scaling Groups (ASG) to ensure you have the right number of instances to handle the load.
-- **EBS Snapshots**: Regularly back up your data volumes.
-- **Instance Metadata Service (IMDSv2)**: Ensure you use Version 2 for better security against SSRF attacks.
+### NAT Gateway
+* Allows private instances to access internet
 
 ---
 
-## Common Mistakes
+## 🏗️ Architecture
 
-- **Opening SSH to 0.0.0.0/0**: Allows anyone in the world to attempt brute-force login.
-- **Using On-Demand for everything**: Leads to significantly higher AWS bills.
-- **Storing sensitive data on Instance Store**: Data is lost once the instance is stopped or terminated (use EBS for persistence).
+Basic Architecture:
+`User → Load Balancer → EC2 Instances → Database`
+
+### High Availability Setup
+* Multiple AZs
+* Auto Scaling Group
+* Load Balancer
 
 ---
 
-## Interview Questions
+## 📈 Scaling
 
-1. **What is the difference between stopping and terminating an instance?**
-   > *Stopping "shuts down" the virtual machine (data on EBS remains). Terminating deletes the instance and usually its associated EBS volumes.*
-2. **How do you scale an EC2 instance horizontally?**
-   > *By using an Auto Scaling Group (ASG) combined with an Elastic Load Balancer (ELB).*
-3. **Can you change the instance type of a running instance?**
-   > *No, you must stop the instance first, changing the instance type, and then start it again.*
+### Vertical Scaling
+* Increase instance size
+
+### Horizontal Scaling
+* Add more instances
+
+### Auto Scaling Group (ASG)
+Automatically:
+* Adds instances on high load
+* Removes on low load
+
+---
+
+## ⚖️ Load Balancing
+Use:
+* Application Load Balancer (ALB)
+* Network Load Balancer (NLB)
+
+---
+
+## 🔐 Security Best Practices
+* Use IAM Roles (avoid access keys)
+* Enable IMDSv2
+* Restrict SSH access
+* Use HTTPS
+* Patch OS regularly
+
+---
+
+## 🧪 Monitoring & Logging
+
+### Amazon CloudWatch
+* CPU usage
+* Logs
+* Alerts
+
+### AWS CloudTrail
+* Tracks API calls
+* Audit logs
+
+---
+
+## 🔄 Backup & Recovery
+* EBS Snapshots
+* AMI backups
+* Multi-region replication
+
+---
+
+## 🧠 Advanced Concepts
+
+### Placement Groups
+* Cluster → Low latency
+* Spread → Fault isolation
+
+### Elastic Network Interface (ENI)
+* Virtual network card
+
+### Spot Fleet
+* Manage multiple spot instances
+
+### Launch Templates
+* Predefined config for EC2
+
+---
+
+## ⚠️ Common Mistakes
+* SSH open to `0.0.0.0/0`
+* No auto scaling → downtime
+* Using On-Demand only → high cost
+* Not using IAM roles
+* Storing data on instance store
+
+---
+
+## 🏆 Best Practices
+* Use Auto Scaling + Load Balancer
+* Use Reserved/Savings plans
+* Enable monitoring
+* Backup regularly
+* Follow least privilege
+
+---
+
+## 🔁 EC2 vs Other Services
+
+| Service | Use Case |
+| --- | --- |
+| EC2 | Full control |
+| Lambda | Serverless |
+| ECS/EKS | Containers |
+
+---
+
+## 💼 Real-World Use Cases
+* Hosting web apps
+* Backend APIs
+* ML workloads
+* Game servers
+* CI/CD runners
+
+---
+
+## ⚙️ Advanced Setup Scenarios (EC2 Edge Cases)
+
+### 🌐 1. Private EC2 (No Public Access)
+**✅ Use Case:** Backend services, Databases, Secure internal APIs
+**🛠️ Setup:**
+* Launch EC2 in Private Subnet
+* Disable Public IP
+* Attach NAT Gateway (for internet access)
+**🔐 Access Method:** Use Bastion Host (Jump Server)
+```bash
+ssh -i key.pem ec2-user@bastion-ip
+ssh -i key.pem ec2-user@private-ip
+```
+
+### 🧱 2. Bastion Host Setup
+**✅ Use Case:** Secure access to private instances
+**🛠️ Setup:**
+* Public EC2 (Bastion)
+* Allow SSH from your IP only
+* Private EC2 allows SSH only from Bastion SG
+
+### ⚖️ 3. High Availability (Multi-AZ)
+**✅ Use Case:** Production apps
+**🛠️ Setup:**
+* Launch EC2 in multiple AZs
+* Attach Load Balancer
+* Configure Auto Scaling Group
+
+### 📈 4. Auto Scaling Setup
+**✅ Use Case:** Traffic spikes
+**🛠️ Steps:**
+* Create Launch Template
+* Create ASG
+* Set scaling policy: CPU > 70% → scale out, CPU < 30% → scale in
+
+### 💰 5. Spot Instance (Cheap Compute)
+**✅ Use Case:** Batch jobs, ML training
+**⚠️ Risk:** Can terminate anytime
+**🛠️ Setup:** Enable Spot request, Use checkpointing
+
+### 🔄 6. Blue-Green Deployment
+**✅ Use Case:** Zero downtime deployment
+**🛠️ Setup:** Old EC2 = Blue, New EC2 = Green, Switch traffic via Load Balancer
+
+### 🔐 7. Secure EC2 (Production Grade)
+**🛠️ Setup:**
+* Disable password login
+* Use IAM Role
+* Use Security Group: No 0.0.0.0/0 for SSH
+* Enable IMDSv2
+* Use HTTPS (SSL)
+
+### 📦 8. Custom AMI (Golden Image)
+**✅ Use Case:** Reusable setup
+**🛠️ Steps:** Configure EC2, Install software, Create AMI, Use AMI for scaling
+
+### 🌍 9. Static Website Hosting via EC2
+**🛠️ Setup:** Install Nginx
+```bash
+sudo yum install nginx -y
+sudo systemctl start nginx
+```
+Open port 80
+
+### 🧪 10. CI/CD Runner EC2
+**✅ Use Case:** GitHub Actions / Jenkins runner
+**🛠️ Setup:** Install Docker, Install runner agent, Attach IAM role
+
+### 🧠 11. Multi-Tier Architecture
+**🛠️ Setup:** Web → Public Subnet, App → Private Subnet, DB → Private Subnet
+
+### 🔁 12. Disaster Recovery
+**🛠️ Strategy:** Backup → EBS Snapshot, Replicate to another region, Use AMI for quick restore
+
+### ⚠️ 13. Handling Traffic Spikes
+**🛠️ Solution:** Auto Scaling, Load Balancer, CloudWatch alarms
+
+### 🚫 14. What If EC2 Crashes?
+**🛠️ Recovery:** Use ASG (auto replace), Restore from snapshot, Use Load Balancer failover
+
+### 🔄 15. Change Instance Type (Edge Case)
+**Steps:** Stop instance, Change type, Start instance
+
+### 🔐 16. Access Without SSH (Edge Case)
+**Use:** SSM Session Manager (no SSH needed)
+
+### 📊 17. Monitoring Setup
+**Steps:** Enable CloudWatch metrics, Set alarms: CPU, Memory (custom)
+
+---
+
+## 🧩 Diagram (Mermaid)
+
+<Mermaid chart={"graph TD\\nUser --> LB[Load Balancer]\\nLB --> EC2A[EC2 Instance A]\\nLB --> EC2B[EC2 Instance B]\\nEC2A --> DB[(Database)]\\nEC2B --> DB"} />
+
+---
+
+## 🚀 Summary
+EC2 is:
+* Core compute service of AWS
+* Highly scalable
+* Flexible
+* Requires proper configuration for cost + security
+
+---
+
+## 🔥 Next Topics You Should Learn
+* S3
+* VPC
+* IAM
+* Load Balancer
+* Auto Scaling
+
+---
+
+## 🎯 Top 20 Interview Questions — EC2
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is EC2?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+EC2 (Elastic Compute Cloud) is a service by Amazon Web Services that provides scalable virtual servers in the cloud.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is an EC2 instance?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A virtual machine with CPU, RAM, storage, and network configured as per requirements.
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is an AMI?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An AMI (Amazon Machine Image) is a template containing OS + software used to launch EC2 instances.
+</div>
+</details>
+
+<details>
+<summary><strong>4. EC2 vs Lambda?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+EC2 → Full server control<br/>
+Lambda → Serverless, no infrastructure management
+</div>
+</details>
+
+<details>
+<summary><strong>5. What are instance types?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Different hardware configurations (CPU, memory, GPU) optimized for specific workloads.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. Security Group vs NACL?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Security Group → Stateful, instance level<br/>
+NACL → Stateless, subnet level
+</div>
+</details>
+
+<details>
+<summary><strong>7. EBS vs Instance Store?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+EBS → Persistent storage<br/>
+Instance Store → Temporary, lost on stop
+</div>
+</details>
+
+<details>
+<summary><strong>8. Stop vs Terminate?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Stop → Instance off, data preserved<br/>
+Terminate → Instance deleted permanently
+</div>
+</details>
+
+<details>
+<summary><strong>9. What is Elastic IP?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A static public IP that doesn't change on restart.
+</div>
+</details>
+
+<details>
+<summary><strong>10. How to connect EC2 securely?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Using SSH with key pair and restricted IP access.
+</div>
+</details>
+
+<details>
+<summary><strong>11. What is Auto Scaling Group (ASG)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Automatically adjusts number of instances based on load.
+</div>
+</details>
+
+<details>
+<summary><strong>12. What is Load Balancer?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Distributes incoming traffic across multiple EC2 instances.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. How to design highly available EC2 architecture?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use:
+* Multi-AZ deployment
+* Load Balancer
+* Auto Scaling Group
+</div>
+</details>
+
+<details>
+<summary><strong>14. How to handle traffic spikes?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+* Configure Auto Scaling
+* Use Load Balancer
+* Set CloudWatch alarms
+</div>
+</details>
+
+<details>
+<summary><strong>15. How does Auto Scaling work internally?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Monitors metrics (CPU, memory) → triggers scaling policies → launches/terminates instances.
+</div>
+</details>
+
+<details>
+<summary><strong>16. How to secure EC2 in production?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+* Use IAM roles
+* Restrict ports
+* Enable IMDSv2
+* Use HTTPS
+</div>
+</details>
+
+<details>
+<summary><strong>17. What is IMDSv2?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Instance Metadata Service v2 adds authentication to prevent SSRF attacks.
+</div>
+</details>
+
+<details>
+<summary><strong>18. How to reduce EC2 cost?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+* Use Reserved/Savings Plans
+* Use Spot Instances
+* Right-size instances
+</div>
+</details>
+
+<details>
+<summary><strong>19. What is Spot Instance interruption?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+AWS can terminate spot instances anytime; handle using checkpointing or fallback instances.
+</div>
+</details>
+
+<details>
+<summary><strong>20. How to access private EC2?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+* Bastion Host
+* Session Manager (no SSH)
+</div>
+</details>
+
+---
+
+## ⚡ Important Points (Quick Revision)
+* EC2 = Compute
+* AMI = Template
+* EBS = Persistent
+* SG = Stateful
+* NACL = Stateless
+* ASG = Scaling
+* ELB = Traffic distribution

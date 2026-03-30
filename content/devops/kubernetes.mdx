@@ -1,0 +1,334 @@
+---
+title: Kubernetes (Container Orchestration)
+category: DevOps
+icon: https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/kubernetes.svg
+description: Master Kubernetes (K8s)—the industry-standard platform for automating deployment, scaling, and management of containerized applications.
+---
+
+## 📌 What is Kubernetes?
+
+**Kubernetes (K8s)** is an open-source system for automating deployment, scaling, and management of containerized applications. Originally developed by Google, it is now maintained by the Cloud Native Computing Foundation (CNCF).
+
+*   **Orchestration**: Manages the lifecycle of thousands of containers across a cluster of machines.
+*   **Declarative**: Tell Kubernetes the *desired state* of your application, and it will work to maintain that state.
+*   **Cloud Native**: The backbone of modern microservices architecture.
+
+---
+
+## ❓ Why Kubernetes Exists
+
+**Problem with Docker alone:**
+*   **Manual Scaling**: You have to manually start/stop containers to handle traffic spikes.
+*   **No Self-Healing**: If a container crashes, you have to manually restart it.
+*   **Zero Downtime**: Updating an application without dropping connections is difficult to coordinate manually.
+
+**With Kubernetes:**
+*   **Auto Scaling**: Automatically adjusts the number of running containers based on CPU or memory usage.
+*   **Self-Healing**: Restarts failed containers, replaces and reschedules them when nodes die.
+*   **Automated Rollouts**: Gradually rolls out changes to your application while monitoring its health.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Cluster
+A set of node machines for running containerized applications. At least one **Control Plane** (Master) and one **Worker Node**.
+
+### 2. Node
+A worker machine in Kubernetes—either a virtual or physical machine. It contains the services necessary to run **Pods**.
+
+### 3. Pod
+The smallest deployable unit in Kubernetes. A Pod represents a single instance of a running process in your cluster and can contain one or more containers.
+
+### 4. Deployment
+A higher-level object that manages **Pods**. It allows you to describe the desired state (e.g., "I want 3 replicas of Nginx") and handles updates and scaling.
+
+### 5. Service
+An abstract way to expose an application running on a set of Pods as a network service.
+*   **ClusterIP**: Internal-only IP (default).
+*   **NodePort**: Exposes the service on each Node's IP at a static port.
+*   **LoadBalancer**: Exposes the service externally using a cloud provider's load balancer.
+
+### 6. Namespace
+Virtual clusters within a physical cluster. Used to logically separate environments (e.g., `dev`, `staging`, `prod`).
+
+### 7. ConfigMap & Secret
+*   **ConfigMap**: Stores non-sensitive configuration data (e.g., environment variables).
+*   **Secret**: Stores sensitive data (e.g., passwords, OAuth tokens, SSH keys).
+
+### 8. Ingress
+An API object that manages external access to the services in a cluster, typically HTTP. Ingress can provide load balancing, SSL termination, and name-based virtual hosting.
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Deploying Your First App (Step-by-Step)
+
+1.  **Start a Local Cluster**: Use `minikube start`.
+2.  **Create a Deployment File** (`deployment.yaml`):
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web-app
+  template:
+    metadata:
+      labels:
+        app: web-app
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.21
+        ports:
+        - containerPort: 80
+```
+3.  **Apply the Configuration**:
+```bash
+kubectl apply -f deployment.yaml
+```
+4.  **Expose the App**:
+```bash
+kubectl expose deployment web-app --type=NodePort --port=80
+```
+
+---
+
+## 🏗️ Architecture
+
+### Kubernetes Cluster Layout
+How the Control Plane manages Worker Nodes and Pods.
+
+<Mermaid chart={`graph TD;
+    CP[Control Plane / Master] -->|Manages| N1[Worker Node 1]
+    CP -->|Manages| N2[Worker Node 2]
+    N1 --> P1[Pod A]
+    N1 --> P2[Pod B]
+    N2 --> P3[Pod C]
+    P1 --> C1[Container]
+    P2 --> C2[Container]
+`} />
+
+---
+
+## ⚙️ Advanced Setup Scenarios (Edge Cases)
+
+### ⚡ 1. Horizontal Pod Autoscaling (HPA)
+**🛠️ Setup:** Automatically scale the number of pods in a deployment based on observed CPU utilization.
+
+### 🔄 2. Zero-Downtime Rolling Updates
+**🛠️ Setup:** Kubernetes replaces old versions of pods with new ones gradually, ensuring at least some pods are always available.
+
+### 🔁 3. Self-Healing in Action
+**🛠️ Scenario:** If a Node fails, Kubernetes detects it and reschedules its Pods to other healthy Nodes automatically.
+
+### 🌐 4. Managed External Traffic (Ingress)
+**🛠️ Setup:** Use an **Ingress Controller** (like Nginx) to route traffic from `api.example.com` to your backend service and `example.com` to your frontend.
+
+### 🔐 5. Secure Secret Management
+**🛠️ Strategy:** Never check Secrets into Git. Use a sealed secret controller or external providers like **AWS Secrets Manager** to inject credentials.
+
+### 📦 6. Persistent Storage (PV/PVC)
+**🛠️ Setup:** Use **PersistentVolumes** (the actual storage) and **PersistentVolumeClaims** (the request for storage) to keep database data safe across pod restarts.
+
+### ⚠️ 7. Troubleshooting CrashLoopBackOff
+**Problem:** A pod starts, crashes, and Kubernetes tries to restart it repeatedly.
+**🛠️ Debugging:** Use `kubectl logs <pod-name>` or `kubectl describe pod <pod-name>` to find the error (e.g., missing env var or bad DB connection).
+
+### 🌍 8. Logical Isolation (Namespaces)
+**🛠️ Setup:** Use namespaces to prevent the `dev` team's accidental deletions from affecting the `prod` environment.
+
+### ⚡ 9. Resource Quotas & Limits
+**🛠️ Setup:** Define `requests` (minimum needed) and `limits` (maximum allowed) for CPU and Memory to prevent a single pod from starving the entire node.
+
+### 🔄 10. Complex Deployment Strategies
+**🛠️ Setup:** Use **Blue-Green** or **Canary** deployments (via tools like ArgoCD or Istio) to test new versions with 5% of traffic before a full rollout.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **No Resource Limits**: A "rogue" pod with a memory leak can crash an entire Node.
+*   **Hardcoding Configurations**: Not using ConfigMaps means you have to rebuild images just to change an API URL.
+*   **Ignoring Health Probes**: Not defining Liveness/Readiness probes means K8s might send traffic to a pod that is still booting up.
+*   **Exposing NodePorts Directly**: Using NodePort for everything instead of a centralized Ingress or LoadBalancer.
+
+---
+
+## 🏆 Best Practices
+
+*   **Use Liveness/Readiness Probes**: Essential for true self-healing and zero-downtime.
+*   **Small, Decoupled Namespaces**: Keeps your cluster organized and secure.
+*   **Least Privilege RBAC**: Use Role-Based Access Control to limit what users and services can do.
+*   **GitOps Workflow**: Manage all your Kubernetes YAMLs in a Git repo and sync them automatically.
+
+---
+
+## 🎯 Top 20 Interview Questions — Kubernetes
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is Kubernetes?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An open-source platform for orchestrating, managing, and scaling containerized applications.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is a Pod?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The smallest deployable unit in Kubernetes, representing a single instance of a running process.
+</div>
+</details>
+
+<details>
+<summary><strong>3. Node vs. Cluster?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A Node is a single machine (virtual or physical); a Cluster is a group of Nodes working together.
+</div>
+</details>
+
+<details>
+<summary><strong>4. What is a Deployment?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An object that manages a set of identical Pods, handling scaling and updates automatically.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is a Service?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An abstraction that defines a logical set of Pods and a policy by which to access them (networking).
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. What are the three types of Services?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+ClusterIP (internal), NodePort (external via node static port), and LoadBalancer (external via cloud LB).
+</div>
+</details>
+
+<details>
+<summary><strong>7. What is a Namespace?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A virtual cluster inside a physical cluster used to logically separate resources.
+</div>
+</details>
+
+<details>
+<summary><strong>8. ConfigMap vs. Secret?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+ConfigMaps are for plain configuration; Secrets are for sensitive data (base64 encoded and encrypted at rest).
+</div>
+</details>
+
+<details>
+<summary><strong>9. How does Kubernetes achieve "Self-Healing"?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The Control Plane constantly monitors the actual state of Pods. If a Pod crashes or a Node fails, it restarts or reschedules them to match the desired state.
+</div>
+</details>
+
+<details>
+<summary><strong>10. What is an Ingress?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A collection of rules that allow inbound connections to reach cluster services (usually HTTP/HTTPS).
+</div>
+</details>
+
+<details>
+<summary><strong>11. What is Horizontal Pod Autoscaling (HPA)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Automatically scaling the number of replicas in a deployment based on CPU or custom metrics.
+</div>
+</details>
+
+<details>
+<summary><strong>12. What is a Rolling Update?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A strategy for updating an application where Kubernetes replaces Pods one by one without downtime.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. Liveness vs. Readiness Probes?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Liveness determines if a container needs to be restarted; Readiness determines if it's ready to receive traffic.
+</div>
+</details>
+
+<details>
+<summary><strong>14. How to debug a 'CrashLoopBackOff' error?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Check pod logs (`kubectl logs`) and describe the pod (`kubectl describe pod`) to see event history and termination reasons.
+</div>
+</details>
+
+<details>
+<summary><strong>15. PV vs. PVC?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+PersistentVolume (PV) is the storage resource; PersistentVolumeClaim (PVC) is the request for that storage by a Pod.
+</div>
+</details>
+
+<details>
+<summary><strong>16. What is RBAC in Kubernetes?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Role-Based Access Control. It defines what actions (get, list, delete) different users or services can take in the cluster.
+</div>
+</details>
+
+<details>
+<summary><strong>17. Blue-Green vs. Canary Deployments?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Blue-Green is a full switch between two versions; Canary is a gradual rollout to a small percentage of users first.
+</div>
+</details>
+
+<details>
+<summary><strong>18. How to handle large-scale storage in K8s?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By using StorageClasses to dynamically provision PVs from cloud providers like AWS EBS or EFS.
+</div>
+</details>
+
+<details>
+<summary><strong>19. Kubernetes vs. Docker Swarm?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Docker Swarm is easy to set up but less flexible; Kubernetes is the industry standard for complex, production-grade applications.
+</div>
+</details>
+
+<details>
+<summary><strong>20. Why use Kubernetes for Microservices?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It handles the complexity of service discovery, load balancing, health monitoring, and scaling for dozens or hundreds of independent services.
+</div>
+</details>
+
+---
+
+## ⚡ Important Points (Cheat Sheet)
+
+*   **Pods** are the foundation.
+*   **Deployments** handle the logic.
+*   **Services** fix the networking.
+*   **Secrets** stay sensitive.
+*   **Probes** keep it healthy.
+
+---
+
+## 🚀 Summary
+
+Kubernetes is the **Operating System of the Cloud**. It provides the automation and reliability needed to run modern, complex microservices at massive scale. Master Kubernetes, and you can reliably ship software anywhere in the world.
