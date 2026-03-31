@@ -1,123 +1,385 @@
 ---
 title: MongoDB (NoSQL Document Database)
-category: Databases
-icon: https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/mongodb.svg
-description: Comprehensive guide to MongoDB, BSON, Collections, Indexing, and high-performance querying for modern applications.
+category: Database
+icon: https://icon.icepanel.io/Technology/svg/MongoDB.svg
+description: MongoDB is a NoSQL document database that stores data in flexible, JSON-like BSON documents. Designed for high performance and scalability.
 ---
 
-## What is MongoDB?
+## 📌 What is MongoDB?
 
-MongoDB is a source-available cross-platform document-oriented database program. Classified as a NoSQL database program, MongoDB uses JSON-like documents with optional schemas.
+**MongoDB** is a NoSQL document database that stores data in JSON-like **BSON** documents.
+*   **Schema-flexible** (no fixed structure)
+*   Designed for high performance, scalability, and developer productivity
 
-### Why NoSQL?
-Traditional SQL databases (like Postgres) use tables, rows, and relationships. This can be rigid for applications with evolving or unstructured data. NoSQL (specifically Document Databases) allows you to store complex, nested data structures as objects, mirroring how they are handled in code (e.g., JSON).
-
----
-
-## Core Concepts
-
-### 1. Documents
-The basic unit of data in MongoDB. Similar to a JSON object, but stored as **BSON** (Binary JSON) for efficiency.
-- **Example**: `{ "name": "BJ", "age": 28, "roles": ["admin", "dev"] }`
-
-### 2. Collections
-A group of MongoDB documents. Similar to a table in a relational database.
-- **Dynamic Schema**: Unlike tables, collections don't enforce a fixed structure (though schema validation is available).
-
-### 3. Databases
-A container for collections. Each database has its own set of files on the file system.
-
-### 4. BSON (Binary JSON)
-A binary representation of JSON-like documents. It extends JSON with additional data types like `Date` and `BinData`.
+👉 **Think:** “Flexible JSON-based database instead of rigid tables”
 
 ---
 
-## The MongoDB Architecture
+## ❓ Why MongoDB Exists
 
-<Mermaid chart={`graph TD;
-    App[Node.js APP] -->|Driver/Mongoose| SL[Service Layer]
-    SL -->|Queries| Primary[Primary Node]
-    Primary -->|Writes| Oplog[Oplog]
-    Oplog -->|Replication| Sec1[Secondary Node 1]
-    Oplog -->|Replication| Sec2[Secondary Node 2]
-    App -.->|Read Only| Sec1
-    App -.->|Read Only| Sec2
-`} />
+**Before MongoDB:**
+*   Relational DBs required strict schemas
+*   Difficult to scale horizontally
+*   Poor fit for rapidly changing data models
 
-- **Replica Sets**: A group of MongoDB processes that maintain the same data set. Provides high availability.
-- **Sharding**: Distributed data across multiple machines to handle massive write/read operations.
+**Why industry uses it:**
+*   Flexible schema → faster development
+*   Easy horizontal scaling (sharding)
+*   Natural fit for modern apps (JSON APIs)
 
 ---
 
-## Setup & Configuration (Step-by-Step)
+## 🧠 Core Concepts
 
-### 1. MongoDB Atlas (Cloud)
-AWS/Azure/GCP managed MongoDB. 
-1. Create a "Search" Cluster.
-2. Configure IP Access List (`0.0.0.0/0` for dev, single IP for prod).
-3. Create a Database User.
+### 1. Database → Collection → Document
+| Level | Meaning |
+| :--- | :--- |
+| **Database** | Container |
+| **Collection** | Like table |
+| **Document** | JSON object |
 
-### 2. Local Installation (Docker)
-The easiest way to run MongoDB locally:
-
-```bash
-# Run MongoDB in a container
-docker run -d -p 27017:27017 --name my-mongo mongo:latest
-
-# Connect with Mongo Shell
-docker exec -it my-mongo mongosh
+👉 **Example:**
+```json
+{
+  "_id": "1",
+  "name": "Brajesh",
+  "skills": ["Node.js", "React"]
+}
 ```
 
-### 3. Connecting via Node.js (Mongoose)
+### 2. BSON (Binary JSON)
+*   Internal storage format
+*   Supports additional types (Date, ObjectId, etc.)
+*   Faster than plain JSON
+
+### 3. Schema Flexibility
+Documents in the same collection can differ. Useful for evolving applications.
+
+👉 **Example:**
+```json
+{ "name": "A" }
+{ "name": "B", "age": 25 }
+```
+
+### 4. Indexes
+Improve query performance.
+| Type | Use |
+| :--- | :--- |
+| **Single Field** | Basic queries |
+| **Compound** | Multiple fields |
+| **Text** | Search |
+| **TTL** | Expiry |
+
+### 5. Replication (Replica Set)
+*   Primary + secondary nodes
+*   Provides high availability
+
+### 6. Sharding
+*   Horizontal scaling
+*   Distributes data across multiple servers
+
+### 7. Aggregation Framework
+Powerful data processing pipeline.
+
+👉 **Example:**
 ```javascript
-import mongoose from 'mongoose';
+db.orders.aggregate([
+  { $match: { status: "completed" } },
+  { $group: { _id: "$userId", total: { $sum: "$amount" } } }
+])
+```
 
-await mongoose.connect('mongodb://localhost:27017/my_app');
+### 8. Transactions
+*   Supports ACID transactions (multi-document)
 
-const userSchema = new mongoose.Schema({
-  name: String,
-  email: { type: String, required: true, unique: true },
-  createdAt: { type: Date, default: Date.now }
-});
+---
 
-const User = mongoose.model('User', userSchema);
+## ⚙️ Setup & Configuration
+
+### 🚀 Basic Setup (Step-by-step)
+
+**Local Setup:**
+*   Install MongoDB
+*   Start server: `mongod`
+*   Open shell: `mongosh`
+
+### 🧪 Example (Basic CRUD)
+
+```javascript
+// Create
+db.users.insertOne({ name: "Brajesh", age: 25 })
+
+// Read
+db.users.find({ name: "Brajesh" })
+
+// Update
+db.users.updateOne({ name: "Brajesh" }, { $set: { age: 26 } })
+
+// Delete
+db.users.deleteOne({ name: "Brajesh" })
 ```
 
 ---
 
-## Indexing & Performance
+## 🏗️ Architecture
 
-- **Standard Index**: speeds up queries on a single field.
-- **Compound Index**: speeds up queries involving multiple fields.
-- **TTL Index**: automatically deletes documents after a certain amount of time (useful for sessions).
-- **Explain Plan**: Use `.explain("executionStats")` to analyze query performance.
-
----
-
-## Best Practices
-
-- **Embed vs Reference**: 
-    - **Embed**: Excellent for 1-to-1 or 1-to-Few relationships (e.g., User -> Address).
-    - **Reference**: Best for 1-to-Many or many-to-Many (e.g., Posts -> Comments).
-- **Limit Result Sets**: Always use `.limit()` and `.skip()` for pagination.
-- **Schema Validation**: Use JSON Schema to enforce a baseline quality on your data.
-- **Security**: Enable TLS/SSL and always use authentication. **Never** leave a MongoDB instance open without a password.
+<Mermaid chart={"flowchart LR\\n" +
+"    User --> App\\n" +
+"    App --> Primary[(Primary Node)]\\n" +
+"    Primary --> Secondary1[(Secondary Node)]\\n" +
+"    Primary --> Secondary2[(Secondary Node)]"
+} />
 
 ---
 
-## Common Mistakes
+## ⚙️ Advanced Scenarios
 
-- **Massive Documents**: Documents exceed 16MB (causes performance degradation).
-- **Missing Indexes**: Running queries on unindexed fields, forcing "Collection Scans" (very slow).
-- **Poor Sharding Keys**: Leads to "Hot Shards" where one server handles all the load.
+1.  **High Availability**
+    *   **Problem:** DB failure
+    *   **Solution:** Use Replica Set
+    *   **Steps:** Configure primary + secondary nodes
+2.  **Horizontal Scaling**
+    *   **Problem:** Large dataset
+    *   **Solution:** Sharding
+    *   **Steps:** Choose shard key, Enable sharding
+3.  **Query Performance**
+    *   **Problem:** Slow queries
+    *   **Solution:** Create indexes
+4.  **Schema Design**
+    *   **Problem:** Complex joins
+    *   **Solution:** Embed documents
+5.  **Data Consistency**
+    *   **Problem:** Multi-document updates
+    *   **Solution:** Use transactions
+6.  **Real-time Analytics**
+    *   **Problem:** Need aggregation
+    *   **Solution:** Aggregation pipeline
+7.  **Backup Strategy**
+    *   **Problem:** Data loss
+    *   **Solution:** Use snapshots / mongodump
+8.  **Security**
+    *   **Problem:** Unauthorized access
+    *   **Solution:** Enable auth + roles
+9.  **Write Scaling**
+    *   **Problem:** High write load
+    *   **Solution:** Sharding + write distribution
+10. **TTL Data Expiry**
+    *   **Problem:** Old data
+    *   **Solution:** TTL indexes
 
 ---
 
-## Interview Questions (Self-Check)
+## ⚠️ Common Mistakes
 
-1. **What is Sharding in MongoDB?**
-   > *The process of storing data records across multiple machines to allow horizontal scaling of very large datasets.*
-2. **What is the difference between MongoDB and MySQL?**
-   > *MongoDB is a NoSQL document database (JSON/BSON), while MySQL is a SQL relational database (Tables/Rows).*
-3. **What is the use of 'Primary' and 'Secondary' nodes in a Replica Set?**
-   > *Primary handles all writes. Secondaries handle read-only operations and act as backup for automatic failover.*
+*   Not indexing queries
+*   Using MongoDB like SQL (joins)
+*   Poor schema design
+*   Large documents (>16MB limit)
+*   Ignoring shard key selection
+
+---
+
+## 🏆 Best Practices
+
+*   Design schema based on access patterns
+*   Use embedding over referencing (when possible)
+*   Index frequently queried fields
+*   Monitor performance
+*   Use replica sets in production
+
+---
+
+## 🎯 Interview Questions (20)
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is MongoDB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+MongoDB is a NoSQL document database that stores data in BSON format. It allows flexible schema design, making it ideal for applications where data structure evolves frequently.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is a document in MongoDB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A document is a JSON-like data structure stored inside a collection. It contains key-value pairs and represents a single record, similar to a row in relational databases.
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is a collection?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A collection is a group of related documents, similar to a table in SQL. However, unlike tables, collections do not enforce a fixed schema.
+</div>
+</details>
+
+<details>
+<summary><strong>4. What is BSON?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+BSON is a binary representation of JSON used internally by MongoDB. It supports additional data types like Date and ObjectId, improving performance and storage efficiency.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is an index in MongoDB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An index is a data structure that improves query performance by allowing faster lookups. Without indexes, MongoDB performs full collection scans, which are slower.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. What is a replica set?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A replica set is a group of MongoDB instances that maintain the same data. One node acts as primary, and others are secondary, ensuring high availability and automatic failover.
+</div>
+</details>
+
+<details>
+<summary><strong>7. What is sharding?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Sharding is the process of distributing data across multiple servers. It enables horizontal scaling and allows MongoDB to handle large datasets and high throughput.
+</div>
+</details>
+
+<details>
+<summary><strong>8. Difference between embedding and referencing?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Embedding stores related data in a single document, improving read performance. Referencing stores data in separate collections and links them, useful when data is large or frequently updated.
+</div>
+</details>
+
+<details>
+<summary><strong>9. What is the aggregation framework?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It is a pipeline-based system for processing and transforming data. It supports operations like filtering, grouping, and sorting, similar to SQL queries but more flexible.
+</div>
+</details>
+
+<details>
+<summary><strong>10. What are transactions in MongoDB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Transactions allow multiple operations to execute atomically. If any operation fails, all changes are rolled back, ensuring data consistency.
+</div>
+</details>
+
+<details>
+<summary><strong>11. What is a shard key?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A shard key determines how data is distributed across shards. Choosing the right shard key is critical for even data distribution and performance.
+</div>
+</details>
+
+<details>
+<summary><strong>12. How does MongoDB ensure high availability?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+MongoDB uses replica sets where secondary nodes replicate data from the primary. If the primary fails, a new primary is automatically elected.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. How do you design a MongoDB schema?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Schema design depends on access patterns. Use embedding for related data accessed together and referencing when relationships are complex or data is large.
+</div>
+</details>
+
+<details>
+<summary><strong>14. How do you optimize query performance?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use proper indexing, avoid unnecessary fields, and limit result sets. Analyze queries using explain() to identify bottlenecks.
+</div>
+</details>
+
+<details>
+<summary><strong>15. How does MongoDB handle write scaling?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Write scaling is achieved using sharding. Data is distributed across multiple shards, allowing parallel writes and improving throughput.
+</div>
+</details>
+
+<details>
+<summary><strong>16. What are capped collections?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Capped collections are fixed-size collections that automatically overwrite old data. They are useful for logging or streaming use cases.
+</div>
+</details>
+
+<details>
+<summary><strong>17. How does failover work in MongoDB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+If the primary node fails, the replica set automatically elects a new primary. This ensures minimal downtime and continuous availability.
+</div>
+</details>
+
+<details>
+<summary><strong>18. How do you handle large datasets in MongoDB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use sharding to distribute data across multiple nodes. Also, optimize schema and indexing to handle large-scale queries efficiently.
+</div>
+</details>
+
+<details>
+<summary><strong>19. How do you secure MongoDB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Enable authentication, use role-based access control, encrypt data, and restrict network access. Always avoid exposing MongoDB directly to the internet.
+</div>
+</details>
+
+<details>
+<summary><strong>20. When should you use MongoDB over SQL?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use MongoDB when you need flexible schema, high scalability, and fast development. It is ideal for applications with evolving data structures and large-scale workloads.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   **Document DB** (JSON/BSON)
+*   **Collection** ≠ Table
+*   **Index** = Performance
+*   **Replica Set** = HA (High Availability)
+*   **Sharding** = Scaling
+*   **Aggregation** = Analytics
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to use
+
+*   Need complex joins → Use SQL
+*   Strong consistency critical → Use RDBMS
+*   Small structured data → SQL better
+
+### ⚖️ Comparison
+
+| Feature | MongoDB | DynamoDB |
+| :--- | :--- | :--- |
+| **Type** | Document | Key-Value |
+| **Schema** | Flexible | Flexible |
+| **Scaling** | Manual (sharding) | Automatic |
+| **Query** | Rich | Limited |
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   Social media apps (posts, comments)
+*   E-commerce catalogs
+*   Content management systems
+
+---
+
+## 🚀 Summary
+
+*   MongoDB is a flexible NoSQL database
+*   Ideal for modern, scalable applications
+*   Supports high availability and horizontal scaling
+*   Best for JSON-based data models

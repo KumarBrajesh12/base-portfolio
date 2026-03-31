@@ -89,16 +89,16 @@ aws ec2 create-vpc --cidr-block 10.0.0.0/16
 ### Typical Public + Private Architecture
 This is the most common design pattern for secure web applications.
 
-<Mermaid chart={`graph TD;
-    User[Internet User] -->|HTTPS| IGW[Internet Gateway]
-    IGW -->|Route| PubSub[Public Subnet]
-    PubSub -->|Allowed| ALB[Load Balancer]
-    ALB -->|Forward| PrivSub[Private Subnet]
-    PrivSub -->|Security Group| EC2[App Servers]
-    NAT[NAT Gateway] -->|Outbound| IGW
-    PrivSub -.->|Updates| NAT
-    PrivSub --> DB[(Private Database)]
-`} />
+<Mermaid chart={"graph TD;\n" +
+"    User[Internet User] -->|HTTPS| IGW[Internet Gateway]\n" +
+"    IGW -->|Route| PubSub[Public Subnet]\n" +
+"    PubSub -->|Allowed| ALB[Load Balancer]\n" +
+"    ALB -->|Forward| PrivSub[Private Subnet]\n" +
+"    PrivSub -->|Security Group| EC2[App Servers]\n" +
+"    NAT[NAT Gateway] -->|Outbound| IGW\n" +
+"    PrivSub -.->|Updates| NAT\n" +
+"    PrivSub --> DB[(Private Database)]\n" +
+"\n"} />
 
 ---
 

@@ -1,0 +1,254 @@
+---
+title: Uber System Design (Deep Dive)
+category: Architecture
+description: A 45-60 min interview-level deep dive into designing a geo-spatial, real-time, event-driven system like Uber.
+---
+
+## 📌 Problem Statement
+
+**Design a system like Uber:**
+*   Riders request rides
+*   Match with nearby drivers in real-time
+*   Track ride + pricing + payments
+
+---
+
+## 🎯 Requirements
+
+### ✅ Functional
+*   User can request ride
+*   Match rider with nearest driver
+*   Real-time location tracking
+*   Fare calculation
+*   Payment processing
+
+### 🚀 Non-Functional
+*   **Low latency** (< 100ms matching)
+*   **High availability** (99.99%)
+*   **Scalability** (millions of users)
+*   **Fault tolerance**
+
+---
+
+## 📊 Capacity Estimation (Important)
+
+*   **10M** daily users
+*   **Peak:** 1M concurrent rides
+*   **Writes:** Location updates every 3–5 seconds
+*   **Reads:** Frequent location queries
+
+👉 **Goal:** The system must handle high write volumes and real-time reads efficiently.
+
+---
+
+## 🧠 Core Components
+
+### 1. API Gateway
+*   Entry point for all clients
+*   Handles authentication and rate limiting
+
+### 2. User Service
+*   Manages rider and driver profiles
+
+### 3. Driver Location Service
+*   Continuously updates driver location
+*   Uses in-memory store like **Redis**
+
+### 4. Matching Service (Core)
+*   Finds nearest drivers
+*   Uses geo-indexing (**H3** / **QuadTree**)
+
+### 5. Trip Service
+*   Manages ride lifecycle (requested → accepted → completed)
+
+### 6. Pricing Service
+*   Calculates base fare + surge pricing
+
+### 7. Payment Service
+*   Handles financial transactions
+
+### 8. Notification Service
+*   Push notifications (driver accepted, driver arrived, etc.)
+
+### 9. Event Streaming
+*   Async communication via **Apache Kafka**
+
+---
+
+## 🏗️ High-Level Architecture
+
+<Mermaid chart={"flowchart LR\n" +
+"    User --> API[API Gateway]\n" +
+"    API --> Match[Matching Service]\n" +
+"    API --> Trip[Trip Service]\n" +
+"    Match --> Redis[(Redis - Driver Locations)]\n" +
+"    Match --> Driver\n" +
+"    Trip --> Payment\n" +
+"    Trip --> Kafka[(Kafka)]\n" +
+"    Kafka --> Notification\n" +
+"\n"} />
+
+---
+
+## 🔥 Deep Dive (Key Components)
+
+### 📍 1. Location Tracking
+**Problem:** Millions of drivers sending locations every few seconds.
+**Solution:**
+*   Use **Redis** (in-memory, extremely fast reads/writes)
+*   Store: `driverId → { lat, long, timestamp }`
+**Optimization:**
+*   Update backend only if movement > threshold distance
+*   Use Geo-hashing
+
+### 🚗 2. Matching Algorithm
+**Goal:** Find nearest driver insanely fast (<100ms).
+**Approach:** Divide map into geographic grids (GeoHash).
+**Steps:**
+1.  Rider sends request
+2.  Find drivers in the exact same geographic cell
+3.  Expand search radius sequentially if needed
+4.  Send request to top N drivers
+
+### 🔄 3. Real-time Communication
+*   Use **WebSockets** for live, two-way updates
+*   Driver ↔ Rider tracking on live map
+
+### 📊 4. Surge Pricing
+**Problem:** High demand area with low supply.
+**Solution:** `Surge = Demand / Supply`
+*   Calculate dynamically using streaming data (Kafka events)
+
+### 🧾 5. Trip Lifecycle
+| State | Description |
+| :--- | :--- |
+| **Requested** | Rider requests a car |
+| **Accepted** | Driver accepts the request |
+| **Started** | Ride officially begins |
+| **Completed** | Rider is dropped off |
+
+### 💳 6. Payment Handling
+*   Use **idempotency keys** to ensure no duplicate charges
+*   Process payments purely async
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  **High Traffic Surge**
+    *   Auto-scale matching service. Queue ride requests.
+2.  **Driver Not Responding**
+    *   Timeout → instantly assign to the next best driver.
+3.  **Location Accuracy Issues**
+    *   Filter noisy GPS metadata. Smooth coordinates mathematically.
+4.  **System Failure**
+    *   Retry via Kafka events. Have fallback/degraded services ready.
+5.  **Multi-city Scaling**
+    *   Partition the entire system completely by physical region.
+6.  **Hotspot Handling**
+    *   Preload/allocate drivers dynamically in busy areas.
+7.  **Ride Cancellation**
+    *   Update trip state + instantly notify both sides correctly.
+8.  **Fraud Detection**
+    *   Monitor unusual geographic patterns in real-time.
+9.  **Real-time ETA**
+    *   Use dense traffic metrics + internal ML models.
+10. **Data Consistency**
+    *   *Eventual consistency* is highly acceptable for location updates.
+
+---
+
+## ⚠️ Bottlenecks & Solutions
+
+| Bottleneck | Solution |
+| :--- | :--- |
+| **Matching latency** | Implement Geo-indexing (QuadTree/H3) |
+| **DB overload** | Cache aggressively + Partition by Region |
+| **High writes** | Use Event Streaming (Kafka) |
+| **Network delay** | Deploy Edge servers & utilize CDN |
+
+---
+
+## 🏆 Best Practices
+
+*   Use stateless services everywhere horizontally
+*   Cache aggressively
+*   Partition databases strictly by geography
+*   Handle all async processing natively via Apache Kafka
+*   Monitor everything (Metrics + Latency)
+
+---
+
+## 🎯 Interview Questions (Uber-Specific)
+
+<details>
+<summary><strong>1. How do you find the nearest drivers so quickly?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use geo-hashing or grid-based indexing (like QuadTrees) to divide locations into smaller logical regions. Query nearby cells and expand the radius mathematically until enough available drivers are found.
+</div>
+</details>
+
+<details>
+<summary><strong>2. How do you handle real-time updates?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use WebSockets for live tracking and bi-directional push updates. The backend must use in-memory stores like Redis for resolving the fast reads/writes involved in live coordination.
+</div>
+</details>
+
+<details>
+<summary><strong>3. How do you scale the system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Scale horizontally by splitting monoliths into microservices and heavily partitioning location data by geographic region. Utilize auto-scaling groups and global load balancers.
+</div>
+</details>
+
+<details>
+<summary><strong>4. How do you ensure fault tolerance?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use data replication, automatic network retries, and an event-driven architecture with Kafka to ensure that services can crash and recover independently without losing ride states.
+</div>
+</details>
+
+<details>
+<summary><strong>5. How do you prevent duplicate ride assignments?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use distributed locks (like Redis standard locks) or atomic database operations when permanently assigning drivers. Ensure only one physical driver is mathematically confirmed per unique trip request ID.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   **Redis** = Geo-location storage layer
+*   **Kafka** = Async events backbone
+*   **GeoHash / QuadTree** = Near-instant matching
+*   **WebSockets** = Real-time tracking
+*   **Microservices** = Fault isolation & scaling
+
+---
+
+## 🚀 Final Summary
+
+*   Uber is a hyper-scaled, real-time distributed system.
+*   **Core challenge:** Low-latency matching coupled with insane write loads.
+*   Uses geo-indexing, extreme edge caching, and permanent event streaming.
+*   **Primary Focus:** Scalability, fault tolerance, and purely real-time mapping updates.
+
+---
+
+## 🔥 Bonus
+
+### ❌ When this design fails
+*   **Poor geo-indexing:** Results in exceedingly slow matching.
+*   **No caching:** Results in crippling high DB latency.
+*   **No partitioning:** Ensures major scaling issues beyond 1 city.
+
+### ⚖️ Alternatives
+*   Instead of **Kafka** → use RabbitMQ (if operating at lower scale)
+*   Instead of **Redis** → use native distributed in-memory DB clusters
+
+### 🌍 Real-world Extensions
+*   Uber Eats (Food delivery constraints)
+*   Carpooling systems (Many-to-one matching)
+*   Global Logistics tracking systems

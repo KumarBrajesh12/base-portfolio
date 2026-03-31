@@ -1,0 +1,381 @@
+---
+title: Apache Kafka
+category: Distributed Systems
+icon: https://icon.icepanel.io/Technology/svg/Apache-Kafka.svg
+description: Apache Kafka is a distributed event streaming platform used for real-time data pipelines and messaging, designed for high throughput and scalability.
+---
+
+## 📌 What is Apache Kafka?
+
+**Apache Kafka** is a distributed event streaming platform used for real-time data pipelines and messaging.
+*   Allows systems to publish, subscribe, store, and process streams of records
+*   Designed for high throughput, fault tolerance, and scalability
+
+👉 **Think:** “Real-time event backbone for modern systems”
+
+---
+
+## ❓ Why Kafka Exists
+
+**Before Kafka:**
+*   Traditional queues (RabbitMQ, ActiveMQ) struggled with scale
+*   Tight coupling between services
+*   Difficult to replay events
+
+**Why industry uses it:**
+*   Handles millions of events/sec
+*   Decouples microservices
+*   Supports event replay (persistent logs)
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Topic
+Logical channel to store messages. Producers write → Consumers read.
+
+👉 **Example:** `orders`, `payments`, `logs`
+
+### 2. Partition
+Topics are split into partitions for scalability.
+| Feature | Benefit |
+| :--- | :--- |
+| **Parallelism** | Multiple consumers |
+| **Ordering** | Guaranteed per partition |
+
+### 3. Producer
+*   Sends messages to Kafka topics
+*   Can choose partition (key-based)
+
+### 4. Consumer
+*   Reads messages from topics
+*   Works in groups for scalability
+
+### 5. Consumer Group
+Group of consumers sharing workload.
+
+👉 **Example:** 3 consumers → each reads different partitions
+
+### 6. Offset
+*   Unique position of a message in a partition
+*   Used for tracking consumption
+
+### 7. Broker
+*   Kafka server that stores data
+*   Cluster = multiple brokers
+
+### 8. Zookeeper / KRaft
+*   Manages cluster metadata
+*   *Note:* New Kafka setups use **KRaft** (no Zookeeper required)
+
+### 9. Retention
+*   Messages stored for a specific time period
+*   Enables replay
+
+### 10. Replication
+*   Partitions replicated across brokers
+*   Ensures fault tolerance
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Basic Setup (Local)
+
+```bash
+# Start Zookeeper
+bin/zookeeper-server-start.sh config/zookeeper.properties
+
+# Start Kafka
+bin/kafka-server-start.sh config/server.properties
+```
+
+### 🧪 Create Topic
+```bash
+bin/kafka-topics.sh --create \
+--topic orders \
+--bootstrap-server localhost:9092 \
+--partitions 3 \
+--replication-factor 1
+```
+
+### 🧪 Producer
+```bash
+bin/kafka-console-producer.sh \
+--topic orders \
+--bootstrap-server localhost:9092
+```
+
+### 🧪 Consumer
+```bash
+bin/kafka-console-consumer.sh \
+--topic orders \
+--from-beginning \
+--bootstrap-server localhost:9092
+```
+
+---
+
+## 🏗️ Architecture
+
+<Mermaid chart={"flowchart LR\n" +
+"    Producer --> Topic[(Kafka Topic)]\n" +
+"    Topic --> Partition1[(Partition 1)]\n" +
+"    Topic --> Partition2[(Partition 2)]\n" +
+"    Partition1 --> Consumer1\n" +
+"    Partition2 --> Consumer2\n" +
+"\n"} />
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  **High Throughput System**
+    *   **Problem:** Millions of events/sec
+    *   **Solution:** Increase partitions
+    *   **Steps:** Create topic with more partitions
+2.  **Fault Tolerance**
+    *   **Problem:** Broker failure
+    *   **Solution:** Replication factor > 1
+    *   **Steps:** Set replication factor to 3
+3.  **Message Ordering**
+    *   **Problem:** Order matters
+    *   **Solution:** Use same key → same partition
+4.  **Event Replay**
+    *   **Problem:** Need to reprocess data
+    *   **Solution:** Reset consumer offset
+5.  **Scaling Consumers**
+    *   **Problem:** Slow processing
+    *   **Solution:** Add consumers in group
+6.  **Exactly Once Processing**
+    *   **Problem:** Duplicate messages
+    *   **Solution:** Enable idempotent producers + transactions
+7.  **Data Retention**
+    *   **Problem:** Storage limits
+    *   **Solution:** Configure retention policy
+8.  **Monitoring**
+    *   **Problem:** System visibility
+    *   **Solution:** Use metrics + tools (Prometheus, Grafana)
+9.  **Dead Letter Queue (DLQ)**
+    *   **Problem:** Failed messages
+    *   **Solution:** Send to DLQ topic
+10. **Microservices Communication**
+    *   **Problem:** Tight coupling
+    *   **Solution:** Use Kafka as event bus
+
+---
+
+## ⚠️ Common Mistakes
+
+*   Too few partitions
+*   Ignoring replication
+*   Not handling retries
+*   Large message size
+*   Not monitoring consumer lag
+
+---
+
+## 🏆 Best Practices
+
+*   Use partition keys wisely
+*   Set replication factor ≥ 3
+*   Monitor consumer lag closely
+*   Keep messages small
+*   Use schema registry (Avro/JSON schema)
+
+---
+
+## 🎯 Interview Questions (20)
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is Apache Kafka?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Apache Kafka is a distributed event streaming platform used to build real-time data pipelines and streaming applications. It allows producers to send events and consumers to process them asynchronously.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is a topic in Kafka?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A topic is a logical category where messages are stored. Producers publish messages to topics, and consumers subscribe to them to read data.
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is a partition?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A partition is a subset of a topic that enables parallel processing. Each partition maintains ordered messages, but ordering is not guaranteed across partitions.
+</div>
+</details>
+
+<details>
+<summary><strong>4. What is a consumer group?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A consumer group is a set of consumers that share the workload of reading from a topic. Each partition is consumed by only one consumer in a group.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is an offset?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Offset is the position of a message within a partition. It helps consumers track which messages have been processed.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. How does Kafka ensure fault tolerance?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Kafka replicates partitions across multiple brokers. If one broker fails, another replica takes over, ensuring no data loss and high availability.
+</div>
+</details>
+
+<details>
+<summary><strong>7. How does Kafka handle scaling?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Kafka scales by adding more partitions and brokers. Producers and consumers can operate in parallel, allowing horizontal scalability.
+</div>
+</details>
+
+<details>
+<summary><strong>8. What is message ordering in Kafka?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Kafka guarantees ordering within a partition but not across partitions. To maintain order, related messages should use the same partition key.
+</div>
+</details>
+
+<details>
+<summary><strong>9. What is consumer lag?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Consumer lag is the difference between the latest offset and the consumer’s current offset. High lag indicates slow processing or bottlenecks.
+</div>
+</details>
+
+<details>
+<summary><strong>10. What is retention policy?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Retention policy defines how long Kafka stores messages. Messages are retained for a configured time or size, enabling replay.
+</div>
+</details>
+
+<details>
+<summary><strong>11. What is an idempotent producer?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An idempotent producer ensures that duplicate messages are not written even if retries happen. It guarantees exactly-once delivery at the producer level.
+</div>
+</details>
+
+<details>
+<summary><strong>12. What is Kafka Streams?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Kafka Streams is a library for building real-time processing applications. It allows transformation, filtering, and aggregation of streams directly within applications.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. How does Kafka achieve exactly-once semantics?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Kafka uses idempotent producers and transactional APIs to ensure messages are written and consumed exactly once. This avoids duplicates even during retries or failures.
+</div>
+</details>
+
+<details>
+<summary><strong>14. What happens during broker failure?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+If a broker fails, Kafka automatically elects a new leader from replicas. Consumers and producers continue working with minimal disruption.
+</div>
+</details>
+
+<details>
+<summary><strong>15. How do you design Kafka for high availability?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use multiple brokers, replication factor ≥ 3, and distribute partitions evenly. Also, monitor cluster health and configure proper acknowledgments.
+</div>
+</details>
+
+<details>
+<summary><strong>16. How do you handle backpressure in Kafka?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Backpressure can be handled by scaling consumers, increasing partitions, or controlling producer rate. Proper buffering and retry strategies also help.
+</div>
+</details>
+
+<details>
+<summary><strong>17. What is a dead letter queue (DLQ)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A DLQ is a separate topic where failed messages are sent. It allows systems to handle errors without blocking the main processing pipeline.
+</div>
+</details>
+
+<details>
+<summary><strong>18. How do you secure Kafka?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use SSL/TLS for encryption, SASL for authentication, and ACLs for authorization. This ensures secure communication between clients and brokers.
+</div>
+</details>
+
+<details>
+<summary><strong>19. How do you monitor Kafka?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Monitor metrics like consumer lag, throughput, and broker health using tools like Prometheus and Grafana. Logs also help in debugging issues.
+</div>
+</details>
+
+<details>
+<summary><strong>20. When should you use Kafka over traditional queues?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use Kafka when you need high throughput, event streaming, and replay capability. It is ideal for large-scale, real-time systems compared to traditional queues.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   **Topic** = Channel
+*   **Partition** = Scaling
+*   **Offset** = Position
+*   **Consumer Group** = Parallel processing
+*   **Replication** = Fault tolerance
+*   **Retention** = Replay
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to use
+
+*   Simple queue → Use RabbitMQ
+*   Low traffic system → Overkill
+*   Need simple request-response
+
+### ⚖️ Comparison
+
+| Feature | Kafka | RabbitMQ |
+| :--- | :--- | :--- |
+| **Type** | Streaming | Queue |
+| **Throughput**| Very High | Medium |
+| **Retention** | Yes | Limited |
+| **Replay** | Yes | No |
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   Real-time analytics pipelines
+*   Microservices event communication
+*   Log aggregation systems
+
+---
+
+## 🚀 Summary
+
+*   Kafka is a distributed event streaming system
+*   Handles real-time, high-throughput data
+*   Enables decoupled microservices
+*   Critical for modern data pipelines

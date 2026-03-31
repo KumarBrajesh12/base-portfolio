@@ -1,0 +1,349 @@
+---
+title: Security Fundamentals
+category: Security
+description: Core concepts used to protect systems and networks. Covers SSL/TLS encryption, Firewalls, WAF, VPN, and basic OWASP attack vectors.
+---
+
+## 📌 What are Security Fundamentals?
+
+**Security Fundamentals** surround the core protocols, services, and concepts utilized to protect systems, networks, and applications from malicious external and internal attacks.
+*   Covers payload encryption, physical network protection, and secure communication channels.
+
+👉 **Think:** “Precisely how to keep your backend servers safe from hackers natively.”
+
+---
+
+## ❓ Why It Exists
+
+**Before:**
+*   Data was routinely sent in pure plain text over the air.
+*   Systems were inherently exposed blindly to the open internet.
+
+**Why the industry uses it:**
+*   Modern encryption and multi-layered protection inherently prevent catastrophic data breaches.
+*   It is strictly mandatory for any application running in a production ecosystem.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. 🔐 SSL/TLS (Encryption Layer)
+*   **SSL** (Secure Sockets Layer) is obsolete → replaced entirely by **TLS** (Transport Layer Security).
+*   Transparently encrypts the data flowing between a client and a server.
+*   👉 Natively used to empower `HTTPS`.
+
+🔄 **TLS Handshake (Critical Steps):**
+1.  **Client Hello:** Client indicates supported ciphers.
+2.  **Server Hello + Certificate:** Server responds with its public key certificate.
+3.  **Key Exchange:** Client mathematically verifies the certificate.
+4.  **Secure connection:** A symmetric session key is generated, and communication is formally encrypted.
+
+### 2. 🔥 Firewalls
+👉 **Think:** “The absolute physical Gatekeeper of your network.”
+
+| Type | Description | Example Rules |
+| :--- | :--- | :--- |
+| **Network Firewall** | Controls traffic spanning entire networks | Block specific external IPs |
+| **Host Firewall** | Runs locally on a single machine (OS) | Allow Port `80` (HTTP) & Port `443` (HTTPS) |
+
+### 3. 🛡️ WAF (Web Application Firewall)
+Actively filters Layer 7 HTTP traffic and protects specifically against targeted web attacks.
+*   👉 **Example Provider:** Cloudflare, AWS WAF.
+
+**Actively Protects Against:**
+*   SQL Injection algorithms
+*   XSS (Cross-Site Scripting)
+*   DDoS (Distributed Denial of Service)
+
+### 4. 🌐 VPN (Virtual Private Network)
+Mechanically creates a hyper-secure encrypted tunnel completely over the public internet.
+*   👉 **Use cases:** Accessing secure internal corporate data remotely, masking genuine origin IP addresses.
+
+### 5. 🧨 OWASP Key Attacks
+
+1.  **XSS (Cross-Site Scripting):**
+    *   Injecting malicious scripts into another user’s browser to steal session cookies.
+    *   👉 **Fix:** Strictly escape and sanitize all user output.
+2.  **CSRF (Cross-Site Request Forgery):**
+    *   Tricking an authenticated user into silently performing an unwanted mutating action.
+    *   👉 **Fix:** Utilize Anti-CSRF verification tokens natively.
+3.  **SQL Injection:**
+    *   Systematically manipulating backend DB string queries.
+    *   👉 **Fix:** Exclusively use parameterized prepared statements.
+
+---
+
+## ⚙️ Setup & Practical Commands
+
+### 🧪 Enable HTTPS (Nginx Config)
+```nginx
+server {
+  listen 443 ssl;
+  server_name example.com;
+
+  ssl_certificate /etc/letsencrypt/live/example.com/cert.pem;
+  ssl_certificate_key /etc/letsencrypt/live/example.com/key.pem;
+
+  location / {
+      proxy_pass http://localhost:3000;
+  }
+}
+```
+
+### 🧪 Basic Firewall Rule (UFW on Ubuntu)
+```bash
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+```
+
+---
+
+## 🏗️ Secure Architecture
+
+<Mermaid chart={"flowchart LR\n" +
+"    User --> WAF[Web Application Firewall]\n" +
+"    WAF --> Firewall[Network Firewall / VPC]\n" +
+"    Firewall --> App[Application Server]\n" +
+"    App --> DB[(Private Database)]\n" +
+"\n"} />
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  **MITM (Man-In-The-Middle) Attack**
+    *   **Problem:** Plain data is fully intercepted over public Wi-Fi.
+    *   **Solution:** Strictly enforce HTTPS + valid TLS certificates.
+2.  **DDoS Attack**
+    *   **Problem:** Enormous bot traffic floods the system entirely offline.
+    *   **Solution:** Place a WAF at the edge + enforce aggressive rate limiting.
+3.  **Credential Theft**
+    *   **Problem:** Raw passwords stolen from a compromised DB.
+    *   **Solution:** Strong one-way hashing (bcrypt/Argon2) + mandatory MFA.
+4.  **API Exploits**
+    *   **Problem:** Deep injection algorithms bypassing UI logic.
+    *   **Solution:** Mathematically strict validation frameworks (Zod/Joi) globally.
+5.  **Internal Network Access**
+    *   **Problem:** Exposing administrative tools to the open internet.
+    *   **Solution:** Lock behind an encrypted corporate VPN gateway exclusively.
+6.  **Data Leakage**
+    *   **Problem:** Highly sensitive columns exposed due to snapshot theft.
+    *   **Solution:** Enforce Encryption-At-Rest (KMS) structurally.
+7.  **Zero-Day Attack**
+    *   **Problem:** An entirely unknown system exploit occurs.
+    *   **Solution:** Continuous systemic monitoring + immediate vendor patching.
+8.  **Session Hijacking**
+    *   **Problem:** A valid session token is stolen dynamically.
+    *   **Solution:** Set `Secure` and `HttpOnly` flags natively on all session cookies.
+9.  **Misconfigured Server**
+    *   **Problem:** Dangerous diagnostic ports (e.g. 6379 for Redis) left open publicly.
+    *   **Solution:** Strict UFW/VPC firewall rules denying all by default.
+10. **Insider Threat**
+    *   **Problem:** An internal employee maliciously abuses system access.
+    *   **Solution:** Least Privilege RBAC + immutable tracking audit logs.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   Leaving HTTP explicitly enabled instead of forcing HTTPS standard.
+*   Utilizing weak legacy ciphers or failing to hash passwords properly.
+*   Running a production Linux server absolutely without defined firewall rules.
+*   Failing to sanitize user inputs before DB execution.
+*   Ignoring security SIEM alarms and logs.
+
+---
+
+## 🏆 Best Practices
+
+*   Always force TLS/HTTPS universally on all external endpoints.
+*   Enable dual-protection: Network Firewall AND a WAF.
+*   Hash passwords natively with Salt (bcrypt).
+*   Enforce Multi-Factor Authentication universally for administrative tasks.
+*   Conduct quarterly independent structural security audits.
+
+---
+
+## 🎯 Interview Questions (20)
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. Describe SSL/TLS globally.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+SSL/TLS is the cryptographic protocol suite explicitly used to securely encrypt data flowing between a client and a target server. TLS is the modern, secure version natively powering HTTPS connectivity.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is a system firewall?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A firewall physically controls all incoming and outgoing network traffic meticulously executing predefined rules, effectively acting as an opaque wall blocking explicit unauthorized access to underlying open ports.
+</div>
+</details>
+
+<details>
+<summary><strong>3. Define a WAF.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The Web Application Firewall strictly filters incoming Layer 7 HTTP web traffic intelligently. It dynamically protects web applications globally from complex payload attacks like SQL injection and XSS dynamically.
+</div>
+</details>
+
+<details>
+<summary><strong>4. Outline the use case for a VPN.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A Virtual Private Network mechanically creates a secure heavily encrypted data tunnel completely over the open internet. This permits remote users to safely and visibly access internal corporate network resources seamlessly.
+</div>
+</details>
+
+<details>
+<summary><strong>5. Give an example of XSS essentially.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Cross-Site Scripting allows attackers to blindly inject active malicious JS scripts aggressively into otherwise benign web pages. Once executed by victims, it explicitly steals highly sensitive user data such as session cookies.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. What distinguishes a Firewall from a WAF?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A standard network firewall operates deeply at the OSI transport level mechanically dropping IP/port packets entirely. A WAF operates dynamically at the explicit application layer, directly interrogating the deeply nested structure of HTTP requests.
+</div>
+</details>
+
+<details>
+<summary><strong>7. Detail CSRF securely.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Cross-Site Request Forgery fundamentally tricks a fully authenticated user into executing an entirely unseen background mutating action locally utilizing their formally verified active browser session structurally.
+</div>
+</details>
+
+<details>
+<summary><strong>8. Walk through the TLS Handshake logically.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The Client initially beacons the Server. The Server transparently responds back submitting its public SSL certificate. The Client verifies the validity, a unified session key is instantly generated, and entirely encrypted communication technically begins.
+</div>
+</details>
+
+<details>
+<summary><strong>9. Differentiate Encryption vs Hashing mechanically.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Encryption algorithms are explicitly two-way reversible strictly requiring active keys. Hashing algorithms are absolutely one-way mathematical functions permanently destroying the original data input (predominantly used natively for securing passwords).
+</div>
+</details>
+
+<details>
+<summary><strong>10. Define the scope of a DDoS attack.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A Distributed Denial of Service specifically employs a gigantic botnet globally coordinated to mechanically flood a specific target server system with utterly overwhelming HTTP garbage traffic making it entirely unavailable functionally.
+</div>
+</details>
+
+<details>
+<summary><strong>11. How does MFA improve security profoundly?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Multi-Factor Authentication rigidly demands verification evidence from multiple independent disparate categories simultaneously (Something you know, something you own, physically something you are) fundamentally stopping password leaks exclusively.
+</div>
+</details>
+
+<details>
+<summary><strong>12. What entails a formally secure browser cookie?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A cookie explicitly possessing strict mathematical security flags specifically `HttpOnly` (preventing local JS from natively reading it essentially terminating XSS threat) and `Secure` (forcing transmission exclusively via physical HTTPS).
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. How do you theoretically secure a bare-metal production system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Integrate deeply overlapping Defense-in-Depth layers naturally covering HTTPS, VPC firewalls, edge WAFs, robust comprehensive input validation schemas, rigorous automated logging, and native structural container isolation completely.
+</div>
+</details>
+
+<details>
+<summary><strong>14. Outline the philosophy of Zero Trust.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Every single microservice interaction assumes absolute zero underlying network trust unequivocally regardless of internal perimeter shielding, mandating absolute mutual identity authentication fundamentally prior to establishing any interaction natively.
+</div>
+</details>
+
+<details>
+<summary><strong>15. Specifically how do you terminate SQL Injection technically?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Universally abandon bare string interpolation completely. Utilize formal parameterized prepared SQL statements consistently, adopt modern highly mature ORMs, and algorithmically enforce strict structural boundary validation schemas explicitly limiting variables globally.
+</div>
+</details>
+
+<details>
+<summary><strong>16. Provide the mechanics of Certificate Pinning explicitly.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The client application codebase explicitly rigidly dictates to trust strictly exclusively the specific mathematical fingerprint of a specific known Certificate Authority dynamically neutralizing compromised trusted root CA certificates dynamically in severe MITM threats.
+</div>
+</details>
+
+<details>
+<summary><strong>17. How specifically do you secure REST APIs comprehensively?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Apply Edge rate limiting definitively, mandate token-based authentication comprehensively, strictly rely upon unified symmetric HTTPS uniformly, strictly parse inputs against rigid structural schemas logically, and formally audit logs aggressively.
+</div>
+</details>
+
+<details>
+<summary><strong>18. How functionally does HSTS secure data formally?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The HTTP Strict Transport Security specific formal header actively unequivocally permanently forces all compliant modern browser platforms logically to uniformly communicate via HTTPS exclusively dropping arbitrary unencrypted explicit downgrade maneuvers dynamically.
+</div>
+</details>
+
+<details>
+<summary><strong>19. What precisely defines comprehensive Threat Modeling?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It entails conducting a highly formalized, extremely systematic structural engineering process proactively mathematically identifying structural design vulnerabilities dynamically prior even to executing formal code development entirely.
+</div>
+</details>
+
+<details>
+<summary><strong>20. How structurally do you establish an anomaly alarm actively?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+You natively centralize enormous volumes of structured logs utilizing robust SIEM tools proactively executing complex logical anomaly detection algorithms to physically trigger automated page alerts fundamentally discovering dynamic threats locally in active execution proactively.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   **TLS** = In-transit Data Encryption
+*   **Firewall** = Raw OS/Network protection
+*   **WAF** = HTTP/Application-level protection
+*   **VPN** = Safe Encrypted generic tunnel
+*   **OWASP** = The Top critical web vulnerabilities globally
+
+---
+
+## 🔥 Bonus
+
+### ❌ The cost of ignoring security entirely
+*   Global Data breaches exposing massive raw user datasets.
+*   Enormous Financial loss structurally due to strict fines (e.g. GDPR non-compliance).
+*   Catastrophic functional brand legal issues destroying systemic trust natively.
+
+### ⚖️ Comparison Matrix
+
+| Security Layer | Operational Level | Primary Actionable Function |
+| :--- | :--- | :--- |
+| **Firewall** | Network (Layer 3/4) | Blocks explicit raw IP / Ports dynamically |
+| **WAF** | Application (Layer 7) | Blocks entirely malicious HTTP/S payload content structurally |
+| **TLS** | Transport (Layer 6) | Actively transparently encrypts internal tunnel fundamentally |
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   Actively securing entire highly structural banking backends globally.
+*   Establishing zero-trust encrypted APIs actively interconnecting SaaS internal networks completely dynamically.
+*   Deploying remote formal employee operational access utilizing highly mature enterprise structural VPNs locally.

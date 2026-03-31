@@ -95,13 +95,13 @@ resource "aws_instance" "web_server" {
 ### The Terraform Lifecycle
 How Terraform moves from code to a running cloud environment.
 
-<Mermaid chart={`graph LR;
-    Code[Write .tf Files] --> Init[terraform init]
-    Init --> Plan[terraform plan]
-    Plan --> Apply[terraform apply]
-    Apply --> State[(State File)]
-    State --> Cloud[Real-world Infra]
-`} />
+<Mermaid chart={"graph LR;\n" +
+"    Code[Write .tf Files] --> Init[terraform init]\n" +
+"    Init --> Plan[terraform plan]\n" +
+"    Plan --> Apply[terraform apply]\n" +
+"    Apply --> State[(State File)]\n" +
+"    State --> Cloud[Real-world Infra]\n" +
+"\n"} />
 
 ---
 

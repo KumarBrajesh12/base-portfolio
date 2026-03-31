@@ -12,10 +12,12 @@ interface TopicMeta {
 
 const filters = [
   { name: 'All', path: '/' },
+  { name: 'Architecture', path: '/architecture' },
   { name: 'Cloud', path: '/cloud' },
-  { name: 'AWS', path: '/cloud/aws' },
   { name: 'DevOps', path: '/devops' },
   { name: 'Databases', path: '/database' },
+  { name: 'Distributed Sys', path: '/distributed-systems' },
+  { name: 'Networking', path: '/networking' },
   { name: 'Security', path: '/security' },
 ];
 

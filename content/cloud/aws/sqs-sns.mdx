@@ -93,15 +93,15 @@ aws sns publish --topic-arn <ARN> --message "Your order has shipped!"
 ### The Fan-Out Pattern (SNS → Multiple SQS)
 This is the most powerful pattern for decoupling microservices. One event (e.g., "Order Placed") triggers multiple independent processes.
 
-<Mermaid chart={`graph LR;
-    Order[Order Service] -->|Publish| SNS[SNS Topic: OrderPlaced]
-    SNS -->|Push| SQS1[SQS: Invoice Service]
-    SNS -->|Push| SQS2[SQS: Shipping Service]
-    SNS -->|Push| SQS3[SQS: Email Service]
-    SQS1 --> Worker1[Invoice Lambda]
-    SQS2 --> Worker2[Shipping Worker]
-    SQS3 --> Worker3[Email Lambda]
-`} />
+<Mermaid chart={"graph LR;\n" +
+"    Order[Order Service] -->|Publish| SNS[SNS Topic: OrderPlaced]\n" +
+"    SNS -->|Push| SQS1[SQS: Invoice Service]\n" +
+"    SNS -->|Push| SQS2[SQS: Shipping Service]\n" +
+"    SNS -->|Push| SQS3[SQS: Email Service]\n" +
+"    SQS1 --> Worker1[Invoice Lambda]\n" +
+"    SQS2 --> Worker2[Shipping Worker]\n" +
+"    SQS3 --> Worker3[Email Lambda]\n" +
+"\n"} />
 
 ---
 

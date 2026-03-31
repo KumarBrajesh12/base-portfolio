@@ -1,0 +1,308 @@
+---
+title: Banking System Design (Using PostgreSQL)
+category: Architecture
+description: A production-level system design deep dive into creating a highly consistent FinTech banking system using PostgreSQL.
+---
+
+## 📌 Problem Statement
+
+**Design a Banking System that can:**
+*   Create accounts
+*   Transfer money
+*   Maintain precise balances
+*   Ensure absolutely zero data inconsistency
+
+👉 **Critical requirement:** No money loss, no duplication allowed under any circumstances.
+
+---
+
+## 🎯 Requirements
+
+### ✅ Functional
+*   Create user & account
+*   Deposit / Withdraw
+*   Transfer money
+*   Transaction history / statements
+
+### 🚀 Non-Functional
+*   **Strong consistency** (ACID strictly enforced)
+*   **High availability**
+*   **Security** (critical data)
+*   **Auditability** (immutable logs)
+
+---
+
+## 📊 Capacity Estimation
+
+*   **10M** total users
+*   **100K** transactions/sec (peak load)
+*   **Strict latency limit:** ~200ms
+
+👉 **Insight:** The system requires handling heavy writes while maintaining strict mathematical correctness.
+
+---
+
+## 🧠 Core Components
+
+### 1. API Gateway
+*   Handles Auth, routing, and severe rate limiting
+
+### 2. User Service
+*   Manages user profiles and KYC data
+
+### 3. Account Service
+*   Handles account creation and active balance management
+
+### 4. Transaction Service (CORE)
+*   Orchestrates the actual money transfer
+*   Heavily uses **PostgreSQL transactions**
+
+### 5. Ledger Service
+*   Maintains the immutable, append-only transaction logs
+
+### 6. Notification Service
+*   Sends SMS / email transaction alerts
+
+### 7. Fraud Detection Service
+*   Async monitoring to detect suspicious activity in real-time
+
+---
+
+## 🏗️ High-Level Architecture
+
+<Mermaid chart={"flowchart LR\n" +
+"    User --> API[API Gateway]\n" +
+"    API --> Account\n" +
+"    API --> Transaction\n" +
+"    Transaction --> PG[(PostgreSQL)]\n" +
+"    Transaction --> Kafka[(Event Stream)]\n" +
+"    Kafka --> Notification\n" +
+"    Kafka --> Fraud\n" +
+"\n"} />
+
+---
+
+## 🧠 Database Design (PostgreSQL)
+
+### Tables Schema Structure
+```sql
+CREATE TABLE users (
+  id UUID PRIMARY KEY,
+  name TEXT,
+  email TEXT
+);
+
+CREATE TABLE accounts (
+  id UUID PRIMARY KEY,
+  user_id UUID REFERENCES users(id),
+  balance DECIMAL(15, 2) NOT NULL CHECK (balance >= 0)
+);
+
+CREATE TABLE transactions (
+  id UUID PRIMARY KEY,
+  from_account UUID REFERENCES accounts(id),
+  to_account UUID REFERENCES accounts(id),
+  amount DECIMAL(15, 2) NOT NULL,
+  status VARCHAR(20),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Immutable tracking
+CREATE TABLE ledger (
+  id UUID PRIMARY KEY,
+  account_id UUID REFERENCES accounts(id),
+  amount DECIMAL(15, 2),
+  type VARCHAR(10), -- 'DEBIT' or 'CREDIT'
+  created_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+---
+
+## 🔥 Core Flow (Money Transfer)
+
+### Step-by-Step Transaction Execution
+
+```sql
+BEGIN;
+
+-- 1. Lock the sender account precisely
+SELECT * FROM accounts WHERE id = 1 FOR UPDATE;
+
+-- 2. Deduct from sender
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+
+-- 3. Lock and Credit receiver
+SELECT * FROM accounts WHERE id = 2 FOR UPDATE;
+UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+
+-- 4. Mark the transaction record
+INSERT INTO transactions (from_account, to_account, amount, status) 
+VALUES (1, 2, 100, 'COMPLETED');
+
+-- 5. Insert immutable double-entry ledger logs
+INSERT INTO ledger (account_id, amount, type) VALUES (1, 100, 'DEBIT');
+INSERT INTO ledger (account_id, amount, type) VALUES (2, 100, 'CREDIT');
+
+COMMIT;
+```
+
+### 🧠 Why This Works
+The ACID transaction wrapper strongly ensures:
+*   No partial updates (Atomicity)
+*   No money duplication (Consistency)
+*   Safe concurrent execution (Isolation)
+
+---
+
+## 🔐 Critical Design Concepts
+
+### 1. Double Entry System
+Every debit mathematically must have a matching credit.
+*   👉 **Example:** Account A (-$100) exactly matches Account B (+$100).
+
+### 2. Row-Level Locking
+By using `SELECT * FROM accounts WHERE id=1 FOR UPDATE;`, PostgreSQL locks that specific row, strictly preventing concurrent concurrent updates until the transaction completes.
+
+### 3. Idempotency
+Prevent duplicate transactions when a user double-clicks the "Send" button.
+*   Use a unique request ID (Idempotency Key) from the client.
+
+### 4. Isolation Levels
+| Level | Use |
+| :--- | :--- |
+| **Read Committed** | Default standard performance |
+| **Serializable** | Absolute Banking-grade safety and mathematical strictness |
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  **Concurrent Transfers**
+    *   **Problem:** Race conditions calculating balances.
+    *   **Solution:** Row-level locks (`FOR UPDATE`).
+2.  **Double Payment Issue**
+    *   **Problem:** Network retry sends duplicate signals.
+    *   **Solution:** Strict Idempotency keys checked at the API layer.
+3.  **High Load**
+    *   **Problem:** Database overload on reads.
+    *   **Solution:** Deploy Read replicas + partition by account ID.
+4.  **Audit Requirement**
+    *   **Problem:** Regulators require tracking history.
+    *   **Solution:** The immutable, append-only `ledger` table.
+5.  **Failure During Transaction**
+    *   **Problem:** Network dies mid-update.
+    *   **Solution:** Automatic Rollback via ACID rules.
+6.  **Fraud Detection**
+    *   **Problem:** Analyzing suspicious activity slows down transfers.
+    *   **Solution:** Async processing via Apache Kafka.
+7.  **Data Backup**
+    *   **Problem:** Disk crash data loss.
+    *   **Solution:** PostgreSQL WAL + geographic active replication.
+8.  **Scaling Writes**
+    *   **Problem:** High TPS bottlenecks the primary node.
+    *   **Solution:** Partition tables efficiently.
+9.  **Latency Optimization**
+    *   **Problem:** Slow UI response.
+    *   **Solution:** Aggressive caching for non-critical reads (profile mapping).
+10. **Multi-Region Deployment**
+    *   **Problem:** Global users.
+    *   **Solution:** Dedicated primary region + cross-region read replicas.
+
+---
+
+## ⚠️ Bottlenecks & Solutions
+
+| Bottleneck | Solution |
+| :--- | :--- |
+| **DB contention** | Row-level locking to queue updates |
+| **Slow queries** | B-Tree indexing on `user_id` / `account_id` |
+| **High writes** | Partitioning logs by `created_at` date |
+| **Failures** | Sync/Async Replication |
+
+---
+
+## 🏆 Best Practices
+
+*   **Always** execute money movement under strict DB transactions.
+*   **Always** implement a double-entry ledger.
+*   **Never** utilize eventual consistency for a banking core.
+*   Apply strict isolation (Serializable) where cross-row dependencies exist.
+*   Log everything immutably (Audit trail).
+
+---
+
+## 🎯 Interview Questions (Banking System)
+
+<details>
+<summary><strong>1. Why use PostgreSQL specifically for banking?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+PostgreSQL provides bulletproof ACID guarantees, ensuring literal mathematical data consistency. This is critical in banking where even a microsecond inconsistency can lead to catastrophic financial loss or duplication.
+</div>
+</details>
+
+<details>
+<summary><strong>2. How do you prevent double spending?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Utilize database transactions with explicit row-level locking (`FOR UPDATE`) alongside uniquely generated API idempotency keys. This completely ensures that duplicate or concurrent network requests are safely rejected or queued.
+</div>
+</details>
+
+<details>
+<summary><strong>3. Why use a dedicated ledger table?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The ledger provides an immutable, append-only record of every single sub-transaction. Even if a dynamic balance is mathematically corrupted, the ledger allows an engineer or auditor to calculate and replay operations back to absolute truth.
+</div>
+</details>
+
+<details>
+<summary><strong>4. How do you handle concurrent updates to a viral account?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By using `SELECT FOR UPDATE` to natively lock rows. This forces the database engine to sequence the updates, preventing read-modify-write race conditions inherently.
+</div>
+</details>
+
+<details>
+<summary><strong>5. How do you scale this system while preserving ACID?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+You scale reads using Read Replicas, horizontally partition large logging tables, and use caching for edge operations. However, you must keep critical write operations centralized (or utilize advanced Distributed SQL) to strictly maintain consistency.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   **ACID** = Critical
+*   **Transactions (`BEGIN/COMMIT`)** = Mandatory
+*   **Ledger** = Immutable
+*   **Locks (`FOR UPDATE`)** = Prevent race conditions physically
+*   **Idempotency Key** = Prevent network duplicates
+
+---
+
+## 🚀 Final Summary
+
+*   Banking systems require absolute, aggressive consistency over availability.
+*   PostgreSQL ensures purely safe transactions natively.
+*   **The Core Concept:** `Transaction wrapping` + `Ledger` + `Row Locking`.
+*   The system architecture must be designed to mathematically prevent money loss at all costs.
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to use PostgreSQL here
+*   Extremely distributed system needing eventual consistency.
+*   Ultra high-scale global writes (e.g., millions of POS swipes per second mapping globally). In this case, you would architect a customized Distributed DB + Ledger Hybrid.
+
+### ⚖️ Alternatives
+| Option | Use Case |
+| :--- | :--- |
+| **CockroachDB** | Cloud-native Distributed SQL with ACID |
+| **Amazon Aurora** | Fully managed, auto-scaling PostgreSQL engine |
+
+### 🌍 Real-world Extensions
+*   Digital Wallet Systems (Paytm, Venmo)
+*   High-frequency Stock Trading Engines
+*   Global Payment Gateways (Stripe, Adyen)

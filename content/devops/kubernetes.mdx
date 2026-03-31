@@ -104,15 +104,15 @@ kubectl expose deployment web-app --type=NodePort --port=80
 ### Kubernetes Cluster Layout
 How the Control Plane manages Worker Nodes and Pods.
 
-<Mermaid chart={`graph TD;
-    CP[Control Plane / Master] -->|Manages| N1[Worker Node 1]
-    CP -->|Manages| N2[Worker Node 2]
-    N1 --> P1[Pod A]
-    N1 --> P2[Pod B]
-    N2 --> P3[Pod C]
-    P1 --> C1[Container]
-    P2 --> C2[Container]
-`} />
+<Mermaid chart={"graph TD;\n" +
+"    CP[Control Plane / Master] -->|Manages| N1[Worker Node 1]\n" +
+"    CP -->|Manages| N2[Worker Node 2]\n" +
+"    N1 --> P1[Pod A]\n" +
+"    N1 --> P2[Pod B]\n" +
+"    N2 --> P3[Pod C]\n" +
+"    P1 --> C1[Container]\n" +
+"    P2 --> C2[Container]\n" +
+"\n"} />
 
 ---
 

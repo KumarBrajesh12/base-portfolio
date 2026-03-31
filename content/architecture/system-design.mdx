@@ -1,0 +1,360 @@
+---
+title: System Design
+category: Architecture
+description: System Design is the process of designing scalable, reliable, and maintainable software systems. Focuses on architecture, data flow, scalability, and performance.
+---
+
+## 📌 What is System Design?
+
+**System Design** is the process of designing scalable, reliable, and maintainable software systems.
+*   Focuses on architecture, data flow, scalability, and performance
+*   Used to design real-world applications like Netflix, Uber, etc.
+
+👉 **Think:** “How to build systems that handle millions of users”
+
+---
+
+## ❓ Why System Design Exists
+
+**Before structured design:**
+*   Applications failed at scale
+*   Poor performance & downtime
+*   Hard to maintain systems
+
+**Why industry uses it:**
+*   Handle large traffic
+*   Ensure reliability (99.9% uptime)
+*   Optimize cost & performance
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Scalability
+| Type | Description |
+| :--- | :--- |
+| **Vertical** | Increase server size (CPU/RAM) |
+| **Horizontal** | Add more servers |
+
+👉 **Real-world:** Netflix uses **horizontal** scaling
+
+### 2. Load Balancing
+Distributes incoming traffic across multiple servers.
+*   👉 **Tools:** NGINX, HAProxy
+
+### 3. Caching
+Stores frequently used data in extremely fast storage memory.
+*   👉 **Tools:** Redis, Memcached
+
+### 4. Database Design
+| Type | Use |
+| :--- | :--- |
+| **SQL** | Structured, relational data (ACID) |
+| **NoSQL** | Flexible, unstructured & highly scalable |
+
+### 5. CAP Theorem
+You can only guarantee **two out of the three** properties in a distributed data store:
+| Property | Meaning |
+| :--- | :--- |
+| **Consistency** | Every read receives the most recent write |
+| **Availability** | Every request receives a (non-error) response |
+| **Partition Tolerance** | System continues to operate despite network issues |
+
+### 6. Microservices vs Monolith
+| Type | Description |
+| :--- | :--- |
+| **Monolith** | Single, unified application |
+| **Microservices** | Multiple, independent services communicating together |
+
+### 7. Message Queues
+Enables resilient, asynchronous communication between services.
+*   👉 **Example:** Apache Kafka, RabbitMQ
+
+### 8. CDN (Content Delivery Network)
+Delivers static content faster globally by caching it near the users.
+*   👉 **Example:** Cloudflare, AWS CloudFront
+
+### 9. API Design
+*   REST / GraphQL
+*   Stateless communication
+
+### 10. Fault Tolerance
+The system continues operating properly even if individual components fail.
+
+---
+
+## ⚙️ Setup & Configuration (Conceptual)
+
+### 🚀 Basic Design Steps
+1.  **Clarify requirements** (functional + non-functional)
+2.  **Estimate scale** (users, requests/sec, storage)
+3.  **Define high-level architecture**
+4.  **Choose DB** (SQL vs NoSQL)
+5.  **Add core components** (caching, load balancer)
+6.  **Plan** scaling & failure handling
+
+### 🧪 Example (Simple URL Shortener Flow)
+`User` → `API Gateway` → `Database` → `Return Short URL`
+
+---
+
+## 🏗️ Architecture
+
+<Mermaid chart={"flowchart LR\n" +
+"    User --> LB[Load Balancer]\n" +
+"    LB --> App1\n" +
+"    LB --> App2\n" +
+"    App1 --> Cache[(Redis)]\n" +
+"    App1 --> DB[(Database)]\n" +
+"    App2 --> Cache\n" +
+"    App2 --> DB\n" +
+"\n"} />
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  **High Traffic Handling**
+    *   **Problem:** Millions of users
+    *   **Solution:** Load balancer + horizontal scaling
+2.  **Database Bottleneck**
+    *   **Problem:** DB overloaded
+    *   **Solution:** Read replicas + caching
+3.  **Caching Strategy**
+    *   **Problem:** Slow response
+    *   **Solution:** Use Redis cache
+4.  **Failure Handling**
+    *   **Problem:** Server crash
+    *   **Solution:** Auto scaling + failover
+5.  **Global Users**
+    *   **Problem:** Latency
+    *   **Solution:** CDN + geo-replication
+6.  **Data Consistency**
+    *   **Problem:** Stale data
+    *   **Solution:** Choose appropriate consistency model
+7.  **Microservices Communication**
+    *   **Problem:** Tight coupling
+    *   **Solution:** Use asynchronous event buses like Kafka
+8.  **Rate Limiting**
+    *   **Problem:** Abuse / overload
+    *   **Solution:** API gateway + throttling
+9.  **Logging & Monitoring**
+    *   **Problem:** Debugging issues
+    *   **Solution:** Centralized logging (ELK stack)
+10. **Cost Optimization**
+    *   **Problem:** High infra cost
+    *   **Solution:** Auto scaling + reserved instances
+
+---
+
+## ⚠️ Common Mistakes
+
+*   Ignoring scalability from the beginning
+*   Over-engineering too early (YAGNI)
+*   Having no caching strategy
+*   Poor structured Database design
+*   Not anticipating and handling failures locally
+
+---
+
+## 🏆 Best Practices
+
+*   Design for scale from day 1
+*   Use caching aggressively
+*   Keep your API services stateless
+*   Monitor everything continuously
+*   Expect and plan for failure
+
+---
+
+## 🎯 Interview Questions (20)
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is System Design?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+System Design is the process of defining the architecture, components, and data flow of a system. It focuses on building scalable, reliable, and efficient applications.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is scalability?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Scalability is the ability of a system to handle increased load. It can be achieved by adding more resources (vertical) or adding more machines (horizontal).
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is a load balancer?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A load balancer distributes incoming traffic across multiple servers to prevent overload. It improves availability and ensures better performance.
+</div>
+</details>
+
+<details>
+<summary><strong>4. What is caching?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Caching stores frequently accessed data in fast storage like Redis. It reduces database load and improves response time.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is the CAP theorem?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+CAP theorem states that a distributed system can only guarantee two of three properties at any given time: Consistency, Availability, and Partition Tolerance.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. Difference between vertical and horizontal scaling?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Vertical scaling increases the capacity of a single server (more CPU/RAM), while horizontal scaling adds more servers. Horizontal scaling is more flexible, cheaper, and commonly used in large systems.
+</div>
+</details>
+
+<details>
+<summary><strong>7. What is database sharding?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Sharding splits a large database into smaller, faster, more easily managed parts across multiple servers. It helps distribute load and improves performance for large-scale systems.
+</div>
+</details>
+
+<details>
+<summary><strong>8. What is a CDN?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A Content Delivery Network (CDN) like Cloudflare stores content closer to users geographically. This significantly reduces latency and speeds up content delivery.
+</div>
+</details>
+
+<details>
+<summary><strong>9. What is eventual consistency?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Eventual consistency is a model where data will become consistent across all nodes over time. It is used in highly distributed systems to prioritize availability over immediate consistency.
+</div>
+</details>
+
+<details>
+<summary><strong>10. What is rate limiting?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Rate limiting restricts the number of requests a user (or IP address) can make in a given time. It protects systems from brute-force attacks, abuse, and ensures fair usage.
+</div>
+</details>
+
+<details>
+<summary><strong>11. What is microservices architecture?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Microservices break a monolithic application into small, independent services. Each service can be developed, deployed, scaled, and managed completely independently.
+</div>
+</details>
+
+<details>
+<summary><strong>12. What is a message queue?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A message queue like Apache Kafka enables asynchronous communication between services. It decouples systems, handles traffic spikes gracefully, and improves reliability.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. How do you design a scalable system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Start by estimating traffic, then implement load balancers, deploy stateless services, utilize aggressive caching, and plan database scaling (sharding/replicas). Always focus on horizontal scaling.
+</div>
+</details>
+
+<details>
+<summary><strong>14. How do you handle database scaling?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use read replicas for read-heavy workloads and database sharding for extremely large datasets. Combine this with caching algorithms (like LRU) to reduce direct database pressure.
+</div>
+</details>
+
+<details>
+<summary><strong>15. How do you ensure high availability?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use redundancy by provisioning multiple servers, setting up load balancers, and ensuring automated failover mechanisms. Deploy services across multiple geographic regions or availability zones.
+</div>
+</details>
+
+<details>
+<summary><strong>16. How do you handle failures in distributed systems?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Implement retries with exponential backoff, circuit breakers, and fallback methods. Always utilize centralized monitoring and alerting to detect and isolate failures early.
+</div>
+</details>
+
+<details>
+<summary><strong>17. What is the eventual vs strong consistency trade-off?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Strong consistency ensures 100% accurate data globally but may reduce availability and increase latency. Eventual consistency drastically improves performance but may return stale data for a few seconds.
+</div>
+</details>
+
+<details>
+<summary><strong>18. How do you optimize system performance?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use multi-layered caching, database indexing, edge-level load balancing, and efficient algorithms. Consistently monitor APM metrics to find and eliminate bottlenecks.
+</div>
+</details>
+
+<details>
+<summary><strong>19. How do you design a real-time system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use an event-driven architecture utilizing tools like Apache Kafka or WebSockets. You must ensure the network has low latency and the pipes support high throughput.
+</div>
+</details>
+
+<details>
+<summary><strong>20. How do you design for cost optimization?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Utilize auto-scaling policies, adopt serverless compute where logical, and maintain right-sized resources. Avoid over-provisioning hardware and evaluate billing usage regularly.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   Scale horizontally whenever possible
+*   Cache everything that changes infrequently
+*   Always use a Load Balancer at the edge
+*   Design APIs and backend services to be completely stateless
+*   Plan for failure — hardware *will* break, networks *will* fail
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to over-focus on System Design
+
+*   **Small local apps:** High risk of unnecessary over-engineering.
+*   **Early-stage MVPs:** Speed to market is more critical than scaling to a million users on day 1.
+
+### ⚖️ Comparison
+
+| Concept | Monolith | Microservices |
+| :--- | :--- | :--- |
+| **Complexity** | Low | High |
+| **Scaling** | Limited | Flexible |
+| **Deployment** | Simple | Complex |
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   **Netflix:** Global, concurrent video streaming and recommendations.
+*   **Uber:** Real-time pairing of riders with drivers and live map tracking.
+*   **Instagram:** High-scale, read-heavy image feeds with caching.
+
+---
+
+## 🚀 Summary
+
+*   System Design is the critical skill of building large, robust, and scalable systems.
+*   It heavily focuses on performance, reliability, and cost.
+*   Core principles involve caching, load balancing, and horizontal scaling.
+*   It is the absolute most critical knowledge area for senior and backend engineering roles.

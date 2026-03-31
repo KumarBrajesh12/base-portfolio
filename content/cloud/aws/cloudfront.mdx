@@ -80,13 +80,13 @@ description: Global content delivery network (CDN) service that securely deliver
 ### CloudFront Global Delivery Flow
 CloudFront acts as the gateway between your users and your origin servers.
 
-<Mermaid chart={`graph LR;
-    User[User in London] -->|Request| Edge[Edge Location - London]
-    Edge -->|Cache Hit| User
-    Edge -.->|Cache Miss| Origin[Origin: S3/ALB/EC2]
-    Origin -.->|Serve Content| Edge
-    Edge -.->|Store Cache| Edge
-`} />
+<Mermaid chart={"graph LR;\n" +
+"    User[User in London] -->|Request| Edge[Edge Location - London]\n" +
+"    Edge -->|Cache Hit| User\n" +
+"    Edge -.->|Cache Miss| Origin[Origin: S3/ALB/EC2]\n" +
+"    Origin -.->|Serve Content| Edge\n" +
+"    Edge -.->|Store Cache| Edge\n" +
+"\n"} />
 
 ---
 

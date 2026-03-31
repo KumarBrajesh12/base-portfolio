@@ -1,0 +1,362 @@
+---
+title: Core Networking Basics (OSI, TCP/IP, DNS, NAT)
+category: Networking
+description: The absolute foundations of how systems communicate over the internet. Covers OSI Model, TCP vs UDP, Subnetting, DNS resolution, and NAT.
+---
+
+## 📌 What is Core Networking?
+
+**Core networking** forms the absolute physical and logical foundation of how systems successfully communicate over the internet.
+*   Covers standard protocols, addressing mapping, node routing, and data transmission.
+
+👉 **Think:** “Understanding exactly how your request travels from browser → to the server → and back again.”
+
+---
+
+## ❓ Why It Exists
+
+**Before:**
+*   No standardized communication protocols meant systems built by different vendors were completely incompatible and couldn't talk.
+
+**Why the industry uses it:**
+*   Standard protocols intrinsically enable seamless global communication.
+*   Ensures reliable, highly scalable, and mathematically secure data transfers.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. The OSI Model (7 Layers)
+The theoretical framework conceptualizing network communication.
+
+| Layer | Purpose | Example Protocol |
+| :--- | :--- | :--- |
+| **7. Application** | User interaction | HTTP, FTP, SMTP |
+| **6. Presentation** | Data format & encryption | SSL/TLS, JPEG |
+| **5. Session** | Connection management | NetBIOS, Session control |
+| **4. Transport** | Reliable data transfer | TCP / UDP |
+| **3. Network** | Logical addressing & Routing | IP (IPv4 / IPv6) |
+| **2. Data Link** | Physical MAC addressing | Ethernet, Wi-Fi frames |
+| **1. Physical** | Hardware signaling | Radio waves, Fiber optic cable |
+
+👉 **Real-world flow:** Browser request → goes top to bottom (7 to 1) → across network → bottom to top (1 to 7) at destination.
+
+### 2. TCP/IP Model (Practical Model)
+The actual structural model used by the modern internet (simpler than OSI).
+
+| Layer | Maps to OSI |
+| :--- | :--- |
+| **Application** | 5, 6, 7 |
+| **Transport** | 4 |
+| **Internet** | 3 |
+| **Network Access (Link)** | 1, 2 |
+
+### 3. TCP vs UDP
+
+| Feature | TCP (Transmission Control Protocol) | UDP (User Datagram Protocol) |
+| :--- | :--- | :--- |
+| **Connection Pattern** | Connection-oriented (Handshake) | Connectionless |
+| **Reliability** | Extremely High (Delivery guaranteed) | Low (Fire and forget) |
+| **Speed** | Slower (Overhead for checks) | Extremely Fast |
+| **Use Case** | APIs, Web Browsing, DB queries | Video Streaming, Live Gaming |
+
+### 4. IP Addresses
+A mathematically unique identifier assigned to a networked device.
+| Type | Example |
+| :--- | :--- |
+| **IPv4** | `192.168.1.1` (32-bit, running out) |
+| **IPv6** | `2001:0db8::ff00:0042` (128-bit, practically infinite) |
+
+### 5. Subnetting
+**Purpose:** Dividing a massive network logically into smaller, manageable sub-networks.
+*   👉 **Example:** `192.168.1.0/24` → Allocates exactly 256 IPs.
+*   **Benefits:** Better broadcast performance, immensely improved security isolation.
+
+### 6. DNS (Domain Name System)
+👉 **Think:** “The phonebook of the internet.”
+*   Converts human-readable domains into machine-routable IP addresses.
+*   **Flow:** `google.com` → Interrogates DNS Server → Returns `142.250.x.x`
+
+### 7. NAT (Network Address Translation)
+**Problem:** There is a severely limited number of public IPv4 addresses globally.
+**Solution:** NAT physically translates internal **private** IP addresses into a single **public** IP address when routing outward.
+*   👉 **Example:** The WiFi router in your home exclusively uses NAT.
+
+---
+
+## ⚙️ Setup & Practical Commands
+
+### 🧪 Check Local IP Configuration
+```bash
+ifconfig   # macOS/Linux
+ipconfig   # Windows
+```
+
+### 🧪 Perform DNS Lookup
+```bash
+nslookup google.com
+# OR
+dig google.com
+```
+
+### 🧪 Ping Server (Test ICMP reachability)
+```bash
+ping google.com
+```
+
+---
+
+## 🏗️ Architecture (Basic Flow)
+
+<Mermaid chart={"flowchart LR\n" +
+"    User --> Router[NAT Router]\n" +
+"    Router --> ISP\n" +
+"    ISP --> DNS\n" +
+"    DNS --> Server\n" +
+"    Server --> User\n" +
+"\n"} />
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  **Slow Network Issue**
+    *   **Problem:** High latency resolving pages.
+    *   **Solution:** Check local DNS settings + trace physical routing (traceroute).
+2.  **Packet Loss**
+    *   **Problem:** Data arriving incomplete/corrupted.
+    *   **Solution:** Ensure stack is utilizing TCP (handles localized retries reliably).
+3.  **IP Exhaustion**
+    *   **Problem:** Running out of IPv4 allocations.
+    *   **Solution:** Heavily utilize NAT internally + transition to IPv6.
+4.  **Network Isolation**
+    *   **Problem:** Severe security risk of flat networks.
+    *   **Solution:** Strict Subnetting (VPC segmentation) and firewalls.
+5.  **DNS Failure**
+    *   **Problem:** Domain entirely failing to resolve.
+    *   **Solution:** Configure resilient fallback DNS (e.g., Google `8.8.8.8` / Cloudflare `1.1.1.1`).
+6.  **High Traffic Overload**
+    *   **Problem:** Single server failing under DDoSing/legitimate load.
+    *   **Solution:** Deploy an Edge Load Balancer + Anycast IP routing.
+7.  **Internal vs External Access**
+    *   **Problem:** Shielding a private DB network from the public internet.
+    *   **Solution:** Place in a private subnet governed by NAT (Network Address Translation) gateways.
+8.  **DDoS Attack**
+    *   **Problem:** Massive syn-flood traffic.
+    *   **Solution:** Hardware Firewalls + dynamic Layer 7 rate limiting (WAF).
+9.  **Real-time System Constraint**
+    *   **Problem:** TCP handshake and retry latency is too slow for VOIP/Gaming.
+    *   **Solution:** Switch to UDP protocol.
+10. **Secure Communication**
+    *   **Problem:** Man-in-the-middle data interception.
+    *   **Solution:** Mandate TLS/HTTPS encryption at OSI Layer 6/7.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   Confusing the use cases for TCP vs UDP
+*   Ignoring or misunderstanding CIDR / subnetting math
+*   Hardcoding explicit IPs in code instead of utilizing DNS records
+*   Not fundamentally understanding how NAT translation obscures traffic
+
+---
+
+## 🏆 Best Practices
+
+*   Always, exclusively rely on DNS over hardcoded IP logic.
+*   Strictly use TCP for heavily critical operational systems.
+*   Design proper isolated subnetting bounds from day 1 for AWS/Cloud networks.
+*   Proactively monitor inter-region network latency.
+
+---
+
+## 🎯 Interview Questions (20)
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>1. What is the precise purpose of the OSI model?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The OSI model is a 7-layer conceptual framework that isolates and explains exactly how data flows functionally through a network. It segments responsibilities from raw physical transmission hardware up to application-level software rendering.
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is the TCP/IP model?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The TCP/IP model is the highly simplified, practical version of the OSI model used actively in real-world networking routing. It aggregates physical OSI layers into 4 compact layers and genuinely forms the foundation of the modern internet.
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is the core difference between TCP and UDP?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+TCP is heavily connection-oriented and strictly ensures reliable, ordered delivery of data via sequence acknowledgments and retries. UDP is completely connectionless, inherently much faster, but provides zero guarantee of delivery or ordering.
+</div>
+</details>
+
+<details>
+<summary><strong>4. What designates an IP address?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An IP (Internet Protocol) address is a statistically unique identifier mathematically assigned to each active device within a network topology. It allows routing systems to locate and transmit to nodes accurately.
+</div>
+</details>
+
+<details>
+<summary><strong>5. What is DNS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The Domain Name System (DNS) functions as a translator converting human-readable domain text strings into machine-routable numerical IP addresses.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>6. Explain the concept of computing subnetting?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Subnetting involves splitting a massive continuous IP address network block into smaller, isolated sub-networks. It significantly improves broadcast request performance and tightly restricts internal security zones.
+</div>
+</details>
+
+<details>
+<summary><strong>7. What does NAT actually accomplish?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Network Address Translation physically transmutes internal private IP addresses traversing a router into a unified public IP address. It functionally allows a multitude of internal devices to transparently share a single external IP.
+</div>
+</details>
+
+<details>
+<summary><strong>8. What is packet switching?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It is a method where continuous digital data is computationally sliced into small standardized packets and transmitted entirely independently across diverse network nodes before being reconstructed. It natively improves failover reliability.
+</div>
+</details>
+
+<details>
+<summary><strong>9. Step-by-step, what happens when you type `google.com` into a browser?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+1. The OS queries local DNS caches. 2. Queries an external DNS resolver to obtain the domain’s routing IP. 3. The browser mathematically establishes a TCP handshake with the target server. 4. TLS is negotiated. 5. An HTTP GET request is dispatched over the secure socket. 6. The raw HTML response is parsed.
+</div>
+</details>
+
+<details>
+<summary><strong>10. Define physical network latency.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Latency is the exact absolute time required for a singular packet of data to travel from the source origination point to its final routing destination (and often back, measured as Ping/RTT). Lower latency equals faster communication.
+</div>
+</details>
+
+<details>
+<summary><strong>11. Define theoretical networking bandwidth.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Bandwidth is the physical maximum data volumetric transfer rate a network topology can handle simultaneously. Higher bandwidth allows substantially more concurrent gigabytes to be globally transmitted.
+</div>
+</details>
+
+<details>
+<summary><strong>12. What specifies a MAC address?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A Media Access Control (MAC) address is an utterly unique, unchangeable hardware identifier physically burned onto network interface cards (NICs). It governs raw physical connectivity at OSI Level 2 (Data Link).
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>13. How exactly does TCP guarantee transmission reliability?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+TCP stamps every single packet with strict sequence numbering, demands receiver acknowledgments (ACKs) for received sequences, and systematically buffers/retransmits data blocks algorithmically if an ACK times out.
+</div>
+</details>
+
+<details>
+<summary><strong>14. Outline the mechanics of the TCP Three-way Handshake.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+1. The initiating Client dispatches a **SYN** (Synchronize) packet. 2. The target Server formally acknowledges it by replying with a combined **SYN-ACK** token. 3. The Client replies back with a final validating **ACK** (Acknowledge) confirming secure linkage.
+</div>
+</details>
+
+<details>
+<summary><strong>15. What is Subnet CIDR notation?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Classless Inter-Domain Routing natively defines explicit IP topology ranges using trailing notation (e.g. `10.0.0.0/24`). The number precisely dictates the static routing subnet bitmask, radically improving IP allocation math efficiency.
+</div>
+</details>
+
+<details>
+<summary><strong>16. Explain explicit DNS Caching hierarchy.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Responses from core DNS resolving records are securely cached entirely locally physically on the OS edge, the local Router edge, and the ISP node. The cached text entries completely expire automatically strictly according to their assigned TTL (Time-To-Live).
+</div>
+</details>
+
+<details>
+<summary><strong>17. Differentiate public vs logically private IPs.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A Public IP is mathematically globally routable and uniquely accessible universally over the raw internet. A Private IP (e.g. `192.168.x.x` or `10.x.x.x`) is exclusively used locally within bounded corporate/home networks and is physically not routable externally without edge NAT substitution.
+</div>
+</details>
+
+<details>
+<summary><strong>18. How does standard NAT effectively improve physical layer security?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+NAT algorithmically hides the vulnerable individual internal IP schemas of local network devices from the wide external internet entirely, mechanically creating a formidable opaque barrier that fundamentally prevents external network attackers from initiating direct connection attempts inward.
+</div>
+</details>
+
+<details>
+<summary><strong>19. What designates an MTU limitation?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The Maximum Transmission Unit strictly defines the largest mathematically permissible packet byte size structurally capable of being locally transmitted. An improperly mapped MTU size structurally causes devastating packet fragmentation failures and drastic packet drops automatically.
+</div>
+</details>
+
+<details>
+<summary><strong>20. How does fundamental hop routing logic structurally work?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Routers continually determine precisely the fastest node-to-node routing path for fragmented IP packets logically utilizing dynamic routing intelligence protocols (such as BGP or OSPF). Every discrete packet independently travels node-to-node across successive localized network “hops” to inevitably converge upon the final structural destination IP mapping.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   **OSI** = The 7 theoretical foundation layers
+*   **TCP** = Reliable & Heavy
+*   **UDP** = Fast & Unreliable
+*   **DNS** = Translates Text to IP
+*   **NAT** = Obscures Private IPs behind Public ones
+
+---
+
+## 🔥 Bonus
+
+### ❌ strictly When NOT to use TCP
+*   **Real-time systems:** Live gaming servers or massive video broadcasting (Live Streaming). The retry lag destroys the real-time experience. Use UDP.
+
+### ⚖️ Protocol Comparison
+
+| Concept | TCP | UDP |
+| :--- | :--- | :--- |
+| **Reliability** | Exceptionally High | Exceptionally Low |
+| **Pacing Speed** | Medium/Throttled | Theoretically Max Physical line limits |
+| **Ordering**| Packet ordering fully guaranteed | Packets processed entirely randomly |
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   **Web browsing HTTPS connections:** Solely relying on TCP to guarantee the precise loading of the core HTML logic.
+*   **Twitch / YouTube live Video Streaming:** Bounding raw encoded video frames over UDP.
+*   **Massive Internal Corporate Campuses:** Designing tight AWS VPC boundary layers completely utilizing complex Subnetting + custom NAT tunneling frameworks.
+
+---
+
+## 🚀 Summary
+
+*   Foundational hardware networking inherently defines exactly how modern isolated systems reliably coordinate payload deliveries universally globally.
+*   The raw structured elements of TCP/IP physically constitute the very framework of the live Internet.
+*   Understanding core DNS resolution, unique IP routing logic, and standard edge NAT are extremely vital building blocks for software architects.
+*   It serves as absolutely indispensable basic knowledge heavily tested for rigorous Backend, Site Reliability (SRE), scalable DevOps, and pure System Design architectural roles.

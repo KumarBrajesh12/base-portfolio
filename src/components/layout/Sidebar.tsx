@@ -2,15 +2,18 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Home, Cloud, Server, Database, Shield, Settings, PenLine, History, X, Menu, Search } from 'lucide-react';
+import { Home, Cloud, Server, Database, Shield, Settings, PenLine, History, X, Menu, Search, Globe, Layers, Share2 } from 'lucide-react';
 
 const navItems = [
   { name: 'Home', href: '/', icon: Home },
   { name: 'Recent', href: '/recent', icon: History },
   { name: 'My Notes', href: '/my-notes', icon: PenLine },
+  { name: 'Architecture', href: '/architecture', icon: Layers },
   { name: 'Cloud', href: '/cloud', icon: Cloud },
-  { name: 'DevOps', href: '/devops', icon: Server },
   { name: 'Databases', href: '/database', icon: Database },
+  { name: 'DevOps', href: '/devops', icon: Server },
+  { name: 'Distributed Sys', href: '/distributed-systems', icon: Share2 },
+  { name: 'Networking', href: '/networking', icon: Globe },
   { name: 'Security', href: '/security', icon: Shield },
 ];
 

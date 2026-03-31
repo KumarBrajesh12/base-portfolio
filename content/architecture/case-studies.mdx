@@ -1,0 +1,202 @@
+---
+title: System Design Case Studies (20 Real-World Scenarios)
+category: Architecture
+description: 20 Real-World Scenarios for System Design including Netflix, Uber, WhatsApp, Amazon, and more. Breakdown of goals, core design, and key challenges.
+---
+
+## 🚀 System Design Case Studies
+
+### 1. 📺 Netflix (Video Streaming)
+*   **Goal:** Stream videos globally with low latency
+*   **Core Design:**
+    *   CDN (Cloudflare / Open Connect)
+    *   Microservices + caching
+    *   Video stored in chunks (HLS/DASH)
+*   **Key Challenges:** High bandwidth usage, Adaptive bitrate streaming
+
+### 2. 💬 WhatsApp (Real-time Messaging)
+*   **Goal:** Billions of real-time messages
+*   **Core Design:**
+    *   WebSockets for real-time
+    *   Message queue (Apache Kafka)
+    *   End-to-end encryption
+*   **Key Challenges:** Message delivery guarantee, Online/offline sync
+
+### 3. 🚗 Uber (Ride Sharing)
+*   **Goal:** Match drivers with riders in real-time
+*   **Core Design:**
+    *   Geo-location indexing
+    *   Real-time matching engine
+    *   Event streaming (Kafka)
+*   **Key Challenges:** Low latency matching, Surge pricing logic
+
+### 4. 🛒 Amazon (E-commerce)
+*   **Goal:** Handle millions of users & transactions
+*   **Core Design:**
+    *   Microservices
+    *   Product catalog in NoSQL (DynamoDB)
+    *   Orders in SQL (RDS)
+*   **Key Challenges:** Inventory consistency, Payment reliability
+
+### 5. 🔍 Google Search
+*   **Goal:** Search billions of pages instantly
+*   **Core Design:**
+    *   Distributed indexing
+    *   Ranking algorithms
+    *   Caching layer
+*   **Key Challenges:** Query latency, Ranking relevance
+
+### 6. 📸 Instagram (Social Media)
+*   **Goal:** Upload + view photos at scale
+*   **Core Design:**
+    *   Object storage (images)
+    *   Feed generation (fan-out)
+    *   Cache (Redis)
+*   **Key Challenges:** Feed ranking, Write-heavy workload
+
+### 7. 🎵 Spotify (Music Streaming)
+*   **Goal:** Stream music with personalization
+*   **Core Design:**
+    *   CDN for audio delivery
+    *   Recommendation engine
+    *   Event tracking
+*   **Key Challenges:** Personalized playlists, Low buffering
+
+### 8. 🧾 URL Shortener (TinyURL)
+*   **Goal:** Convert long URL → short
+*   **Core Design:**
+    *   Hashing / base62 encoding
+    *   Key-value DB
+*   **Key Challenges:** Collision handling, High read traffic
+
+### 9. 📊 Real-time Analytics System
+*   **Goal:** Process logs in real-time
+*   **Core Design:**
+    *   Kafka → Stream processing
+    *   Data warehouse
+*   **Key Challenges:** High ingestion rate, Near real-time dashboards
+
+### 10. 🧑‍🤝‍🧑 Chat Application (Slack Clone)
+*   **Goal:** Real-time team communication
+*   **Core Design:**
+    *   WebSockets
+    *   Pub/Sub system
+    *   Message persistence
+*   **Key Challenges:** Message ordering, Multi-device sync
+
+### 11. 🧭 Google Maps (Location Service)
+*   **Goal:** Real-time navigation
+*   **Core Design:**
+    *   Geo-spatial DB
+    *   Route calculation engine
+*   **Key Challenges:** Traffic updates, Real-time rerouting
+
+### 12. 🎥 YouTube Upload System
+*   **Goal:** Upload + process videos
+*   **Core Design:**
+    *   Chunk upload
+    *   Async processing queue
+    *   CDN delivery
+*   **Key Challenges:** Large file handling, Video encoding
+
+### 13. 🏦 Payment System (Stripe-like)
+*   **Goal:** Secure transactions
+*   **Core Design:**
+    *   ACID DB
+    *   Idempotency keys
+    *   Event-driven system
+*   **Key Challenges:** Double payment prevention, Fraud detection
+
+### 14. 📦 Food Delivery (Zomato/Swiggy)
+*   **Goal:** Order + delivery tracking
+*   **Core Design:**
+    *   Order service
+    *   Real-time tracking
+    *   Notification system
+*   **Key Challenges:** Delivery ETA, High concurrency
+
+### 15. 🧠 Recommendation System
+*   **Goal:** Suggest products/content
+*   **Core Design:**
+    *   ML models
+    *   User behavior tracking
+    *   Data pipelines
+*   **Key Challenges:** Personalization, Data freshness
+
+### 16. 🧾 Logging System (ELK Stack)
+*   **Goal:** Centralized logging
+*   **Core Design:**
+    *   Log ingestion → processing → storage
+    *   Search interface
+*   **Key Challenges:** High volume logs, Fast querying
+
+### 17. 🧑‍💻 Code Collaboration (GitHub)
+*   **Goal:** Manage code + versioning
+*   **Core Design:**
+    *   Git storage
+    *   API services
+    *   Webhooks/events
+*   **Key Challenges:** Large repo handling, Concurrent commits
+
+### 18. 🔔 Notification System
+*   **Goal:** Send emails/SMS/push
+*   **Core Design:**
+    *   Queue system
+    *   Worker services
+    *   Retry mechanism
+*   **Key Challenges:** Delivery reliability, Rate limiting
+
+### 19. 🎮 Online Gaming System
+*   **Goal:** Real-time multiplayer
+*   **Core Design:**
+    *   WebSockets
+    *   State synchronization
+    *   Low latency servers
+*   **Key Challenges:** Lag minimization, Cheat prevention
+
+### 20. 📁 File Storage System (Google Drive)
+*   **Goal:** Store & share files
+*   **Core Design:**
+    *   Object storage (S3)
+    *   Metadata DB
+    *   Sync service
+*   **Key Challenges:** File consistency, Sync conflicts
+
+---
+
+## 🧠 Key Patterns Across All Systems
+
+### 🔑 Common Building Blocks
+Every large-scale system relies on these foundational blocks:
+*   **Load Balancer:** Distributes traffic
+*   **Cache (Redis):** Speeds up reads
+*   **Queue (Apache Kafka):** Decouples services
+*   **DB:** SQL (ACID) + NoSQL (Scale)
+*   **CDN:** Edge file delivery
+
+### 🔥 Common Trade-offs
+| Trade-off | Example Scenario |
+| :--- | :--- |
+| **Consistency vs Availability** | Payments (Consistency) vs Social feed (Availability) |
+| **Latency vs Accuracy** | Real-time Recommendations |
+| **Cost vs Performance** | Aggressive Caching (High memory cost) |
+
+---
+
+## ⚡ How to Answer in Interviews
+
+👉 **Structure:**
+
+1.  **Clarify requirements:** Understand exact functional & non-functional needs.
+2.  **Estimate scale:** Back-of-the-envelope math.
+3.  **High-level design:** Draw components & data flow.
+4.  **Deep dive:** Discuss DB schemas, cache eviction, and queue partitions.
+5.  **Bottlenecks + solutions:** Identify single points of failure.
+
+---
+
+## 🚀 Final Takeaway
+
+*   Most systems use the **same building blocks**.
+*   The difference lies in **how** you combine them.
+*   Always focus on scaling, trade-offs, and failure points.

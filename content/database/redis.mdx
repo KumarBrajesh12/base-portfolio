@@ -94,13 +94,13 @@ A messaging pattern where "Publishers" send messages to channels without knowing
 ### The Cache-Aside Pattern
 This is the most common way to implement Redis as a caching layer for your application.
 
-<Mermaid chart={`graph TD;
-    App[Application] -->|1. Check Cache| Redis[Redis Cache]
-    Redis -->|Cache Hit| App
-    Redis -->|2. Cache Miss| DB[(Main Database)]
-    DB -->|3. Return Data| App
-    App -->|4. Update Cache| Redis
-`} />
+<Mermaid chart={"graph TD;\n" +
+"    App[Application] -->|1. Check Cache| Redis[Redis Cache]\n" +
+"    Redis -->|Cache Hit| App\n" +
+"    Redis -->|2. Cache Miss| DB[(Main Database)]\n" +
+"    DB -->|3. Return Data| App\n" +
+"    App -->|4. Update Cache| Redis\n" +
+"\n"} />
 
 ---
 
