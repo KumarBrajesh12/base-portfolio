@@ -1,0 +1,157 @@
+---
+title: "Production-Ready RAG System"
+category: Architecture
+icon: https://icon.icepanel.io/Technology/svg/Node.js.svg
+description: Build a scalable Retrieval-Augmented Generation (RAG) system using Node.js, Vector Databases, LLMs, Redis, and Kafka. Learn production patterns for async ingestion and semantic retrieval.
+---
+
+## 📌 What is this system?
+
+A **Retrieval-Augmented Generation (RAG)** system enhances the capabilities of an LLM by providing it with specific, private context retrieved from a **Vector Database**. This ensures that the AI's responses are accurate, up-to-date, and grounded in your own data, rather than just its training knowledge.
+
+---
+
+## 🧠 High-Level Architecture
+
+<ArchitectureFlow 
+  title="RAG Query & Ingestion Pipeline"
+  steps={[
+    { label: 'User Query', icon: 'user', color: 'blue', description: 'Web/Mobile Client' },
+    { label: 'API Server', icon: 'server', color: 'purple', description: 'Node.js / Express' },
+    { label: 'Redis Cache', icon: 'database', color: 'red', description: 'In-Memory Store' },
+    { label: 'Embedding', icon: 'brain', color: 'blue', description: 'OpenAI / BERT' },
+    { label: 'Vector DB', icon: 'database', color: 'green', description: 'Semantic Lookup' },
+    { label: 'LLM Engine', icon: 'ai', color: 'purple', description: 'GPT-4 / Llama-3' },
+    { label: 'Final Ans', icon: 'activity', color: 'orange', description: 'Context-Aware' }
+  ]} 
+/>
+
+---
+
+## 🏗️ System Components
+
+| Component | Role | Technology Stack |
+| :--- | :--- | :--- |
+| **Node.js API** | Handles request routing, auth, and caching logic. | Express / Fastify |
+| **Vector DB** | Performs high-speed semantic similarity searches. | Pinecone / Weaviate / Qdrant |
+| **LLM Engine** | Generates human-like responses based on retrieved context. | OpenAI / Anthropic / Groq |
+| **Redis** | Caches frequent queries and temporary session context. | Redis OSS / Dragonfly |
+| **Kafka** | Orchestrates asynchronous multi-step data ingestion. | Apache Kafka / Confluent |
+
+---
+
+## ⚙️ Implementation Guide (Node.js)
+
+### 1. Project Organization
+```bash
+rag-system/
+ ├── api/           # Express routes and controllers
+ ├── workers/       # Kafka consumers for ingestion
+ ├── services/      # Embedding, LLM, and Vector client logic
+ ├── config/        # Redis, DB, and Kafka connections
+ └── docker-compose.yml
+```
+
+### 2. Core Service Logic
+
+#### 🧪 Embedding Service
+```javascript
+// services/embeddingService.js
+const axios = require("axios");
+
+async function getEmbedding(text) {
+  const res = await axios.post("https://api.openai.com/v1/embeddings", {
+    model: "text-embedding-3-small",
+    input: text
+  }, {
+    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` }
+  });
+  return res.data.data[0].embedding;
+}
+```
+
+#### 🧪 LLM Generation Service
+```javascript
+// services/llmService.js
+async function generateAnswer(context, query) {
+  const prompt = `Answer based ONLY on context:\n${context}\n\nQuestion: ${query}`;
+  const res = await axios.post("https://api.openai.com/v1/chat/completions", {
+    model: "gpt-4o-mini",
+    messages: [{ role: "user", content: prompt }]
+  }, {
+    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` }
+  });
+  return res.data.choices[0].message.content;
+}
+```
+
+---
+
+## 👷 Async Ingestion Workflow (Kafka)
+
+<ArchitectureFlow 
+  title="Real-time Data Ingestion"
+  steps={[
+    { label: 'Data Source', icon: 'cloud', color: 'blue', description: 'S3 / Webhook / DB' },
+    { label: 'Kafka Topic', icon: 'network', color: 'orange', description: 'Event Stream' },
+    { label: 'Worker Svc', icon: 'cpu', color: 'purple', description: 'Embedding Engine' },
+    { label: 'Vector DB', icon: 'database', color: 'green', description: 'Index Update' }
+  ]} 
+/>
+
+---
+
+## ⚙️ Advanced Production Features
+
+1.  🔥 **Chunking Strategy**: Splitting documents into overlaps (e.g., 500 tokens with 50-token overlap) to preserve context continuity.
+2.  ⚡ **Re-ranking**: Using a second, more expensive "cross-encoder" model to score the top-10 results from the Vector DB for better accuracy.
+3.  🔄 **Hybrid Search**: Combining **BM25** (Keyword) and **Vector** (Semantic) search to handle specific names/IDs better.
+4.  🚀 **Streaming Responses**: Utilizing Server-Sent Events (SSE) to stream LLM tokens to the user in real-time.
+5.  🛡️ **Rate Limiting**: Implementing sliding-window rate limiting on the `/query` endpoint to prevent API cost spikes.
+6.  📊 **Observability**: Tracking **Embedding Latency**, **Retrieval Precision**, and **Token Usage** via Prometheus and Grafana.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **No Chunking**: Sending entire PDF pages to the embedding model resulting in "fuzzy" search vectors ❌
+*   **Massive Context**: Passing too many documents to the LLM, leading to high latency and "lost-in-the-middle" accuracy issues ❌
+*   **Ignoring Caching**: Calling the embedding model and LLM for identical queries twice. Always check **Redis** first ❌
+*   **Static Embeddings**: Not updating the Vector DB when the source document changes ❌
+
+---
+
+## 🏆 Best Practices
+
+*   **Normalize Embeddings**: Ensure vectors are unit-length for consistent results with Cosine Similarity.
+*   **Namespace Isolation**: In a multi-tenant app, use Vector DB namespaces or hard-coded filters to prevent data leaks.
+*   **Retries + DLQ**: Always use **Kafka Dead Letter Queues** for failed ingestion jobs (e.g., API timeouts).
+*   **Small Context**: Aim for the Top 3–5 most relevant documents to keep prompts focused and cheap.
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic
+<details>
+<summary><strong>What does RAG stand for?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Retrieval-Augmented Generation. It uses external data retrieval to anchor LLM responses in factual, private information.
+</div>
+</details>
+
+### 🟡 Intermediate
+<details>
+<summary><strong>Why use Kafka instead of a direct API call for ingestion?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Kafka allows for asynchronous processing, backpressure handling, and guaranteed delivery. Ingestion usually involves heavy computation (embedding) that shouldn't block the data source.
+</div>
+</details>
+
+### 🔴 Advanced
+<details>
+<summary><strong>How would you handle model drift or embedding updates?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Since embeddings are model-specific, if we change the embedding model, we must run a background "Re-indexing Job" that pulls all original documents, generates new vectors, and swaps them into a new index version with zero downtime.
+</div>
+</details>

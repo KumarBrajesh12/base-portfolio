@@ -1,0 +1,171 @@
+---
+title: "Vector Database"
+category: Database
+icon: https://icon.icepanel.io/Technology/svg/Python.svg
+description: Learn how Vector Databases store embeddings to enable semantic search, recommendations, and context retrieval for AI models like LLMs and RAG systems.
+---
+
+## 📌 What is a Vector Database?
+
+A **Vector Database (Vector DB)** stores data as high-dimensional vectors (embeddings) instead of traditional rows or documents. 
+It allows you to perform **similarity search** (nearest neighbor search) based on semantic meaning rather than exact keyword matches.
+
+👉 **Example:**
+“Find documents similar to this query” → based on the *intent* and *meaning*, not just the words used.
+
+---
+
+## ❓ Why Vector DB Exists
+
+*   **Traditional DBs (SQL/NoSQL)**: Excellent for exact matches (`WHERE id = 5`) but fail at understanding the "concept" of data.
+*   **Vector DBs**: Empowered by ML models that convert unstructured data (text, images, audio) into vectors, enabling semantic retrieval.
+
+### Use Cases:
+*   **Semantic Search**: Finding relevant info without exact word overlap.
+*   **RAG (Retrieval-Augmented Generation)**: Providing real-time, private context to LLMs like GPT-4.
+*   **Recommendation Systems**: Finding "similar" products or users in high-dimensional space.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Embeddings
+Numerical representations of data.
+| Data Type | Example |
+| :--- | :--- |
+| **Text** | "Hello world" → `[0.12, -0.98, ...]` |
+| **Image** | Pixel patterns → feature vectors |
+
+👉 Generated using models like **OpenAI (text-embedding-3)** or **BERT**.
+
+### 2. Similarity Search Metrics
+How we measure the "closeness" of two vectors:
+| Metric | Best For |
+| :--- | :--- |
+| **Cosine Similarity** | Text similarity (measures angle). |
+| **Euclidean Distance** | Physical distance in space. |
+| **Dot Product** | High-performance ranking systems. |
+
+### 3. Indexing (ANN - Approximate Nearest Neighbor)
+Directly comparing a query to millions of vectors is slow. ANN algorithms make it near-instant:
+*   **HNSW (Hierarchical Navigable Small World)**: Graph-based, extremely fast and common.
+*   **IVF (Inverted File Index)**: Cluster-based search.
+*   **PQ (Product Quantization)**: Compressing vectors to save memory.
+
+---
+
+## 🏗️ Architecture
+
+<ArchitectureFlow 
+  title="Vector Search Pipeline"
+  steps={[
+    { label: 'User Query', icon: 'user', color: 'blue', description: 'Input Text/Image' },
+    { label: 'Embedding', icon: 'brain', color: 'purple', description: 'Model Inference' },
+    { label: 'Query Vector', icon: 'network', color: 'blue', description: 'Float Array' },
+    { label: 'Vector DB', icon: 'database', color: 'green', description: 'ANN Indexing' },
+    { label: 'Top-K Results', icon: 'search', color: 'orange', description: 'Semantic Context' },
+    { label: 'LLM Response', icon: 'ai', color: 'purple', description: 'RAG Output' }
+  ]} 
+/>
+
+---
+
+## ⚙️ Setup & Example
+
+### FAISS (Facebook AI Similarity Search)
+A popular library for efficient similarity search.
+
+```bash
+pip install faiss-cpu numpy
+```
+
+### 🧪 Implementation (Python)
+```python
+import faiss
+import numpy as np
+
+# 1. Create a dataset of 1000 random vectors (128 dimensions)
+dimensions = 128
+data = np.random.random((1000, dimensions)).astype('float32')
+
+# 2. Initialize a Flat L2 Index (Euclidean distance)
+index = faiss.IndexFlatL2(dimensions)
+index.add(data) # Add vectors to the index
+
+# 3. Create a query vector
+query = np.random.random((1, dimensions)).astype('float32')
+
+# 4. Search for the 5 most similar vectors
+distances, indices = index.search(query, 5)
+
+print(f"Top 5 nearest neighbors: {indices}")
+```
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  🔥 **RAG (Retrieval-Augmented Generation)**
+    *   Retrieving specific company documents from a Vector DB to prevent LLM hallucinations.
+2.  ⚡ **Hybrid Search**
+    *   Combining **BM25 (Keyword)** + **Vector (Semantic)** search to get the best of both worlds.
+3.  🛡️ **Metadata Filtering**
+    *   Query: "Find documents similar to X **BUT only from** category='Finance'."
+4.  🚀 **Namespacing / Multi-Tenancy**
+    *   Ensuring User A can never search through User B's embeddings.
+5.  📉 **Dimensionality Reduction**
+    *   Using PCA or Quantization to handle billions of vectors with less RAM.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **Wrong Metric**: Using Euclidean distance when the model was trained for Cosine Similarity ❌
+*   **No Indexing**: Trying to do broad linear scans on millions of vectors (O(N) vs O(log N)) ❌
+*   **Mismatching Models**: Querying with a different embedding model than the one used for storage ❌
+*   **Ignoring Metadata**: Not indexing structured fields, making filtered searches slow ❌
+
+---
+
+## 🏆 Best Practices
+
+*   **Normalize Vectors**: Always normalize to unit length for better Cosine Similarity performance.
+*   **Batch Writes**: Insert embeddings in batches rather than one-by-one.
+*   **Monitor Recall**: Measure how often the "Approximate" search misses the actual "Nearest" neighbor.
+*   **Version Embeddings**: When you upgrade your ML model, you MUST re-embed all your data.
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic
+<details>
+<summary><strong>What is a Vector Database?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A database optimized for storing and querying high-dimensional numerical vectors (embeddings) using similarity metrics.
+</div>
+</details>
+
+### 🟡 Intermediate
+<details>
+<summary><strong>What is HNSW?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Hierarchical Navigable Small World is a graph-based indexing algorithm that allows for extremely fast Approximate Nearest Neighbor (ANN) searches.
+</div>
+</details>
+
+### 🔴 Advanced
+<details>
+<summary><strong>Explain Hybrid Search and why it's useful.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Hybrid search combines keyword-based search (BM25) and vector-based search. It ensures that exact matches (like product IDs or specific names) are found while still capturing the semantic meaning of long queries.
+</div>
+</details>
+
+---
+
+## 🚀 Summary
+*   **Vector DBs** power semantic intelligence in AI.
+*   **ANN Indexes** like HNSW make scale possible.
+*   **RAG** is the most common use case today.
+*   Consistency between **Embedding Models** is crucial.

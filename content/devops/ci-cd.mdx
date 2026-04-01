@@ -1,0 +1,139 @@
+---
+title: "CI/CD (Continuous Integration & Deployment)"
+category: DevOps
+icon: https://icon.icepanel.io/Technology/svg/GitHub-Actions.svg
+description: Learn how to automate your software delivery pipeline. Master CI for automated building and testing, and CD for seamless deployments to staging and production.
+---
+
+## 📌 What is CI/CD?
+
+**CI/CD** is a method to frequently deliver apps to customers by introducing automation into the stages of app development. 
+*   **CI (Continuous Integration)**: Automatically building and testing code on every single commit or pull request.
+*   **CD (Continuous Deployment/Delivery)**: Automatically releasing the validated code to staging or production environments.
+
+👉 **The Goal**: Faster feedback, higher code quality, and reliable software delivery with zero manual intervention.
+
+---
+
+## 🏗️ The Automation Pipeline
+
+A modern CI/CD pipeline ensures that code moves from a developer's machine to the production server through a series of automated "gates."
+
+<ArchitectureFlow 
+  title="End-to-End Delivery Pipeline"
+  steps={[
+    { label: 'Git Push', icon: 'user', color: 'blue', description: 'Developer Commit' },
+    { label: 'CI Trigger', icon: 'network', color: 'purple', description: 'GitHub Actions / Jenkins' },
+    { label: 'Build', icon: 'cpu', color: 'blue', description: 'Compile / Bundle' },
+    { label: 'Automated Test', icon: 'shield', color: 'green', description: 'Unit & Integration' },
+    { label: 'Artifact', icon: 'database', color: 'orange', description: 'Docker Image / S3' },
+    { label: 'CD Staging', icon: 'server', color: 'purple', description: 'Pre-Prod Validation' },
+    { label: 'Production', icon: 'globe', color: 'green', description: 'Live Environment' }
+  ]} 
+/>
+
+---
+
+## 🧠 Core Concepts
+
+| Concept | Description |
+| :--- | :--- |
+| **Trigger** | The event that starts the pipeline (e.g., `git push`, `pull_request`, or a schedule). |
+| **Pipeline** | The defined set of sequential steps (Build → Test → Deploy). |
+| **Artifact** | The immutable output of the build stage (e.g., a `.deb` package, a JAR file, or a Docker image). |
+| **Environments** | Logical separations of infrastructure: `Dev` (Local), `Staging` (Pre-release), and `Production` (Live). |
+| **Rollback** | The ability to instantly redeploy a previous stable artifact if a new release fails. |
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Example: GitHub Actions CI (Node.js)
+Place this file in `.github/workflows/ci.yml` to automate your testing process.
+
+```yaml
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - run: npm install
+      - run: npm test
+      - run: npm run build
+```
+
+---
+
+## ⚙️ Advanced Deployment Strategies
+
+1.  🔥 **Blue-Green Deployment**
+    *   Maintain two identical production environments. Route traffic to "Green" (new version) while "Blue" (old) stays idle for instant rollback.
+2.  ⚡ **Canary Deployment**
+    *   Release the new version to a small percentage (e.g., 5%) of users first. Monitor for errors, then gradually ramp up to 100%.
+3.  🔄 **Automatic Rollbacks**
+    *   If production error rates spike post-deploy, the system automatically triggers a redeploy of the previous "Last Known Good" artifact.
+4.  🚩 **Feature Flags**
+    *   Deploying code that is "hidden" behind a toggle. This allows you to decouple **Code Deployment** from **Feature Release**.
+5.  🚀 **Kubernetes GitOps**
+    *   Using tools like **ArgoCD** to ensure that the actual state of your cluster always matches the desired state defined in your Git repo.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   **Lacking Automated Tests**: Automating deployment without testing is just "automating your failures" ❌
+*   **Hardcoding Secrets**: Storing API keys in the pipeline file instead of using secure **Secret Stores** (GitHub Secrets, HashiCorp Vault) ❌
+*   **Monolithic Pipelines**: One massive pipeline for every service, leading to slow build times and high failure impact ❌
+*   **No Rollback Plan**: Deploying to production without a 1-click strategy to revert changes ❌
+
+---
+
+## 🏆 Best Practices
+
+*   **Pipeline Speed**: Aim for a total build/test time of under 10 minutes to maintain developer velocity.
+*   **Caching**: Use Docker layer caching and dependency caching (`node_modules`) to skip redundant work.
+*   **Immutability**: Build an artifact once and promote the *exact same* binary through every environment (Dev → Staging → Prod).
+*   **Triggers**: Use branch protection rules to ensure no code enters `main` without passing the CI pipeline.
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic
+<details>
+<summary><strong>What is the difference between Continuous Delivery and Continuous Deployment?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+In **Continuous Delivery**, the code is always ready to be deployed, but the final release to production requires a manual approval/click. In **Continuous Deployment**, every change that passes the pipeline is automatically pushed to production.
+</div>
+</details>
+
+### 🟡 Intermediate
+<details>
+<summary><strong>What is a Canary Release?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It is a deployment strategy where you roll out a new feature to a small subset of users (the "canaries") to verify stability before deploying to the entire user base.
+</div>
+</details>
+
+### 🔴 Advanced
+<details>
+<summary><strong>How do you handle secrets security in a distributed CI/CD system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By using encrypted environment variables (secrets) provided by the CI/CD platform or, for higher security, by integrating an external Secrets Manager (like AWS Secrets Manager or HashiCorp Vault) that provides short-lived dynamic credentials.
+</div>
+</details>
