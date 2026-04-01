@@ -1,0 +1,273 @@
+---
+title: "Module 8: Real-World ML System Design"
+category: AI/ML
+icon: https://icon.icepanel.io/Technology/svg/Python.svg
+description: Design end-to-end, FAANG-level Machine Learning systems covering recommendations, fraud detection, dynamic pricing, and search ranking at massive scale.
+---
+
+## 📌 What is this Module?
+
+Design end-to-end ML systems used in real companies like Amazon, Uber, and Google.
+**Covers:**
+*   **Architecture**: High-level component connections.
+*   **DB Design**: How to structure data for ML features.
+*   **Data Pipelines**: Moving data from raw ingestion to model inference.
+*   **Real-time vs Batch**: Balancing latency and throughput.
+
+👉 **This is FAANG-level system design.**
+
+---
+
+## ❓ Why This Matters
+
+Interviews at top tech companies test **system thinking**, not just the ability to train a model.
+Real production systems require:
+*   **Scalability**: Handling millions of users.
+*   **Reliability**: Ensuring predictions are always available.
+*   **Data Flow Design**: Managing complex pipelines efficiently.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. ML System Components
+| Layer | Purpose |
+| :--- | :--- |
+| **Data Layer** | Storing raw (Lake) and processed (Warehouse/DB) data. |
+| **Feature Layer** | Transforming raw data into usable features (Feature Store). |
+| **Model Layer** | Training (Offline) and Serving (Online) models. |
+| **Serving Layer** | The API/Microservice exposing predictions to users. |
+| **Monitoring** | Tracking latency, accuracy, and system health. |
+
+### 2. Online vs Offline Systems
+*   **Offline Systems**: Heavy processing (batch training, massive data ETL) where latency isn't critical.
+*   **Online Systems**: Real-time prediction (inference) where responses must be returned in milliseconds.
+
+### 3. Batch vs Streaming
+*   **Batch**: Daily training jobs or nightly report generation.
+*   **Streaming**: Real-time processing for instant reactions (e.g., fraud detection).
+
+---
+
+## 🏗️ SYSTEM 1: Recommendation System (Amazon-like)
+
+📌 **Problem:** Recommend products to users based on history and behavior.
+
+🏗️ **Architecture:**
+<Mermaid chart={"flowchart TD\n" +
+"    A[User Activity] --> B[Kafka]\n" +
+"    B --> C[Feature Pipeline]\n" +
+"    C --> D[Feature Store]\n" +
+"    D --> E[ML Model]\n" +
+"    E --> F[Recommendation API]\n" +
+"    F --> G[User]\n"} />
+
+🗄️ **DB Design (SQL/NoSQL):**
+```sql
+-- Users Table
+users(id, age, location, category_preferences)
+
+-- Products Table
+products(id, category, price, description_vector)
+
+-- Interaction Logs
+interactions(user_id, product_id, action_type, timestamp)
+```
+
+⚙️ **Flow:**
+1.  Track clicks/purchases in real-time.
+2.  Incorporate events via **Kafka**.
+3.  Update **Feature Store** (Online & Offline).
+4.  Retrain model (Batch) or update ranking (Online).
+5.  Serve recommendations via **API**.
+
+---
+
+## 🏗️ SYSTEM 2: Fraud Detection System (Banking)
+
+📌 **Problem:** Detect and block fraudulent transactions in real-time (<100ms).
+
+🏗️ **Architecture:**
+<Mermaid chart={"flowchart LR\n" +
+"    A[Transaction Request] --> B[Kafka]\n" +
+"    B --> C[Streaming Processor (Flink)]\n" +
+"    C --> D[Feature Store]\n" +
+"    D --> E[Fraud Model]\n" +
+"    E --> F[Decision API]\n"} />
+
+🧠 **Key Features:**
+*   **Transaction Amount**: Standard deviations from user average.
+*   **Location**: Distance from last known valid transaction.
+*   **Frequency**: Number of transactions in the last 10 minutes.
+
+---
+
+## 🏗️ SYSTEM 3: Ride Pricing (Uber-like)
+
+📌 **Problem:** Dynamically calculate ride prices (Surge Pricing) based on demand and supply.
+
+🏗️ **Architecture:**
+<Mermaid chart={"flowchart TD\n" +
+"    A[Ride Requests] --> B[Kafka]\n" +
+"    B --> C[Real-time Feature Aggregator]\n" +
+"    C --> D[Pricing Model (XGBoost/LightGBM)]\n" +
+"    D --> E[Pricing API]\n"} />
+
+🧠 **Pricing Logic (Simplified):**
+`price = base_price * (demand_density / supply_density)`
+
+---
+
+## 🏗️ SYSTEM 4: Search Ranking (Google-like)
+
+📌 **Problem:** Rank millions of potential results based on relevance to a search query.
+
+🏗️ **Architecture:**
+<Mermaid chart={"flowchart LR\n" +
+"    A[Search Query] --> B[Search Engine (Elasticsearch)]\n" +
+"    B --> C[Ranking Model (LambdaMART)]\n" +
+"    C --> D[Ranked Results]\n"} />
+
+⚙️ **Features:**
+*   **CTR (Click-Through Rate)**: Historical popularity of the result.
+*   **Keyword Match**: Vector similarity between query and result.
+*   **User Context**: Search history and current location.
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  🔥 **Handling High Traffic (Millions of Users)**
+    *   Use **Redis caching** for common recommendations.
+    *   Deploy across multiple regions with global load balancers.
+2.  ⚡ **Achieving Low Latency (<100ms)**
+    *   **Precompute** as many features as possible in the background.
+    *   Use lightweight models (Linear, small Trees) for initial ranking, then heavier models for the top 10.
+3.  🧠 **Hybrid Real-Time + Batch** (Lambda Architecture)
+    *   Train models on historical batch data while using real-time streaming data for current context inference.
+4.  📉 **Automatic Retraining on Drift**
+    *   Triggering a new training cycle when the model accuracy falls below the 1-week rolling average.
+5.  🚀 **Kubernetes Autoscaling**
+    *   Dynamically spinning up more "Prediction Pods" when surge pricing requests spike.
+6.  🔄 **Fault Tolerance**
+    *   Using **Dead Letter Queues (DLQ)** to store failed predictions for manual debugging.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   Ignoring inference latency during model selection ❌
+*   No centralized **Feature Store** (leads to training-serving skew) ❌
+*   Monitoring only hardware (CPU/RAM) instead of model accuracy ❌
+*   Tight coupling between the data source and the training pipeline ❌
+*   No versioning for the data used to train specific models ❌
+
+---
+
+## 🏆 Best Practices
+
+*   **Decouple** offline training systems from online prediction systems.
+*   Use a **Feature Store** to ensure the model sees the same data in training as it does in production.
+*   **Cache** frequent predictions (e.g., top-selling products).
+*   Implement an **Event-Driven Architecture** (using Kafka/RabbitMQ).
+*   Design for failure: always have a "Safe Fallback" (e.g., popular products if the ML model fails).
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic
+
+<details>
+<summary><strong>What is a recommendation system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+An ML system that filters items and suggests those most relevant to a specific user based on past behavior or similarity to others.
+</div>
+</details>
+
+<details>
+<summary><strong>What is real-time ML?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A system that takes in new data and provides a prediction instantly (inference) while the user is still interacting with the app.
+</div>
+</details>
+
+<details>
+<summary><strong>Why use Kafka in an ML system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+As a high-throughput message queue to ingest millions of user events/logs and distribute them to pipelines like Feature Stores or real-time predictors.
+</div>
+</details>
+
+### 🟡 Intermediate
+
+<details>
+<summary><strong>How do you handle imbalanced data in Fraud Detection?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Using techniques like SMOTE to oversample minority classes, or adjusting the model's objective function (loss function) to penalize fraud misclassification more heavily.
+</div>
+</details>
+
+<details>
+<summary><strong>What is the difference between Ranking and Classification?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Classification predicts a class (e.g., "Will this user buy this?"). Ranking sorts a list of items based on their probability of relevance (e.g., "Which 10 items should I show first?").
+</div>
+</details>
+
+<details>
+<summary><strong>How do you minimize training-serving skew?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By using a centralized Feature Store that provides the exact same transformation logic for both building the training dataset and performing live inference.
+</div>
+</details>
+
+### 🔴 Advanced
+
+<details>
+<summary><strong>How does Amazon scale its recommendation engine to millions of users?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By using a two-stage approach: (1) **Retrieval** (filtering millions of items to ~100 using fast algorithms) and (2) **Ranking** (sorting the ~100 items using a deep, high-accuracy model). They also heavily rely on precomputing and caching user embeddings.
+</div>
+</details>
+
+<details>
+<summary><strong>How would you design a system for dynamic pricing with <10ms latency?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The heavy demand/supply processing happens in the background (Aggregated in Flink/Spark Streaming). The prediction API only performs a simple lookup of precomputed features in a low-latency DB like Redis/Cassandra and executes a lightweight model.
+</div>
+</details>
+
+<details>
+<summary><strong>Describe the Lambda Architecture in the context of ML.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It combines a "Speed Layer" (streaming data for real-time inference) and a "Batch Layer" (storing historical data for massive retraining cycles) to provide both real-time reactivity and long-term predictive accuracy.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   **Streaming:** For real-time reactivity (Kafka/Flink).
+*   **Feature Store:** For consistency across layers.
+*   **Two-Stage approach:** Retrieval → Ranking (for scale).
+*   **Monitoring:** Track both "System health" and "Model accuracy".
+
+---
+
+## 🚀 Summary
+
+*   Real ML system design is about **orchestration**, not just modeling.
+*   Use event-driven architectures (Kafka) for scalability.
+*   Always optimize for the **Serving Layer's latency**.
+*   Decouple Batch (Training) and Online (Inference) processes.
+*   Feature consistency (Feature Store) is the #1 rule for reliability.
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   **Amazon**: Personalized product carousels.
+*   **Uber**: Surge pricing and ETA calculations.
+*   **Google**: Ranking billions of web pages for each search.

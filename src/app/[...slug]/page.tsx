@@ -4,6 +4,7 @@ import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
 import rehypePrettyCode from 'rehype-pretty-code';
 import Mermaid from '@/components/mdx/Mermaid';
+import ArchitectureFlow from '@/components/mdx/ArchitectureFlow';
 import VisitTracker from '@/components/mdx/VisitTracker';
 import ShortcutPills from '@/components/ui/ShortcutPills';
 import ContentCard from '@/components/ui/ContentCard';
@@ -47,6 +48,7 @@ export default async function TopicPage({ params }: { params: { slug: string[] }
         <h3 id={slugify(getChildText(props.children))} {...props} />
       ),
       Mermaid,
+      ArchitectureFlow,
     };
 
     return (

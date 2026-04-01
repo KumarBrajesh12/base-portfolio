@@ -1,0 +1,279 @@
+---
+title: "Module 6: Model Deployment (API + Production System)"
+category: AI/ML
+icon: https://icon.icepanel.io/Technology/svg/Python.svg
+description: Convert trained ML models into production-ready APIs using FastAPI, serialization, and professional serving architectures.
+---
+
+## 📌 What is this Module?
+
+Convert a trained ML model → production API.
+Make the model usable by:
+*   Frontend applications
+*   Backend services
+*   Real-world users
+
+👉 **This is where ML becomes a real product.**
+
+---
+
+## ❓ Why This Matters
+
+Without deployment:
+*   Model = useless notebook ❌
+
+With deployment:
+*   Model = real-time predictions ✅
+*   Used in apps like: Amazon recommendations, Uber pricing, and Fraud detection APIs.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Model Serving
+The process of exposing an ML model via an API endpoint.
+👉 **Input → Model → Output**
+
+### 2. Serialization (Save Model)
+Saving the model state to disk so it can be loaded later without retraining.
+
+🧪 **Example (joblib):**
+```python
+import joblib
+
+# Save
+joblib.dump(model, "model.pkl")
+
+# Load later
+model = joblib.load("model.pkl")
+```
+
+### 3. API Layer
+Wrapping the model inside an API (FastAPI is the industry preference for performance and simplicity).
+
+### 4. Stateless Service
+The API service should not have memory dependencies, allowing it to scale horizontally easily.
+
+### 5. Request Flow
+<ArchitectureFlow 
+  steps={[
+    { label: 'Client', icon: 'user', color: 'blue', description: 'Request Source' },
+    { label: 'API Gateway', icon: 'globe', color: 'purple', description: 'FastAPI Router' },
+    { label: 'ML Model', icon: 'brain', color: 'green', description: 'Inference Engine' },
+    { label: 'Prediction', icon: 'activity', color: 'orange', description: 'JSON Response' }
+  ]} 
+/>
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Install Dependencies
+```bash
+pip install fastapi uvicorn joblib
+```
+
+### 🧪 Production API Example (FastAPI)
+`main.py`
+```python
+from fastapi import FastAPI
+import joblib
+import numpy as np
+
+app = FastAPI()
+
+# Load the model once at startup
+model = joblib.load("model.pkl")
+
+@app.post("/predict")
+def predict(data: dict):
+    # Process features
+    features = np.array([[data['age'], data['salary']]])
+    
+    # Run inference
+    prediction = model.predict(features)
+    
+    return {"prediction": int(prediction[0])}
+```
+
+### 🚀 Run Server
+```bash
+uvicorn main:app --reload
+```
+
+---
+
+## 🏗️ Production Architecture
+
+<Mermaid chart={"flowchart TD\n" +
+"    A[User] --> B[Frontend]\n" +
+"    B --> C[API Gateway]\n" +
+"    C --> D[ML Service]\n" +
+"    D --> E[(Model)]\n" +
+"    D --> F[(Feature Store)]\n" +
+"    D --> G[(DB)]\n"} />
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  🔥 **High Traffic (Scaling)**
+    *   *Problem:* 10k+ requests/sec.
+    *   *Solution:* Load balancer, Multiple API instances (K8s).
+2.  ⚡ **Low Latency Requirement**
+    *   *Problem:* Slow predictions.
+    *   *Solution:* Optimize model (quantization), use caching (Redis).
+3.  🧠 **Batch Prediction**
+    *   *Problem:* Processing millions of predictions at once.
+    *   *Solution:* Batch jobs (Cron / Airflow).
+4.  🔄 **Model Versioning**
+    *   *Problem:* Releasing new model versions safely.
+    *   *Solution:* v1/v2 APIs, Model Registry (MLflow).
+5.  🚀 **CI/CD for ML**
+    *   *Problem:* Manual deployment risks.
+    *   *Solution:* GitHub Actions auto-deploy.
+6.  📊 **Monitoring**
+    *   Track: Latency, Errors, Accuracy, Distribution Drift.
+7.  🧪 **A/B Testing**
+    *   Test multiple models in production simultaneously.
+8.  🔐 **Security**
+    *   Use: Auth (JWT), Rate limiting, and HTTPS.
+9.  🧩 **Dependency Management**
+    *   Use `virtualenv` or **Docker** for environment consistency.
+10. 📉 **Model Drift**
+    *   Detecting when model performance drops over time and triggering retraining.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   Not validating input data ❌
+*   Hardcoding feature extraction ❌
+*   Missing versioning ❌
+*   No monitoring or logging ❌
+*   Large model files → slow API startup/response ❌
+
+---
+
+## 🏆 Best Practices
+
+*   Use **FastAPI** for high performance.
+*   Keep your API **stateless**.
+*   Package everything in **Docker**.
+*   Add structured **logging**.
+*   Strictly **validate inputs** using Pydantic.
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic
+
+<details>
+<summary><strong>What is model deployment?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The process of integrating a machine learning model into an existing production environment where it can take in data and return predictions.
+</div>
+</details>
+
+<details>
+<summary><strong>What is FastAPI?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A modern, fast (high-performance) web framework for building APIs with Python 3.7+ based on standard Python type hints.
+</div>
+</details>
+
+<details>
+<summary><strong>Why do we serialize (save) models?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+To preserve the trained state (weights/parameters) so the model can be reused without needing to see the training data again.
+</div>
+</details>
+
+### 🟡 Intermediate
+
+<details>
+<summary><strong>How do you scale an ML API for high traffic?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Using a load balancer to distribute traffic across multiple instances of the API service, often orchestrated by Kubernetes.
+</div>
+</details>
+
+<details>
+<summary><strong>What is model versioning and why is it needed?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Maintaining different versions of models to allow for rolling updates, rollbacks, and A/B testing without breaking existing clients.
+</div>
+</details>
+
+<details>
+<summary><strong>Why use Docker for ML deployment?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It ensures that the model runs in the exact same environment (OS, dependencies, Python version) from development to production.
+</div>
+</details>
+
+### 🔴 Advanced
+
+<details>
+<summary><strong>How do you handle model drift in production?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+By implementing monitoring that tracks the distribution of input features and output predictions. If a significant shift is detected (drift), it triggers an alert or an automated retraining pipeline.
+</div>
+</details>
+
+<details>
+<summary><strong>Explain the difference between real-time, batch, and streaming inference.</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+- **Real-time:** Synchronous request-response (API). 
+- **Batch:** Processing large amounts of data at scheduled intervals (Cron). 
+- **Streaming:** Processing data continuously as it arrives in a message queue (Kafka).
+</div>
+</details>
+
+<details>
+<summary><strong>How do you optimize model latency for a production API?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Techniques include model pruning, quantization (reducing float precision), using faster inference engines (like ONNX or TensorRT), and caching frequent results in Redis.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   **Save:** `joblib.dump(model, "model.pkl")`
+*   **API:** Wrap in FastAPI `@app.post("/predict")`
+*   **Scale:** Horizontal scaling + Load Balancer
+*   **Reliability:** Docker + Monitoring + Versioning
+
+---
+
+## 🚀 Summary
+
+*   Deployment makes ML usable by real products.
+*   FastAPI is the industry standard for Python ML APIs.
+*   Use Docker for portability and environment consistency.
+*   Always version your models and monitor their health.
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to deploy as an API
+*   When predictions aren't needed in real-time (use offline batch jobs instead).
+
+### 🔁 Alternatives
+| Approach | Use Case |
+| :--- | :--- |
+| **API** | Real-time, interactive apps |
+| **Batch** | Bulk reports, nightly processing |
+| **Streaming** | Real-time event reaction (fraud, IoT) |
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   **Fraud detection API** (Banking)
+*   **Recommendation service** (E-commerce)
+*   **Dynamic pricing engine** (Ride-sharing)

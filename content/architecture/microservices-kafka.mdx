@@ -1,0 +1,378 @@
+---
+title: Microservices + DB per Service + Kafka
+category: System Design
+icon: https://icon.icepanel.io/Technology/svg/Kafka.svg
+description: Amazon-Level Architecture focusing on independent microservices, Database per Service pattern, and asynchronous event-driven communication via Kafka.
+---
+
+## 📌 What is this Architecture?
+
+In this architecture, the system is split into independent microservices where each service completely owns its own database (**DB per service**). Services communicate via asynchronous events (**Kafka**) instead of direct synchronous calls (like REST/gRPC).
+
+👉 **Goal:** Scalability, fault isolation, and high availability.
+
+---
+
+## ❓ Why It Exists
+
+**Problems with Monolith:**
+*   Tight coupling between modules.
+*   Hard to scale specific modules based on individual traffic.
+*   Single point of failure (if one memory leak happens, the whole app crashes).
+
+**Solution:**
+*   Independent services + async communication.
+*   Scale each service separately based on its demand.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Microservices
+Small, independent services handling a single domain context.
+*   **Example:** User Service, Order Service, Payment Service, Inventory Service.
+
+### 2. Database per Service
+| Service | Database |
+| :--- | :--- |
+| **User** | `user_db` |
+| **Order** | `order_db` |
+| **Payment** | `payment_db` |
+| **Inventory** | `inventory_db` |
+
+👉 **Rule:** No direct DB sharing. A service can only access another service's data via its API or Events. ❌
+
+### 3. Event-Driven (Kafka)
+Services communicate via asynchronous events.
+*   **Example:** `OrderCreated` → Inventory Service consumes this event.
+*   `PaymentCompleted` → Order Service consumes and updates its status.
+
+### 4. Event Types
+*   **Domain Events:** `OrderCreated`, `RideCompleted` (something happened).
+*   **Integration Events:** `PaymentSuccess` (for broader cross-domain state changes).
+
+### 5. Eventual Consistency
+Data synchronization is asynchronous. There is no global transaction lock. This ensures high availability but means data might take a few milliseconds (or longer) to synchronize.
+
+### 6. Saga Pattern
+Handles distributed transactions across multiple services.
+Two main implementations:
+*   **Choreography** (event-based – decentralized).
+*   **Orchestration** (central controller coordinates steps).
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Basic Kafka Setup
+```bash
+# Start Zookeeper
+bin/zookeeper-server-start.sh config/zookeeper.properties
+
+# Start Kafka
+bin/kafka-server-start.sh config/server.properties
+
+# Create topic
+kafka-topics.sh --create --topic order-events --bootstrap-server localhost:9092
+```
+
+### 🧪 Example Flow (Node.js Kafka)
+```javascript
+// Producer (Order Service)
+producer.send({
+  topic: "order-events",
+  messages: [{ value: JSON.stringify({ type: "OrderCreated", orderId: 1 }) }]
+});
+
+// Consumer (Inventory Service)
+consumer.subscribe({ topic: "order-events" });
+consumer.run({
+  eachMessage: async ({ message }) => {
+    const event = JSON.parse(message.value.toString());
+    if (event.type === "OrderCreated") {
+      // reserve inventory based on the event
+    }
+  }
+});
+```
+
+---
+
+## 🏗️ Architecture
+
+<Mermaid chart={"flowchart LR\n" +
+"    A[Client] --> B[API Gateway]\n" +
+"    B --> C[User Service]\n" +
+"    B --> D[Order Service]\n" +
+"    B --> E[Payment Service]\n" +
+"    B --> F[Inventory Service]\n" +
+"    D -->|OrderCreated Event| K[(Kafka)]\n" +
+"    K --> F\n" +
+"    K --> E\n" +
+"    E -->|PaymentSuccess| K\n" +
+"    K --> D\n" +
+"    F -->|InventoryReserved| K\n" +
+"    K --> D\n" +
+"    C --> DB1[(User DB)]\n" +
+"    D --> DB2[(Order DB)]\n" +
+"    E --> DB3[(Payment DB)]\n" +
+"    F --> DB4[(Inventory DB)]\n"} />
+
+---
+
+## 🔄 Real Production Flow (Order Placement)
+
+**Step-by-Step:**
+1.  **Client** → Order Service
+2.  **Order Service:** Save order (`PENDING`) → Emit `OrderCreated` event to Kafka.
+3.  **Inventory Service:** Consumes `OrderCreated` → Reserve stock → Emit `InventoryReserved` event.
+4.  **Payment Service:** Process payment → Emit `PaymentSuccess` event.
+5.  **Order Service:** Consumes `PaymentSuccess` → Update status to `CONFIRMED`.
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  **🔥 High Traffic (1M req/sec)**
+    *   **Problem:** Overload
+    *   **Solution:** Kafka buffering + Horizontal scaling of consumers.
+2.  **💥 Service Failure**
+    *   **Problem:** Payment service goes down.
+    *   **Solution:** Retry via Kafka + Dead Letter Queue (DLQ) for permanently failed messages.
+3.  **⚖️ Data Consistency**
+    *   **Problem:** Partial failure (e.g., Inventory reserved, Payment fails).
+    *   **Solution:** Saga rollback (emit `PaymentFailed` → Inventory un-reserves stock, Order updates to `CANCELLED`).
+4.  **🚀 Scaling Consumers**
+    *   **Problem:** Slow event processing.
+    *   **Solution:** Increase Kafka partitions + scale Consumer Groups to match.
+5.  **🔐 Security**
+    *   **Solution:** Use TLS for Kafka traffic and Auth (SASL).
+6.  **📉 Backpressure**
+    *   **Problem:** Consumer lag builds up.
+    *   **Solution:** Auto-scale consumers dynamically based on lag metrics.
+7.  **📦 Idempotency**
+    *   **Problem:** Duplicate events (Kafka promises "at-least-once" delivery).
+    *   **Solution:** Store processed event IDs in DB to ignore duplicates.
+8.  **🌍 Multi-region Deployment**
+    *   **Solution:** Geo-replication, region-specific Kafka clusters (e.g., Confluent Cluster Linking).
+9.  **🧠 Schema Evolution**
+    *   **Problem:** Event format breaking changes.
+    *   **Solution:** Confluent Schema Registry (using Avro/Protobuf/JSON Schemas).
+10. **📊 Monitoring**
+    *   **Tools:** Prometheus + Grafana, monitoring Kafka consumer lag intimately.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   Sharing DB across services ❌
+*   Tight coupling via synchronous APIs (making microservices act like a distributed monolith) ❌
+*   Not building idempotent consumers ❌
+*   Lacking a Dead Letter Queue (DLQ) for failed events ❌
+*   Overusing events for simple internal processes ❌
+
+---
+
+## 🏆 Best Practices
+
+*   Use semantic event versioning (e.g., `OrderCreated_v2`).
+*   Keep events strictly immutable.
+*   Always design idempotent consumers.
+*   Use Correlation IDs for distributed tracing.
+*   Use an API Gateway for external routing.
+*   Vigilantly monitor consumer lag.
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic
+
+<details>
+<summary><strong>What is microservices architecture?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A structural style that builds systems as an ecosystem of independent, deployable services.
+</div>
+</details>
+
+<details>
+<summary><strong>Why DB per service?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Strict decoupling. Prevents one service's schema changes or table locks from impacting another service.
+</div>
+</details>
+
+<details>
+<summary><strong>What is Kafka?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A highly-available distributed event streaming platform.
+</div>
+</details>
+
+<details>
+<summary><strong>What is event-driven?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Asynchronous communication where components react to published state changes (events) rather than active procedure calls.
+</div>
+</details>
+
+<details>
+<summary><strong>What is a topic?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A category or logical channel name representing a specific Kafka message stream.
+</div>
+</details>
+
+### 🟡 Intermediate
+
+<details>
+<summary><strong>What is Saga pattern?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A mechanism for distributed transaction handling via a sequence of local transactions, providing rollback commands on failure.
+</div>
+</details>
+
+<details>
+<summary><strong>What is eventual consistency?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+State propagation that ensures data will eventually be correct asynchronously, removing the bottleneck of synchronous two-phase commits.
+</div>
+</details>
+
+<details>
+<summary><strong>What is a consumer group?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A mechanism in Kafka enabling parallel processing of a topic's partitions amongst multiple consumer instances.
+</div>
+</details>
+
+<details>
+<summary><strong>What is a partition in Kafka?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The fundamental unit of parallelism. Topics are split into partitions mapped across the cluster.
+</div>
+</details>
+
+<details>
+<summary><strong>What is a DLQ (Dead Letter Queue)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A queue acting as a holding area for events that totally failed processing even after complete retry lifecycles.
+</div>
+</details>
+
+<details>
+<summary><strong>How to handle duplicate events?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Ensure exact idempotency in the consumer logic, largely by verifying an event's hash/ID against a localized idempotency-keys table in the DB.
+</div>
+</details>
+
+<details>
+<summary><strong>Why not use Two-Phase Commit (2PC)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+It locks DB tables across network partitions, drastically reducing throughput and overall system availability. Too slow + too complex locally.
+</div>
+</details>
+
+### 🔴 Advanced
+
+<details>
+<summary><strong>How does Amazon handle orders?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Heavily relies on event-driven microservices + async state machines to gracefully degrade on individual service outages rather than drop the cart.
+</div>
+</details>
+
+<details>
+<summary><strong>How to ensure exactly-once processing?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Use Kafka's Transactional APIs (enable exactly-once semantics via exactly once offsets processing coupled with idempotent consumer logic).
+</div>
+</details>
+
+<details>
+<summary><strong>How to design a retry system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Exponential backoff retry queues cascaded eventually into a Dead Letter Queue if totally irrecoverable.
+</div>
+</details>
+
+<details>
+<summary><strong>How to avoid event chaos?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Strict schema governance using Schema Registries (like Avro/Protobuf) holding explicit backward-compatibility rules.
+</div>
+</details>
+
+<details>
+<summary><strong>How to debug a distributed system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Mandatory Distributed Tracing (Jaeger / OpenTelemetry) passing correlation headers identically across service layers.
+</div>
+</details>
+
+<details>
+<summary><strong>How to scale Kafka itself?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Scale horizontal broker nodes + aggressively allocate heavily partitioned topics.
+</div>
+</details>
+
+<details>
+<summary><strong>How to handle schema changes?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Implement evolutionary versioning natively in the schema definitions, guaranteeing backward compatibility initially.
+</div>
+</details>
+
+<details>
+<summary><strong>How to design a globally distributed system?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Employ multi-region deployment encapsulating isolated replicated databases layered against globally replicated Kafka mechanisms (e.g. MirrorMaker2).
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   DB per service ✔
+*   Use Kafka for async ✔
+*   Use Saga for transactions ✔
+*   Add DLQ ✔
+*   Make consumers idempotent ✔
+*   Scale via partitions ✔
+
+---
+
+## 🚀 Summary
+
+*   Microservices + Kafka = extreme scalability + systemic resilience.
+*   **DB per service** strictly ensures loose coupling and eliminates unified write bottlenecks.
+*   **Kafka** enables asynchronous communication buffering heavy traffic gracefully.
+*   **Saga** elegantly handles distributed transactions logically rather than lockingly.
+*   **Required base architecture** for large-scale systems operating like Amazon or Uber level scales.
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to use this design
+*   Extremely small apps or rapid MVPs
+*   Simple CRUD systems needing zero advanced scale
+*   Highly synchronous low-to-medium traffic domains where latency matters more than scale decoupling
+
+### 🔁 Alternatives
+| Approach | Use Case |
+| :--- | :--- |
+| **Monolith** | Small apps, unified codebases, zero decoupling needed |
+| **REST sync** | Simple internal HTTP microservices lacking scale demands |
+| **gRPC** | High-performance low-latency internal functional calls |
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   **Amazon** → Order + Payment + Delivery synchronization
+*   **Uber** → Ride Request + Driver matching event distribution
+*   **Netflix** → Streaming interactions + distributed playback recommendation tracking

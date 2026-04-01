@@ -1,0 +1,290 @@
+---
+title: "Module 3: Core Machine Learning"
+category: AI/ML
+icon: https://icon.icepanel.io/Technology/svg/Python.svg
+description: Learn how to train, evaluate, and confidently deploy real ML models focusing on Regression, Classification, and building entire real-world ML pipelines.
+---
+
+## 📌 What is this Module?
+
+Learn how to formally train real ML models.
+*   **Focus on:** Regression, Classification, Model Evaluation, and Real-world ML pipelines.
+
+---
+
+## ❓ Why This Matters
+
+This is where actual Machine Learning formally starts globally.
+*   **Converts:** Raw Data → Accurate Predictions → Massive Business Value.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Types of Machine Learning
+| Type | Use Case |
+| :--- | :--- |
+| **Supervised** | Model absolutely relies on pre-Labeled baseline data. |
+| **Unsupervised** | Model autonomously groups/clusters unmapped raw data (No labels). |
+| **Reinforcement** | Active continuous Decision making mapped by dynamic reward systems. |
+
+👉 **Global Focus:** Supervised Learning (Heavily dominates 90% of industry pipelines currently).
+
+### 2. Regression (Predict Continuous Numbers)
+📌 **Example:** Mathematically modeling real continuous values like house price, global salary, product demand.
+*   **Linear Regression:** Dynamically estimates continuous constants via mapping linear weights directly. Equation logic natively dictates: `y = wx + b`
+
+```python
+from sklearn.linear_model import LinearRegression
+
+# Train structural pattern natively
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# Output prediction values confidently
+y_pred = model.predict(X_test)
+```
+
+### 3. Classification (Predict Distinct Categories)
+📌 **Example:** Explicit discrete outputs like Spam / Not Spam, Fraud / Not Fraud.
+*   **Logistic Regression:** Numerically computes explicit class probability scores (ranging 0–1).
+
+```python
+from sklearn.linear_model import LogisticRegression
+
+model = LogisticRegression()
+model.fit(X_train, y_train)
+```
+
+### 4. Train-Test Split
+Fundamentally required statistically to completely barricade dynamic overfitting states safely.
+```python
+from sklearn.model_selection import train_test_split
+# Split logic forces 20% validation barricade.
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
+```
+
+### 5. Model Evaluation (VERY IMPORTANT)
+Evaluating your machine accurately avoids actively deploying highly catastrophic bad decisions natively into active production parameters.
+
+#### Regression Metrics
+| Metric | Meaning |
+| :--- | :--- |
+| **MSE** | Strict Mean Squared Error natively calculating extreme statistical losses natively |
+| **RMSE** | Root strictly mapping absolute penalty weight ranges back proportionally |
+| **MAE** | Absolute baseline Error magnitude deviations unpenalizing isolated structural outliers |
+
+#### Classification Metrics
+| Metric | Meaning |
+| :--- | :--- |
+| **Accuracy** | Overall structural correctness natively across whole evaluated target batch |
+| **Precision** | Correct positives explicitly out of absolute algorithmically defined predictive scopes |
+| **Recall** | Coverage depth verifying true explicit algorithmic catch ratios |
+| **F1 Score** | Harmonic equilibrium strictly balancing both Precision precision limits and isolated Recall counts |
+
+```python
+from sklearn.metrics import accuracy_score
+accuracy_score(y_test, y_pred)
+```
+
+### 6. Overfitting vs Underfitting
+| Type | Structural ML Problem |
+| :--- | :--- |
+| **Overfitting** | Catastrophic structural memorization explicitly failing blindly dynamically on previously unobserved structural datasets natively |
+| **Underfitting** | Algorithmic rigidity logically producing absolutely incorrect numerical predictions globally |
+
+### 7. Cross Validation
+Drastically more rigorous than basic individual split parameters statistically.
+```python
+from sklearn.model_selection import cross_val_score
+```
+
+---
+
+## ⚙️ Setup & Full ML Pipeline
+
+### 🧪 End-to-End Execution Example
+```python
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+
+# Step 1: Secure Data Baseline
+df = pd.read_csv("data.csv")
+
+# Step 2: Extract Feature vs Output Logics
+X = df[['age', 'salary']]
+y = df['purchased']
+
+# Step 3: Barricade Split Sets
+X_train, X_test, y_train, y_test = train_test_split(X, y)
+
+# Step 4: ML Training Phase
+model = LogisticRegression()
+model.fit(X_train, y_train)
+
+# Step 5: Test Execution
+y_pred = model.predict(X_test)
+
+# Step 6: Critical Evaluation
+print(f"Accuracy Rate: {accuracy_score(y_test, y_pred)}")
+```
+
+---
+
+## 🏗️ ML System Architecture
+
+### 📊 Confusion Matrix Topology
+<Mermaid chart={"flowchart TD\n" +
+"    A[Actual Positive] --> B[True Positive]\n" +
+"    A --> C[False Negative]\n" +
+"    D[Actual Negative] --> E[True Negative]\n" +
+"    D --> F[False Positive]\n"} />
+
+### 🔄 End-to-End Pipeline
+<Mermaid chart={"flowchart TD\n" +
+"    A[Raw Data] --> B[Preprocessing]\n" +
+"    B --> C[Feature Engineering]\n" +
+"    C --> D[Model Training]\n" +
+"    D --> E[Evaluation]\n" +
+"    E --> F[Model Saved]\n"} />
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  **Imbalanced Dataset (95% Negative, 5% Positive)**
+    *   **Solution:** Directly generate simulated ML metrics (SMOTE) or apply rigorous structural Class weights native to algorithms natively.
+2.  **Explicit Feature Selection**
+    *   **Solution:** Programmatically eliminate useless dimension data strictly using correlation matrix checks and logical Feature importance bounds dynamically.
+3.  **Hyperparameter Tuning**
+    *   Utilizing deep Grid search routines (`from sklearn.model_selection import GridSearchCV`) explicitly to mathematically isolate parameter perfection statistically.
+4.  **Pipeline Automation**
+    *   Abandoning script architectures entirely natively by formally chaining operations securely using `sklearn.pipeline.Pipeline`.
+5.  **Critical Data Leakage**
+    *   **Problem:** Accidental mathematical exposure mixing explicit future prediction targets logically via improper feature mapping natively.
+6.  **Real-Time Prediction**
+    *   Save native trained ML architecture structurally globally and port into Fast API logic natively structurally.
+7.  **Model Persistence (Deployment Readiness)**
+    ```python
+    import joblib
+    joblib.dump(model, "production_ml_model.pkl")
+    ```
+
+---
+
+## ⚠️ Common Mistakes
+
+*   Reporting Accuracy heavily for severely Imbalanced data metrics ❌ (Always use F1/Precision instead).
+*   Testing dynamically un-split single dataset frames exclusively ❌
+*   Absolutely ignoring scaling features explicitly required mathematically for Logistic/SVM bounds natively ❌
+*   Aggressively overfitting explicitly without deploying active structural Regularizations natively ❌
+*   Exclusively analyzing models via interactive notebooks without explicitly saving `model.pkl` native production states ❌
+
+---
+
+## 🏆 Best Practices
+
+*   Always structurally split baseline sets securely natively without exceptions.
+*   Logically utilize systemic Cross-Validation architectures globally instead of individual basic splits.
+*   Systemically track experiments natively globally explicitly comparing multiple algorithmic variations securely.
+*   Strictly formally Save mathematically trained models permanently for engineering CI/CD handovers globally.
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic
+
+<details>
+<summary><strong>What is regression?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A structural branch completely mapping features directly dynamically to explicit continuous numerical target models natively.
+</div>
+</details>
+
+<details>
+<summary><strong>What is classification?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A systemic predictive methodology natively forecasting explicit distinct category buckets dynamically.
+</div>
+</details>
+
+<details>
+<summary><strong>Why inherently enforce Train-Test Split limits?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+To establish an unpolluted baseline specifically guaranteeing absolute verifiable systemic evaluation statistics natively avoiding logical evaluation biases safely.
+</div>
+</details>
+
+### 🟡 Intermediate
+
+<details>
+<summary><strong>What is precision vs recall mathematically?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Precision bounds specifically absolute correctness frequencies globally natively while Recall statistically verifies the fundamental maximum coverage hit rates natively dynamically.
+</div>
+</details>
+
+<details>
+<summary><strong>What natively creates logical Data Leakage dynamically?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Structurally incorporating unauthorized test/validation target information prematurely intrinsically within training feature baseline metrics completely compromising structural pipeline boundaries fundamentally.
+</div>
+</details>
+
+### 🔴 Advanced
+
+<details>
+<summary><strong>How to reliably handle explicit imbalanced ML distributions?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Synthetically construct interpolated samples via mathematical SMOTE variations, heavily shift algorithmic class weight thresholding models implicitly, and strictly bypass standard accuracy checks natively structurally utilizing Precision/Recall AUC metrics strictly.
+</div>
+</details>
+
+<details>
+<summary><strong>What distinctly separates Bias vs Variance fundamentally tradeoff limits logically?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Bias denotes mathematical conceptual underfitting rigidities failing explicitly globally, whereas Variance explicitly highlights structural volatility limits actively over-memorizing non-repeatable systemic baseline noises dynamically completely.
+</div>
+</details>
+
+<details>
+<summary><strong>How to deploy structural ML environments explicitly at massive scale?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Strictly compile models via localized binary serializations (ONNX/Joblib), permanently securely isolate algorithmic dependencies fully containerized inside orchestrated load-balanced environments explicitly decoupled asynchronously dynamically locally.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   **Regression** = Continuous Numbers.
+*   **Classification** = Distinct Categories.
+*   **Rule 1:** Always decisively structurally split the original data frames.
+*   **Rule 2:** Utilize strict, proper metric bounds matching the problem natively.
+*   **Rule 3:** Save the model.
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to use Machine Learning
+*   Simple rule-based business logic problems.
+*   Datasets statistically too small practically establishing accurate mathematical pattern baseline generalizations.
+
+### 🔁 Alternatives
+| Approach | Use Case |
+| :--- | :--- |
+| **Rule-based Logic** | Simple systemic decision limits mapping directly to `If/Else` blocks inherently quickly |
+| **Active Machine Learning** | Extremely deep, multi-dimensional feature variance limits requiring dynamic continuous structural model adaptations intrinsically natively |
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   Deploying complex global **Fraud Detection** environments locally natively checking live banking states instantaneously globally.
+*   Serving explicitly massive matrix parameters dynamically routing real-time **Recommendation Systems**.
+*   Algorithmic identification forecasting specifically targeted **Customer churn statistics** prior mathematically limits natively dynamically locally.

@@ -1,0 +1,369 @@
+---
+title: Relational Database Design
+category: Database
+icon: https://icon.icepanel.io/Technology/svg/PostgresSQL.svg
+description: Process of structuring data into tables (relations) with rows & columns using keys, constraints, and relationships for efficient, scalable, secure, and consistent data storage.
+---
+
+## 📌 What is Relational Database Design?
+
+Process of structuring data into tables (relations) with **rows & columns**.
+*   Uses keys, constraints, and relationships.
+*   **Goal:** efficient, scalable, secure, and consistent data storage.
+
+---
+
+## ❓ Why It Exists
+
+**Before:**
+*   Unstructured data → duplication, inconsistency, slow queries.
+
+**Now:**
+*   Structured schema → data integrity, performance, scalability.
+*   Enables transactions (ACID) and complex querying.
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Normalization
+
+| Level | Purpose |
+| :--- | :--- |
+| **1NF** | Remove repeating groups |
+| **2NF** | Remove partial dependency |
+| **3NF** | Remove transitive dependency |
+
+👉 Prevents duplication but may hurt performance → use denormalization when needed.
+
+### 2. Keys
+*   **Primary Key (PK)** → Unique identifier
+*   **Foreign Key (FK)** → Relationship
+*   **Composite Key** → Multiple columns
+*   **Candidate Key** → Possible PK
+
+### 3. Indexing
+Improves read performance.
+*   **Types:**
+    *   B-Tree (default)
+    *   Hash
+    *   Composite Index
+    *   Partial Index
+
+### 4. Relationships
+*   One-to-One
+*   One-to-Many
+*   Many-to-Many (via junction table)
+
+### 5. Transactions (ACID)
+*   **Atomicity**
+*   **Consistency**
+*   **Isolation**
+*   **Durability**
+
+### 6. Constraints
+*   `NOT NULL`
+*   `UNIQUE`
+*   `CHECK`
+*   `FOREIGN KEY`
+
+### 7. Query Optimization
+*   Avoid full table scans
+*   Use indexes wisely
+*   Analyze query plans
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Basic Setup
+```bash
+# Install PostgreSQL
+sudo apt install postgresql
+
+# Start service
+sudo service postgresql start
+
+# Create DB
+createdb myapp
+```
+
+### 🧪 Example Schema
+```sql
+CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE orders (
+  id SERIAL PRIMARY KEY,
+  user_id INT REFERENCES users(id),
+  total_amount DECIMAL(10,2),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_orders_user_id ON orders(user_id);
+```
+
+---
+
+## 🏗️ Architecture
+
+<Mermaid chart={"flowchart TD\n" +
+"    A[Client] --> B[API Server]\n" +
+"    B --> C[Primary DB]\n" +
+"    C --> D[Read Replica 1]\n" +
+"    C --> E[Read Replica 2]\n" +
+"    C --> F[Backup Storage]\n"} />
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  **High Read Traffic**
+    *   **Problem:** Slow queries
+    *   **Solution:** Read Replicas
+    *   **Steps:** Enable replication, route reads
+2.  **High Write Load**
+    *   **Problem:** DB bottleneck
+    *   **Solution:** Sharding
+    *   **Steps:** Partition by user_id/hash
+3.  **Large Tables**
+    *   **Problem:** Slow queries
+    *   **Solution:** Partitioning
+    *   **Steps:** `PARTITION BY RANGE (created_at)`
+4.  **N+1 Query Issue**
+    *   **Problem:** Too many queries
+    *   **Solution:** JOIN / batching
+5.  **Slow Queries**
+    *   **Problem:** Missing index
+    *   **Solution:** Add index + `EXPLAIN ANALYZE`
+6.  **Data Consistency**
+    *   **Problem:** Dirty reads
+    *   **Solution:** Use proper isolation level
+7.  **High Availability**
+    *   **Problem:** DB downtime
+    *   **Solution:** Multi-AZ + failover
+8.  **Backup & Recovery**
+    *   **Problem:** Data loss
+    *   **Solution:** `pg_dump mydb > backup.sql`
+9.  **Security**
+    *   **Problem:** Data breach
+    *   **Solution:** Encryption at rest, SSL connections, Role-based access
+10. **Connection Overload**
+    *   **Problem:** Too many connections
+    *   **Solution:** Connection Pooling (PgBouncer)
+
+---
+
+## ⚠️ Common Mistakes
+*   Over-normalization (too many joins)
+*   Missing indexes
+*   Using `SELECT *`
+*   No backup strategy
+*   Ignoring query plans
+*   Storing JSON blindly in RDB
+
+---
+
+## 🏆 Best Practices
+*   Use UUID or BIGINT for scalability
+*   Always index FK columns
+*   Use pagination (LIMIT/OFFSET or cursor)
+*   Avoid long transactions
+*   Use read/write separation
+*   Monitor DB metrics
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic (1–5)
+
+<details>
+<summary><strong>What is normalization?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Reduces redundancy and improves integrity.
+</div>
+</details>
+
+<details>
+<summary><strong>What is a primary key?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Unique identifier.
+</div>
+</details>
+
+<details>
+<summary><strong>What is indexing?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Data structure to speed up queries.
+</div>
+</details>
+
+<details>
+<summary><strong>Difference between DELETE & TRUNCATE?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+DELETE = row-level, TRUNCATE = full table.
+</div>
+</details>
+
+<details>
+<summary><strong>What is a foreign key?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Maintains relationship between tables.
+</div>
+</details>
+
+### 🟡 Intermediate (6–12)
+
+<details>
+<summary><strong>What is N+1 problem?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Multiple DB calls instead of one JOIN.
+</div>
+</details>
+
+<details>
+<summary><strong>What is ACID?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Transaction guarantees (Atomicity, Consistency, Isolation, Durability).
+</div>
+</details>
+
+<details>
+<summary><strong>What is a composite index?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Index on multiple columns.
+</div>
+</details>
+
+<details>
+<summary><strong>When to denormalize?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+For performance optimization.
+</div>
+</details>
+
+<details>
+<summary><strong>What is query plan?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Execution strategy for a SQL query.
+</div>
+</details>
+
+<details>
+<summary><strong>What is connection pooling?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Reusing DB connections instead of establishing new ones.
+</div>
+</details>
+
+<details>
+<summary><strong>What is partitioning?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Splitting large tables into smaller, more manageable pieces.
+</div>
+</details>
+
+### 🔴 Advanced (13–20)
+
+<details>
+<summary><strong>How to design DB for millions of users?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Sharding + indexing + caching.
+</div>
+</details>
+
+<details>
+<summary><strong>How to handle failover?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Replication + automated failover.
+</div>
+</details>
+
+<details>
+<summary><strong>Explain CAP theorem</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Consistency vs Availability vs Partition tolerance (Pick 2).
+</div>
+</details>
+
+<details>
+<summary><strong>How to avoid deadlocks?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Consistent locking order.
+</div>
+</details>
+
+<details>
+<summary><strong>What is MVCC?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Multi-version concurrency control (allows concurrent reads/writes without locking).
+</div>
+</details>
+
+<details>
+<summary><strong>How to scale writes?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Sharding.
+</div>
+</details>
+
+<details>
+<summary><strong>How to secure DB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Encryption + RBAC.
+</div>
+</details>
+
+<details>
+<summary><strong>How to optimize slow queries?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Index + query rewrite + caching.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+*   Normalize → then optimize
+*   Index frequently queried columns
+*   Use JOIN wisely
+*   Use pagination
+*   Use replicas for scaling
+*   Backup regularly
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to use RDBMS
+*   Highly unstructured data
+*   Real-time analytics (use OLAP)
+*   Massive horizontal scaling (use NoSQL)
+
+### 🔁 Comparison
+
+| Feature | RDBMS | NoSQL |
+| :--- | :--- | :--- |
+| **Schema** | Fixed | Flexible |
+| **Scaling** | Vertical | Horizontal |
+| **Transactions** | Strong | Weak |
+
+---
+
+## 🌍 Real-world Use Cases
+*   E-commerce (orders, payments)
+*   Banking systems (transactions)
+*   SaaS apps (users, subscriptions)
+
+---
+
+## 🚀 Summary
+*   Design schema with relationships + constraints
+*   Optimize using indexes, partitioning, caching
+*   Ensure high availability via replication
+*   Secure with roles & encryption
+*   Monitor & continuously optimize

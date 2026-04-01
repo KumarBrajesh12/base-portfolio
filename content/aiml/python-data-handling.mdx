@@ -1,0 +1,334 @@
+---
+title: "Module 1: Python + Data Handling for ML"
+category: AI/ML
+icon: https://icon.icepanel.io/Technology/svg/Python.svg
+description: Learn the essential Python concepts and data handling techniques using NumPy and Pandas required for building real-world ML data pipelines.
+---
+
+## 📌 What is this Module?
+
+Learn Python + data handling required for ML.
+*   **Focus:** Real-world data pipelines (not just the basics).
+*   Build the foundation for model training and production systems.
+
+---
+
+## ❓ Why This Matters
+
+**Before:**
+*   Raw data is extremely messy (missing, inconsistent, large).
+
+**In ML Systems:**
+*   **80% of the work** = data cleaning + transformation.
+*   Bad data → bad model ❌
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Python for ML (Only Important Parts)
+Key Concepts: Lists, Dicts, Tuples, Functions, Lambda functions, List comprehension, File handling.
+```python
+data = [1, 2, 3, 4]
+squared = [x**2 for x in data]
+```
+
+### 2. NumPy (Fast Computation Engine)
+**Why NumPy?**
+*   Faster than Python loops (C-based underneath).
+*   Used universally in all ML libraries.
+
+| Concept | Description |
+| :--- | :--- |
+| **`ndarray`** | Multi-dimensional array |
+| **Vectorization** | No loops, extremely fast mathematical mapping |
+| **Broadcasting** | Auto shape alignment when doing operations |
+
+```python
+import numpy as np
+
+arr = np.array([1, 2, 3])
+print(arr * 2) # Outputs: [2 4 6]
+```
+
+### 3. Pandas (Data Handling Backbone)
+**Why Pandas?**
+*   SQL-like operations directly on structured data.
+*   Handles CSV, JSON, and DB data natively.
+
+| Concept | Description |
+| :--- | :--- |
+| **DataFrame** | Table structure (like an Excel sheet) |
+| **Series** | Single column or array |
+| **GroupBy** | Data clustering and aggregation |
+| **Merge** | Join tables based on keys |
+
+```python
+import pandas as pd
+
+df = pd.read_csv("data.csv")
+df = df.dropna()
+df['price'] = df['price'] * 1.1
+```
+
+### 4. Data Cleaning (MOST IMPORTANT)
+**Real Problems:** Missing values, Duplicate rows, Wrong data types, Overwhelming Outliers.
+```python
+# Cleaning pipeline
+df = df.drop_duplicates()
+df['age'] = df['age'].fillna(df['age'].mean())
+```
+
+### 5. Feature Engineering
+Convert raw data → mathematically useful features.
+*   **Date:** → Extract day, month, year.
+*   **Text:** → Extract string length, word counts.
+*   **Category:** → One-hot encoding / Label encoding.
+```python
+df['day'] = pd.to_datetime(df['date']).dt.day
+```
+
+### 6. Data Pipeline Concept
+👉 **Flow of data:** ETL (Extract, Transform, Load).
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Installation
+```bash
+pip install numpy pandas matplotlib scikit-learn
+```
+
+### 🧪 Real Dataset Example (Mini Pipeline)
+```python
+# Step 1: Load Data
+df = pd.read_csv("users.csv")
+
+# Step 2: Clean Data
+df.drop_duplicates(inplace=True)
+df.fillna(method='ffill', inplace=True)
+
+# Step 3: Transform
+df['age'] = df['age'].astype(int)
+
+# Step 4: Feature Engineering
+df['is_adult'] = df['age'] > 18
+```
+
+---
+
+## 🏗️ Production Architecture (Data Layer)
+
+<Mermaid chart={"flowchart TD\n" +
+"    A[Raw Data Source] --> B[ETL Script]\n" +
+"    B --> C[(Processed DB)]\n" +
+"    C --> D[ML Model]\n"} />
+
+---
+
+## ⚙️ Advanced Scenarios
+
+1.  **Large Dataset (Millions of Rows)**
+    *   **Problem:** Memory crash (RAM exhaust).
+    *   **Solution:** Chunk processing.
+    ```python
+    for chunk in pd.read_csv("file.csv", chunksize=10000):
+        process(chunk)
+    ```
+2.  **Real-time Data**
+    *   **Problem:** Streaming logic.
+    *   **Solution:** Kafka + consumer pipeline logic.
+3.  **Missing Data Strategy**
+    *   Strategy: Mean / Median / Mode. For advanced contexts: ML-based imputation (KNN).
+4.  **Data Validation**
+    *   Use schema checks (e.g., Pydantic or Great Expectations) to actively reject invalid rows.
+5.  **Data Versioning**
+    *   Store dataset versions using DVC (important in ML to trace accuracy regressions).
+6.  **Performance Optimization**
+    *   Use NumPy instead of standard loops. Rely heavily on vectorization.
+7.  **Data Consistency**
+    *   Enforce types strictly and use DB constraints.
+8.  **Feature Store**
+    *   Store processed features universally (Redis/DB) so training & inference pull identical data.
+9.  **Parallel Processing**
+    *   Use multiprocessing or framework abstractions like **Dask**.
+10. **Logging & Monitoring**
+    *   Track data pipeline errors actively using logging stacks.
+
+---
+
+## ⚠️ Common Mistakes
+
+*   Using loops instead of vectorization ❌
+*   Ignoring missing data completely ❌
+*   Not validating data upon ingestion ❌
+*   Mixing training & test data early (Data Leakage) ❌
+*   Hardcoding pipelines sequentially instead of modularly ❌
+
+---
+
+## 🏆 Best Practices
+
+*   Always validate data programmatically.
+*   Use established pipelines (like Sklearn's `Pipeline`), not sprawling scripts.
+*   Keep raw data entirely unchanged.
+*   Log every major transformation step.
+*   Use versioning for repeatable experiments.
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic
+
+<details>
+<summary><strong>What is Pandas?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+The preeminent Python data manipulation and analysis library.
+</div>
+</details>
+
+<details>
+<summary><strong>What is NumPy?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A low-level numerical computation library providing massive matrix computation speed.
+</div>
+</details>
+
+<details>
+<summary><strong>What is a DataFrame?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A 2-dimensional labeled tabular data structure with columns of potentially distinct types.
+</div>
+</details>
+
+<details>
+<summary><strong>What is vectorization?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Performing mathematical operations on entire arrays dynamically without writing explicit loops.
+</div>
+</details>
+
+<details>
+<summary><strong>How do you intuitively handle missing data?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+You either drop it (if statistically insignificant) or fill it via mean/median imputation.
+</div>
+</details>
+
+### 🟡 Intermediate
+
+<details>
+<summary><strong>Difference between loc and iloc?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<code>loc</code> acts via the explicit label (name), while <code>iloc</code> acts via the strict zero-based integer index.
+</div>
+</details>
+
+<details>
+<summary><strong>What is groupby?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A method to map identical data segment buckets together to execute a mass aggregation.
+</div>
+</details>
+
+<details>
+<summary><strong>What is feature engineering?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Re-structuring or transforming base data points into optimized input vectors to increase ML accuracy.
+</div>
+</details>
+
+<details>
+<summary><strong>How to handle extremely large data locally?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Through sequential chunking mechanisms via Pandas iterator flags or by utilizing parallel frameworks (Dask).
+</div>
+</details>
+
+<details>
+<summary><strong>What is ETL?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Extract, Transform, Load (the industry standard definition representing data pipeline lifecycle).
+</div>
+</details>
+
+### 🔴 Advanced
+
+<details>
+<summary><strong>How to design a scalable data pipeline?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Microservices based, heavily decoupled with a mixture of synchronous batching and asynchronous Kafka streams.
+</div>
+</details>
+
+<details>
+<summary><strong>How to ensure explicit data quality?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Automated programmatic validation checks + schema definition enforcement prior to the feature load.
+</div>
+</details>
+
+<details>
+<summary><strong>What is a feature store?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+A definitive central mechanism/database explicitly indexing heavily transformed feature data to eliminate training vs production inference skew.
+</div>
+</details>
+
+<details>
+<summary><strong>How to process real-time events?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Incorporate highly active message brokers (Kafka/RabbitMQ) with robust stream consumer processing rules.
+</div>
+</details>
+
+<details>
+<summary><strong>How to optimize a slow Pandas script?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Obliterate python native for-loops, explicitly type cast aggressively down to low memory floats, and utilize mass vectorization natively.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   **Pandas** = Structuring & Data handling backbone.
+*   **NumPy** = Algorithmic matrix speed infrastructure.
+*   **Rule 1:** Always radically clean your data baseline.
+*   **Rule 2:** Use vectorization.
+*   **Rule 3:** Build pipelines, entirely abandoning scripts.
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to use Pandas
+*   **Huge distributed data instances (Multi-TB):** Use Apache Spark instantly.
+
+### 🔁 Alternatives
+| Tool | Use Case |
+| :--- | :--- |
+| **Pandas** | Small-to-medium data limits (Single machine RAM) |
+| **Dask** | Parallelized Pandas operations across cores |
+| **Spark** | Massive Big Data distributions |
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   Processing massive backend **User Analytics** records to predict churn.
+*   Structuring vast **Fraud Detection** behavioral logs instantly prior to inference.
+*   Engineering contextual layout data into active numerical components for **Recommendation systems**.
+
+---
+
+## 🚀 Summary
+
+*   Data is the unwavering foundation of ML capability.
+*   Pandas + NumPy identically formulate the core baseline tooling set.
+*   Cleaning & feature engineering dictate true statistical success significantly more than algorithmic choice.
+*   Build automated pipelines, completely discarding isolated disjointed scripts.
+*   Assume true Production requirements from architecture Day 1.

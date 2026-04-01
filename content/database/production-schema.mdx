@@ -1,0 +1,433 @@
+---
+title: Production DB Schema
+category: Database
+icon: https://icon.icepanel.io/Technology/svg/PostgresSQL.svg
+description: A real-world scalable schema combining patterns used in E-commerce (like Amazon) and Ride systems (like Uber) integrating sharding, replication, and indexing.
+---
+
+## 📌 What are we designing?
+
+A real-world scalable schema combining patterns used in:
+*   **E-commerce** (like Amazon)
+*   **Ride systems** (like Uber)
+
+👉 **Covers:**
+*   Users
+*   Orders / Rides
+*   Payments
+*   Inventory / Drivers
+*   Real-time scaling
+
+---
+
+## 🧠 Core Design Principles
+
+*   **Modular schema** (bounded context)
+*   **Read-heavy optimization**
+*   **Event-driven compatibility**
+*   **Horizontal scalability** (sharding-ready)
+
+---
+
+## 🏗️ High-Level Architecture
+
+<Mermaid chart={"flowchart TD\n" +
+"    A[Client] --> B[API Gateway]\n" +
+"    B --> C[User Service DB]\n" +
+"    B --> D[Order/Ride Service DB]\n" +
+"    B --> E[Payment Service DB]\n" +
+"    B --> F[Inventory/Driver DB]\n" +
+"    C --> G[Read Replica]\n" +
+"    D --> H[Read Replica]\n" +
+"    E --> I[Read Replica]\n"} />
+
+---
+
+## 🧱 Core Schema Design
+
+### 👤 Users Table
+```sql
+CREATE TABLE users (
+  id BIGSERIAL PRIMARY KEY,
+  uuid UUID UNIQUE NOT NULL,
+  name VARCHAR(255),
+  email VARCHAR(255) UNIQUE,
+  phone VARCHAR(20) UNIQUE,
+  password_hash TEXT,
+  role VARCHAR(20), -- user / driver / admin
+  created_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+### 📦 Products (E-commerce)
+```sql
+CREATE TABLE products (
+  id BIGSERIAL PRIMARY KEY,
+  name TEXT,
+  price DECIMAL(10,2),
+  category_id BIGINT,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+### 🏬 Inventory
+```sql
+CREATE TABLE inventory (
+  product_id BIGINT PRIMARY KEY,
+  stock INT,
+  reserved_stock INT DEFAULT 0,
+  updated_at TIMESTAMP
+);
+```
+
+### 🛒 Orders
+```sql
+CREATE TABLE orders (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT,
+  status VARCHAR(50),
+  total_amount DECIMAL(10,2),
+  created_at TIMESTAMP
+);
+```
+
+### 🧾 Order Items
+```sql
+CREATE TABLE order_items (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT,
+  product_id BIGINT,
+  quantity INT,
+  price DECIMAL(10,2)
+);
+```
+
+### 🚗 Drivers (Uber-like)
+```sql
+CREATE TABLE drivers (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT,
+  vehicle_number VARCHAR(50),
+  status VARCHAR(20)
+);
+```
+
+### 📍 Rides
+```sql
+CREATE TABLE rides (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT,
+  driver_id BIGINT,
+  pickup_location TEXT,
+  drop_location TEXT,
+  status VARCHAR(50),
+  fare DECIMAL(10,2),
+  created_at TIMESTAMP
+);
+```
+
+### 💳 Payments
+```sql
+CREATE TABLE payments (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT,
+  order_id BIGINT,
+  ride_id BIGINT,
+  amount DECIMAL(10,2),
+  status VARCHAR(50),
+  payment_method VARCHAR(50),
+  created_at TIMESTAMP
+);
+```
+
+---
+
+## ⚙️ Relationships Overview
+
+*   `users` → `orders` (1:N)
+*   `orders` → `order_items` (1:N)
+*   `products` → `inventory` (1:1)
+*   `users` → `rides` (1:N)
+*   `drivers` → `rides` (1:N)
+*   `orders`/`rides` → `payments` (1:N)
+
+---
+
+## ⚙️ Advanced Production Optimizations
+
+### 1. 🔥 Sharding Strategy
+Shard by `user_id`. Use consistent hashing.
+👉 **Example:**
+*   User 1 → DB1
+*   User 2 → DB2
+
+### 2. ⚡ Read Scaling
+Use **read replicas**.
+*   **Route Writes** → Primary
+*   **Route Reads** → Replica
+
+### 3. 🧠 Caching Layer
+Use **Redis**:
+*   User sessions
+*   Product catalog
+*   Ride matching
+
+### 4. 📊 Partitioning
+Maintain DB performance for large-scale data over time.
+```sql
+PARTITION BY RANGE (created_at);
+```
+*   Orders by month
+*   Rides by date
+
+### 5. 🚀 Indexing Strategy
+```sql
+CREATE INDEX idx_orders_user ON orders(user_id);
+CREATE INDEX idx_rides_driver ON rides(driver_id);
+CREATE INDEX idx_products_category ON products(category_id);
+```
+
+### 6. 💥 High Availability
+*   Multi-AZ deployment
+*   Auto failover
+*   Replication
+
+### 7. 🔒 Security
+*   Encrypt sensitive fields
+*   Use tight roles:
+```sql
+GRANT SELECT ON users TO readonly_user;
+```
+
+### 8. 🧪 Transaction Handling
+Manage atomic operations properly across distinct tables.
+```sql
+BEGIN;
+UPDATE inventory SET stock = stock - 1 WHERE product_id = 1;
+INSERT INTO orders (...) VALUES (...);
+COMMIT;
+```
+
+### 9. 📉 Rate Limiting / Load Protection
+Protect the Database using:
+*   API rate limits
+*   Queues (Kafka / SQS)
+
+### 10. 🧾 Event-Driven Design
+Emit events instead of synchronous cascading updates.
+*   **Order Created**
+*   **Ride Completed**
+*   Use a message queue
+
+---
+
+## ⚠️ Common Production Mistakes
+
+*   Single DB for everything ❌
+*   No indexing ❌
+*   Storing everything in one table ❌
+*   No backup ❌
+*   No connection pooling ❌
+
+---
+
+## 🏆 Best Practices
+
+*   Use UUID for external APIs
+*   Use BIGINT internally
+*   Separate services DB-wise
+*   Keep transactions short
+*   Monitor slow queries
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic
+
+<details>
+<summary><strong>Why separate order_items table?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Normalize many-to-many.
+</div>
+</details>
+
+<details>
+<summary><strong>Why inventory separate?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Avoid locking products.
+</div>
+</details>
+
+<details>
+<summary><strong>Why UUID + ID?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Security (hide predictable IDs externally) + performance (use BIGINT for lightweight internal FKs).
+</div>
+</details>
+
+<details>
+<summary><strong>Why indexing user_id?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Frequent queries are done per user.
+</div>
+</details>
+
+<details>
+<summary><strong>Why status fields?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+State management tracking across flows.
+</div>
+</details>
+
+### 🟡 Intermediate
+
+<details>
+<summary><strong>How to prevent overselling?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Reserved stock + tight ACID transactions.
+</div>
+</details>
+
+<details>
+<summary><strong>How to scale reads?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Using Read Replicas and route DB split.
+</div>
+</details>
+
+<details>
+<summary><strong>How to design payments?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+As a completely Separate microservice with its own bounded context.
+</div>
+</details>
+
+<details>
+<summary><strong>Why denormalize?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Faster reads across heavily queried dashboards.
+</div>
+</details>
+
+<details>
+<summary><strong>How to handle failures?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Retry mechanisms + dead-letter queues.
+</div>
+</details>
+
+<details>
+<summary><strong>What is eventual consistency?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Async data synchronization (system eventually reaches consistent state).
+</div>
+</details>
+
+<details>
+<summary><strong>Why partition tables?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Large data optimizations for historical queries.
+</div>
+</details>
+
+### 🔴 Advanced
+
+<details>
+<summary><strong>How would Amazon scale orders DB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Aggressive Sharding + Event Sourcing pattern.
+</div>
+</details>
+
+<details>
+<summary><strong>How does Uber match drivers?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Geo-indexing structures (H3/S2) combined with memory caching.
+</div>
+</details>
+
+<details>
+<summary><strong>How to handle 1M requests/sec?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Cache clusters + Message queues (Kafka) + Deeply sharded write layer.
+</div>
+</details>
+
+<details>
+<summary><strong>How to avoid deadlocks?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Maintain a specifically consistent order of updates across tables.
+</div>
+</details>
+
+<details>
+<summary><strong>How to design multi-region DB?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Active-active geo-replication, CockroachDB/Spanner styles.
+</div>
+</details>
+
+<details>
+<summary><strong>How to rollback distributed tx?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Implement the Saga Pattern with compensating transactions.
+</div>
+</details>
+
+<details>
+<summary><strong>How to handle hot partitions?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Refactor shard key to have higher cardinality / hashing.
+</div>
+</details>
+
+<details>
+<summary><strong>How to optimize joins at scale?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+Application-side joins, pre-aggregation pipelines, or targeted denormalization.
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+
+*   Use modular DB design
+*   Always index FK
+*   Use replicas + sharding
+*   Cache aggressively
+*   Partition large tables
+*   Use queues for heavy load
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to use this design
+*   Small apps (<10k users)
+*   MVP stage
+*   Low traffic systems
+
+### 🔁 Alternatives
+*   **NoSQL (MongoDB)** → flexible schema
+*   **NewSQL (Spanner)** → scalable + ACID
+*   **Graph DB (Neo4j)** → relationships heavy
+
+---
+
+## 🌍 Real-world Use Cases
+
+*   **Amazon** → Orders + Inventory system
+*   **Uber** → Ride + Driver matching
+*   **Swiggy/Zomato** → Orders + Delivery tracking
+
+---
+
+## 🚀 Summary
+
+*   Real systems use multiple DBs, not one.
+*   Optimize reads with indexes + cache.
+*   Scale writes using sharding.
+*   Ensure HA via replication.
+*   Use event-driven architecture.
