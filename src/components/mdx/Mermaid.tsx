@@ -28,33 +28,40 @@ export default function Mermaid({ chart, children }: MermaidProps) {
     // Only run on client
     if (typeof window === 'undefined') return;
 
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: 'dark',
-      securityLevel: 'loose',
-      fontFamily: 'Inter, sans-serif',
-      themeVariables: {
-        background: '#1a1a1a',
-        primaryColor: '#3b82f6', // Tailwind blue-500
-        secondaryColor: '#6366f1', // Tailwind indigo-500
-        mainBkg: '#1a1a1a',
-        nodeBorder: '#303030',
-        lineColor: '#60a5fa', // Tailwind blue-400
-        textColor: '#e5e7eb', // Tailwind gray-200
-      }
-    });
-
     const renderMermaid = async () => {
-      if (!chartString) return;
+      if (!chartString || typeof window === 'undefined') return;
       
       try {
         const id = `mermaid-${Math.random().toString(36).substring(2, 9)}`;
-        const { svg: generatedSvg } = await mermaid.render(id, chartString);
-        setSvg(generatedSvg);
-        setError('');
+        // Initialize mermaid before first render if not already
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: 'dark',
+          securityLevel: 'loose',
+          fontFamily: 'Inter, sans-serif',
+          themeVariables: {
+            background: '#1a1a1a',
+            primaryColor: '#3b82f6',
+            secondaryColor: '#6366f1',
+            mainBkg: '#1a1a1a',
+            nodeBorder: '#303030',
+            lineColor: '#60a5fa',
+            textColor: '#e5e7eb',
+          }
+        });
+
+        const result = await mermaid.render(id, chartString);
+        
+        // Handle result being either string (older) or { svg } object (newer)
+        const svgContent = typeof result === 'string' ? result : (result as any).svg;
+
+        if (svgContent) {
+          setSvg(svgContent);
+          setError('');
+        }
       } catch (err: any) {
         console.error("Mermaid Render Error:", err);
-        setError(err?.message || 'Check your Mermaid syntax.');
+        setError(err?.message || 'Check your Mermaid syntax. Make sure graph/flowchart is specified.');
       }
     };
 

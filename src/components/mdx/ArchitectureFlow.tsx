@@ -62,6 +62,8 @@ export default function ArchitectureFlow({ steps, title, horizontal = true }: Ar
     gray: 'ring-gray-500/20',
   };
 
+  if (!steps || !Array.isArray(steps)) return null;
+
   return (
     <div className="my-12 p-8 bg-[#0a0a0a] border border-[#272727] rounded-3xl shadow-2xl overflow-hidden group">
       {title && (
