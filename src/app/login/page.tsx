@@ -16,16 +16,16 @@ export default function LoginPage() {
   const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setIsLoading(true);
-    
+
     // Simulate slight delay for "premium" feel
     await new Promise(r => setTimeout(r, 600));
 
-    if (password === PORTFOLIO_INFO.adminPassword) {
+    if (password === String(PORTFOLIO_INFO.adminPassword)) {
       // Set Cookie
       const expires = new Date();
       expires.setTime(expires.getTime() + (24 * 60 * 60 * 1000)); // 24 hours
       document.cookie = `brajesh_auth=true; path=/; expires=${expires.toUTCString()}`;
-      
+
       router.push('/');
     } else {
       setError('Invalid Administrative Password');
@@ -42,7 +42,7 @@ export default function LoginPage() {
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-purple-600/5 rounded-full blur-[100px]" />
       </div>
 
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-md z-10"
@@ -57,7 +57,7 @@ export default function LoginPage() {
 
         <div className="bg-[#0f0f0f] border border-white/10 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden backdrop-blur-sm">
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-600 opacity-50" />
-          
+
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
               <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1">Administrative Password</label>
@@ -65,15 +65,17 @@ export default function LoginPage() {
                 <div className="absolute inset-y-0 left-5 flex items-center text-gray-500 group-focus-within:text-blue-400 transition-colors">
                   <Lock size={18} />
                 </div>
-                <input 
+                <input
                   autoFocus
                   type={showPassword ? 'text' : 'password'}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   placeholder="••••••••"
                   className={`w-full bg-black/50 border ${error ? 'border-red-500/50' : 'border-white/5'} rounded-2xl px-14 py-4 outline-none focus:border-blue-500/50 transition-all font-mono tracking-widest text-lg`}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => setPassword(e.target.value.replace(/[^0-9]/g, ''))}
                 />
-                <button 
+                <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-5 flex items-center text-gray-500 hover:text-white transition-colors"
@@ -83,7 +85,7 @@ export default function LoginPage() {
               </div>
               <AnimatePresence>
                 {error && (
-                  <motion.div 
+                  <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
@@ -96,7 +98,7 @@ export default function LoginPage() {
               </AnimatePresence>
             </div>
 
-            <button 
+            <button
               disabled={isLoading}
               type="submit"
               className="w-full bg-white text-black py-4 rounded-2xl font-black text-lg hover:bg-blue-50 transition-all active:scale-[0.98] flex items-center justify-center gap-3 relative overflow-hidden group"
@@ -110,9 +112,9 @@ export default function LoginPage() {
               {!isLoading && <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />}
             </button>
           </form>
-          
+
           <div className="mt-8 pt-8 border-t border-white/5 text-center">
-            <button 
+            <button
               onClick={() => router.push('/portfolio')}
               className="text-gray-500 hover:text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 mx-auto"
             >
