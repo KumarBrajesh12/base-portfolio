@@ -1,94 +1,63 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import mermaid from 'mermaid';
+import { useEffect } from 'react';
 
-interface MermaidProps {
-  chart?: string;
-  children?: any;
-}
-
-export default function Mermaid({ chart, children }: MermaidProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [svg, setSvg] = useState<string>('');
-  const [error, setError] = useState<string>('');
-
-  // Extract chart text from children if chart prop is missing
-  const getChartString = () => {
-    if (chart) return chart;
-    if (typeof children === 'string') return children;
-    if (Array.isArray(children)) return children.join('\n');
-    if (children?.props?.children) return children.props.children;
+export default function Mermaid({ chart, children }: { chart?: string, children?: any }) {
+  // Extract chart text from children or chart prop
+  const getRawChart = (): string => {
+    const content = chart || children;
+    if (typeof content === 'string') return content;
+    if (Array.isArray(content)) return content.join('\n');
+    if (content?.props?.children) {
+      if (typeof content.props.children === 'string') return content.props.children;
+      if (Array.isArray(content.props.children)) return content.props.children.join('\n');
+    }
     return '';
   };
 
-  const chartString = getChartString().trim();
+  const rawChart = getRawChart();
+
+  // Clean up common MDX formatting issues (double escaping, illegal semicolons in headers)
+  const formattedChart = rawChart
+    .replace(/\\n/g, '\n')
+    .split('\n')
+    .map((line, i) => (i === 0 ? line.trim().replace(/;$/, '') : line))
+    .join('\n')
+    .trim();
 
   useEffect(() => {
-    // Only run on client
-    if (typeof window === 'undefined') return;
-
-    const renderMermaid = async () => {
-      if (!chartString || typeof window === 'undefined') return;
-      
+    const load = async () => {
       try {
-        const id = `mermaid-${Math.random().toString(36).substring(2, 9)}`;
-        // Initialize mermaid before first render if not already
+        const mermaid = (await import('mermaid')).default;
+
         mermaid.initialize({
-          startOnLoad: false,
-          theme: 'dark',
+          startOnLoad: true,
           securityLevel: 'loose',
-          fontFamily: 'Inter, sans-serif',
-          themeVariables: {
-            background: '#1a1a1a',
-            primaryColor: '#3b82f6',
-            secondaryColor: '#6366f1',
-            mainBkg: '#1a1a1a',
-            nodeBorder: '#303030',
-            lineColor: '#60a5fa',
-            textColor: '#e5e7eb',
-          }
+          theme: 'dark',
         });
 
-        const result = await mermaid.render(id, chartString);
-        
-        // Handle result being either string (older) or { svg } object (newer)
-        const svgContent = typeof result === 'string' ? result : (result as any).svg;
-
-        if (svgContent) {
-          setSvg(svgContent);
-          setError('');
-        }
-      } catch (err: any) {
-        console.error("Mermaid Render Error:", err);
-        setError(err?.message || 'Check your Mermaid syntax. Make sure graph/flowchart is specified.');
+        // IMPORTANT: run after DOM paint
+        setTimeout(() => {
+          mermaid.run();
+        }, 0);
+      } catch (err) {
+        console.error('Mermaid initialization error:', err);
       }
     };
 
-    renderMermaid();
-  }, [chartString]);
+    if (formattedChart) {
+      load();
+    }
+  }, [formattedChart]);
+
+  if (!formattedChart) return null;
 
   return (
-    <div className="my-10 group">
-      {error ? (
-        <div className="p-4 bg-red-950/20 border border-red-900/50 rounded-xl text-red-400 text-sm font-mono whitespace-pre-wrap">
-          <div className="font-bold flex items-center gap-2 mb-2">
-            <span className="bg-red-500 w-2 h-2 rounded-full animate-pulse" />
-            Mermaid Syntax Error
-          </div>
-          {error}
-        </div>
-      ) : svg ? (
-        <div 
-          className="p-8 bg-[#1a1a1a] rounded-2xl flex justify-center items-center border border-[#272727] shadow-xl overflow-hidden transition-all duration-500 hover:border-blue-500/30 hover:shadow-blue-500/5 group-hover:scale-[1.01]"
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
-      ) : (
-        <div className="p-8 bg-[#1a1a1a] rounded-2xl flex flex-col justify-center items-center gap-4 border border-[#272727] animate-pulse">
-          <div className="w-12 h-12 rounded-full border-2 border-t-blue-500 border-transparent animate-spin" />
-          <p className="text-gray-500 text-sm font-medium">Generating architectural diagram...</p>
-        </div>
-      )}
+    <div className="my-10 p-8 bg-[#1a1a1a] border border-[#272727] rounded-3xl shadow-2xl flex justify-center items-center group hover:border-blue-500/20 transition-all duration-500">
+      <div className="mermaid">
+        {formattedChart}
+      </div>
     </div>
   );
 }
+
