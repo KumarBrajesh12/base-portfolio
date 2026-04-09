@@ -15,6 +15,7 @@ interface TopicMeta {
 
 const filters = [
   { name: 'All', path: '/' },
+  { name: 'Cheat Sheets', path: '/cheat-sheets' },
   { name: 'Architecture', path: '/architecture' },
   { name: 'Cloud', path: '/cloud' },
   { name: 'DevOps', path: '/devops' },
