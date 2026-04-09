@@ -1,0 +1,249 @@
+# 🚀 Prometheus
+
+**🌍 Category**: DevOps → Monitoring & Observability → Metrics Collection
+
+---
+
+## 📌 What is Prometheus?
+Prometheus is an open-source system to:
+- Collect metrics
+- Store time-series data
+- Query & alert on system performance
+
+👉 **Think:** Backend engine for monitoring (Grafana = UI)
+
+## ❓ Why Prometheus Exists
+
+### Before
+- No standard metrics system
+- Hard to monitor microservices
+- Complex tools (Nagios, etc.)
+
+### Now
+- Pull-based metrics collection
+- Powerful query language (PromQL)
+- Cloud-native friendly
+
+---
+
+## 🧠 Core Concepts
+
+### 🔹 1. Metrics
+Numeric data over time
+
+| Type | Example |
+|---|---|
+| Counter | Requests count |
+| Gauge | Memory usage |
+| Histogram | Request latency |
+
+### 🔹 2. Targets
+Systems Prometheus monitors
+
+👉 **Example:** Node server, Database
+
+### 🔹 3. Exporters
+Convert system data → Prometheus format
+
+👉 **Example:** Node Exporter (CPU, RAM)
+
+### 🔹 4. Pull Model
+Prometheus pulls metrics
+
+👉 **Why important:** Better control, easier scaling
+
+### 🔹 5. PromQL
+Query language
+
+**Example:**
+```promql
+rate(http_requests_total[1m])
+```
+
+### 🔹 6. Alertmanager
+Sends alerts (Slack, email)
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🔹 Step 1: Run Prometheus (Docker)
+```bash
+docker run -d -p 9090:9090 prom/prometheus
+```
+👉 **Access:** http://localhost:9090
+
+### 🔹 Step 2: Config File
+```yaml
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "node"
+    static_configs:
+      - targets: ["localhost:9100"]
+```
+
+### 🔹 Step 3: Run Node Exporter
+```bash
+docker run -d -p 9100:9100 prom/node-exporter
+```
+
+### 🔹 Step 4: Query Example
+```promql
+up
+```
+👉 Shows if target is running
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    A[Targets / Exporters] -->|Pull Metrics| B[Prometheus Server]
+    B --> C[Alertmanager]
+    B --> D[Grafana UI]
+```
+
+---
+
+## ⚙️ Advanced Scenarios (VERY IMPORTANT)
+
+**1. CPU Monitoring**
+- **Problem:** High CPU usage
+- **Solution:**
+```promql
+rate(node_cpu_seconds_total[1m])
+```
+
+**2. API Monitoring**
+- **Problem:** API slow
+- **Solution:** Track request duration
+
+**3. Custom Metrics (Node.js)**
+```javascript
+const client = require('prom-client');
+const counter = new client.Counter({
+  name: 'requests_total',
+  help: 'Total requests'
+});
+```
+
+**4. Alerting**
+```yaml
+groups:
+- name: alert
+  rules:
+  - alert: HighCPU
+    expr: cpu_usage > 80
+```
+
+**5. Kubernetes Monitoring**
+👉 Use Prometheus operator
+
+**6. High Cardinality Issue**
+- **Problem:** Too many labels
+- **Solution:** Reduce labels
+
+**7. Scaling Prometheus**
+👉 Use federation / sharding
+
+**8. Logs + Metrics Combo**
+👉 Use Grafana + Loki
+
+**9. Storage Optimization**
+👉 Set retention policy
+
+**10. Multi-Service Monitoring**
+👉 Add multiple scrape jobs
+
+---
+
+## ⚠️ Common Mistakes
+- Too many labels ❌
+- No alerting ❌
+- Not using Grafana ❌
+- Ignoring retention ❌
+
+---
+
+## 🏆 Best Practices
+- Follow Golden Signals
+- Keep metrics simple
+- Use proper naming
+- Monitor critical paths
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic (1–5)
+- **What is Prometheus?** → Monitoring system
+- **Pull vs push?** → Pull model
+- **What is metric?** → Data point
+- **PromQL?** → Query language
+- **Exporter?** → Data provider
+
+### 🟡 Intermediate (6–12)
+- **Counter vs Gauge?** → Increment vs value
+- **Histogram?** → Distribution
+- **Alerting?** → Threshold-based
+- **Node exporter?** → System metrics
+- **Grafana role?** → Visualization
+- **Retention?** → Data storage limit
+- **Scrape config?** → Targets setup
+
+### 🔴 Advanced (13–20)
+- **High cardinality?** → Too many labels
+- **Scaling Prometheus?** → Federation
+- **HA setup?** → Multiple instances
+- **Performance tuning?** → Reduce metrics
+- **Kubernetes integration?** → Operator
+- **Secure Prometheus?** → Auth + network
+- **Real production issues?** → memory usage
+- **Metrics design?** → Naming + labels
+
+---
+
+## ⚡ Cheat Sheet
+
+```bash
+docker run -p 9090:9090 prom/prometheus
+docker run -p 9100:9100 prom/node-exporter
+```
+
+**Queries:**
+```promql
+up
+rate(http_requests_total[1m])
+```
+
+---
+
+## 🚀 Summary
+- Prometheus collects metrics
+- Uses pull model
+- Powerful querying (PromQL)
+- Works with Grafana for visualization
+- Essential for monitoring systems
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to Use
+- Log-heavy use cases (use Loki)
+- Small apps (overkill)
+
+### ⚖️ Comparison
+| Tool | Use |
+|---|---|
+| Prometheus | Metrics |
+| Grafana | Visualization |
+| ELK | Logs |
+
+### 🌍 Real-world Use Cases
+- API monitoring
+- Kubernetes metrics
+- System health tracking

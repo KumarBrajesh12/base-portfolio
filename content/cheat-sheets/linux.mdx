@@ -1,0 +1,343 @@
+# 🚀 Linux Command Cheat Sheet (With Explanation + When to Use)
+
+**🌍 Category**: DevOps → Operating Systems → System Administration
+
+---
+
+## 📌 What is Linux?
+Linux is an open-source OS used in:
+- Servers
+- Cloud (AWS, GCP)
+- Containers (Docker, Kubernetes)
+
+## ❓ Why Linux is Important
+- Most servers run Linux
+- Required for DevOps, backend, cloud
+- Full control over system
+
+---
+
+## ⚡ Linux Commands (Command + What + When to Use)
+
+### 🔹 1. List Files
+```bash
+ls
+```
+**What it does:** Lists files in directory
+**When to use:**
+👉 Always — to see what exists
+
+```bash
+ls -la
+```
+**What:** Shows hidden files + details
+**When:**
+👉 Debugging / checking permissions
+
+### 🔹 2. Change Directory
+```bash
+cd folder/
+```
+**What:** Move into directory
+**When:**
+👉 Navigating project folders
+
+```bash
+cd ..
+```
+👉 Go back one level
+
+### 🔹 3. Current Directory
+```bash
+pwd
+```
+**When:**
+👉 When lost in terminal 😄
+
+### 🔹 4. Create Files/Folders
+```bash
+mkdir project
+```
+👉 Create folder
+
+```bash
+touch file.txt
+```
+👉 Create file
+
+### 🔹 5. Copy Files
+```bash
+cp file.txt backup.txt
+```
+**When:**
+👉 Backup or duplicate file
+
+```bash
+cp -r folder1 folder2
+```
+👉 Copy directories
+
+### 🔹 6. Move / Rename
+```bash
+mv file.txt new.txt
+```
+👉 Rename file
+
+```bash
+mv file.txt /home/user/
+```
+👉 Move file
+
+### 🔹 7. Delete
+```bash
+rm file.txt
+```
+👉 Delete file
+
+```bash
+rm -rf folder
+```
+⚠️ **Dangerous (force delete)**
+
+**When:**
+👉 Remove unwanted files/folders
+
+### 🔹 8. View File Content
+```bash
+cat file.txt
+```
+👉 Show content
+
+```bash
+less file.txt
+```
+👉 Scroll large file
+
+```bash
+head -n 10 file.txt
+tail -n 10 file.txt
+```
+👉 First/last lines
+
+### 🔹 9. Search
+```bash
+find . -name "file.txt"
+```
+👉 Find file
+
+```bash
+grep "error" file.txt
+```
+👉 Search text inside file
+
+### 🔹 10. Permissions
+```bash
+chmod 755 file.sh
+```
+**What:** Change permissions
+**When:**
+👉 Running scripts
+
+```bash
+chown user:user file.txt
+```
+👉 Change ownership
+
+### 🔹 11. Process Management
+```bash
+ps aux
+```
+👉 List processes
+
+```bash
+top
+```
+👉 Live system usage
+
+```bash
+kill -9 <pid>
+```
+👉 Kill process
+
+### 🔹 12. Disk Usage
+```bash
+df -h
+```
+👉 Disk space
+
+```bash
+du -sh *
+```
+👉 Folder size
+
+### 🔹 13. Networking
+```bash
+ping google.com
+```
+👉 Check connectivity
+
+```bash
+curl https://api.example.com
+```
+👉 Call API
+
+### 🔹 14. Package Management (Ubuntu)
+```bash
+sudo apt update
+sudo apt install nginx
+```
+👉 Install software
+
+### 🔹 15. Environment Variables
+```bash
+export NODE_ENV=production
+```
+👉 Set variable
+
+### 🔹 16. SSH (Remote Access)
+```bash
+ssh user@server-ip
+```
+👉 Connect to server
+
+### 🔹 17. Logs Monitoring
+```bash
+tail -f app.log
+```
+👉 Live logs
+
+### 🔹 18. Download Files
+```bash
+wget <url>
+```
+👉 Download file
+
+### 🔹 19. Archive / Zip
+```bash
+tar -czvf file.tar.gz folder/
+```
+👉 Compress
+
+```bash
+tar -xzvf file.tar.gz
+```
+👉 Extract
+
+### 🔹 20. Clear Terminal
+```bash
+clear
+```
+
+---
+
+## 🧠 Real Developer Scenarios
+
+✅ **Debug Production Issue**
+```bash
+ssh server
+cd /app
+tail -f logs/app.log
+```
+👉 Monitor errors live
+
+✅ **Check Server Health**
+```bash
+top
+df -h
+```
+
+✅ **Deploy App**
+```bash
+git pull
+npm install
+pm2 restart app
+```
+
+---
+
+## ⚠️ Common Mistakes
+- Using `rm -rf /` 😱
+- Wrong permissions
+- Killing wrong process
+- Editing wrong file
+
+---
+
+## 🏆 Best Practices
+- Use `less` instead of `cat` for large files
+- Always check before delete
+- Use SSH keys (not password)
+- Monitor logs regularly
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic (1–5)
+- **What is Linux?** → OS kernel
+- **ls command?** → List files
+- **pwd?** → Current directory
+- **chmod?** → Change permissions
+- **grep?** → Search text
+
+### 🟡 Intermediate (6–12)
+- **Difference: cp vs mv?** → Copy vs move
+- **What is process?** → Running program
+- **kill command?** → Stop process
+- **top vs ps?** → Live vs static
+- **tar?** → Archive
+- **curl?** → API request
+- **SSH?** → Remote access
+
+### 🔴 Advanced (13–20)
+- **File permissions meaning?** → rwx
+- **How to debug server?** → logs + top
+- **What is daemon?** → background process
+- **Cron jobs?** → scheduled tasks
+- **Disk issues fix?** → df, du
+- **Networking debug?** → ping, curl
+- **Process leak?** → monitor via top
+- **Secure server?** → SSH keys, firewall
+
+---
+
+## ⚡ Cheat Sheet
+```bash
+ls -la
+cd folder
+pwd
+cp / mv / rm
+cat / less
+grep / find
+chmod / chown
+top / ps
+df -h
+ssh user@ip
+```
+
+---
+
+## 🚀 Summary
+- Linux is core of servers & cloud
+- Commands help manage files, processes, system
+- Essential for DevOps & backend
+- Used daily in real production
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to Use
+- GUI tasks (use UI tools)
+- Beginners may prefer GUI first
+
+### ⚖️ Comparison
+| Tool | Use |
+|---|---|
+| Linux CLI | Powerful control |
+| GUI | Easy but limited |
+
+### 🌍 Real-world Use Cases
+- Server management
+- Deployment
+- Debugging production issues

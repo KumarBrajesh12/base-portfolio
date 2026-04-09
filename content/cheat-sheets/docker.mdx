@@ -1,0 +1,291 @@
+# 🚀 Docker Commands (Complete Guide)
+
+**🌍 Category**: DevOps → Containerization → Runtime & Packaging
+
+## 📌 What is Docker?
+Docker is a platform to:
+- Package apps + dependencies into containers
+- Run them consistently anywhere
+
+👉 **Think:** Lightweight VM alternative
+
+---
+
+## ❓ Why Docker Exists
+### Before Docker
+- “Works on my machine” problem
+- Dependency conflicts
+- Hard deployments
+
+### Why Industry Uses It
+- Same environment everywhere
+- Fast deployments
+- Easy scaling
+
+---
+
+## 🧠 Core Concepts
+| Concept | Meaning |
+|---|---|
+| Image | Blueprint of app |
+| Container | Running instance |
+| Dockerfile | Instructions to build image |
+| Volume | Persistent storage |
+| Network | Communication layer |
+
+---
+
+## ⚙️ STEP-BY-STEP COMMANDS (VERY IMPORTANT)
+
+### 🔹 Step 1: Install Docker
+**Ubuntu**
+```bash
+sudo apt update
+sudo apt install docker.io -y
+```
+
+**Mac/Windows**
+Install Docker Desktop from the official site
+
+### 🔹 Step 2: Verify Installation
+```bash
+docker --version
+```
+👉 Check Docker is installed
+
+### 🔹 Step 3: Run First Container
+```bash
+docker run hello-world
+```
+👉 **What happens:**
+- Pulls image from Docker Hub
+- Runs container
+- Prints success message
+
+### 🔹 Step 4: Basic Commands
+**📌 List Containers**
+```bash
+docker ps
+```
+👉 Running containers
+```bash
+docker ps -a
+```
+👉 All containers
+
+**📌 List Images**
+```bash
+docker images
+```
+
+**📌 Stop Container**
+```bash
+docker stop <container_id>
+```
+
+**📌 Remove Container**
+```bash
+docker rm <container_id>
+```
+
+**📌 Remove Image**
+```bash
+docker rmi <image_id>
+```
+
+### 🔹 Step 5: Run Container with Options
+```bash
+docker run -d -p 3000:3000 --name myapp nginx
+```
+👉 **Explanation:**
+- `-d` → detached mode
+- `-p` → port mapping
+- `--name` → custom name
+- `nginx` → image
+
+### 🔹 Step 6: Access Container
+```bash
+docker exec -it myapp bash
+```
+👉 Enter container terminal
+
+### 🔹 Step 7: Logs
+```bash
+docker logs myapp
+```
+👉 View logs
+
+### 🔹 Step 8: Build Custom Image
+**Dockerfile**
+```dockerfile
+FROM node:18
+WORKDIR /app
+COPY . .
+RUN npm install
+CMD ["npm", "start"]
+```
+
+**Build Image**
+```bash
+docker build -t my-node-app .
+```
+
+### 🔹 Step 9: Run Your App
+```bash
+docker run -p 3000:3000 my-node-app
+```
+
+### 🔹 Step 10: Volumes (Persistent Data)
+```bash
+docker run -v mydata:/data nginx
+```
+👉 Data survives container restart
+
+### 🔹 Step 11: Bind Mount
+```bash
+docker run -v $(pwd):/app node
+```
+👉 Sync local files with container
+
+### 🔹 Step 12: Docker Networks
+```bash
+docker network create mynet
+docker run -d --network=mynet --name app nginx
+```
+
+### 🔹 Step 13: Docker Compose (Multi-container)
+**docker-compose.yml**
+```yaml
+version: "3"
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+  db:
+    image: mongo
+```
+
+**Run**
+```bash
+docker-compose up
+```
+
+### 🔹 Step 14: Cleanup Commands
+```bash
+docker system prune
+```
+👉 Remove unused data
+
+---
+
+## ⚙️ Advanced Useful Commands
+
+**🔹 Inspect Container**
+```bash
+docker inspect <id>
+```
+
+**🔹 Stats (CPU/Memory)**
+```bash
+docker stats
+```
+
+**🔹 Copy Files**
+```bash
+docker cp file.txt container:/app
+```
+
+**🔹 Tag & Push Image**
+```bash
+docker tag myapp username/myapp
+docker push username/myapp
+```
+
+---
+
+## ⚠️ Common Mistakes
+- Not exposing ports
+- Using root user in container
+- Large images (no optimization)
+- No `.dockerignore`
+- Not using volumes
+
+---
+
+## 🏆 Best Practices
+- Use small base images (alpine)
+- Multi-stage builds
+- Use `.dockerignore`
+- Keep containers stateless
+- Use environment variables
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic (1–5)
+- **What is Docker?** → Container platform
+- **Image vs Container?** → Image = blueprint, Container = running instance
+- **What is Dockerfile?** → Build instructions
+- **What is volume?** → Persistent storage
+- **What is port mapping?** → Host ↔ container port
+
+### 🟡 Intermediate (6–12)
+- **What is Docker Compose?** → Multi-container tool
+- **How networking works?** → Bridge networks
+- **What is bind mount?** → Local folder mapping
+- **How to reduce image size?** → Multi-stage build
+- **What is layer caching?** → Reuse layers
+- **Difference VM vs Docker?** → Lightweight vs heavy
+- **How to debug container?** → `docker exec`
+
+### 🔴 Advanced (13–20)
+- **What is multi-stage build?** → Reduce image size
+- **How to scale containers?** → Orchestrators (K8s)
+- **Security best practices?** → Non-root user, scan images
+- **What is overlay network?** → Multi-host network
+- **How Docker stores data?** → Layers + volumes
+- **How to handle secrets?** → Env vars / secret manager
+- **Docker vs Kubernetes?** → Runtime vs orchestration
+- **Production issues?** → Memory leaks, logging, scaling
+
+---
+
+## ⚡ Cheat Sheet
+- **Run:** `docker run`
+- **Build:** `docker build`
+- **List:** `docker ps`
+- **Logs:** `docker logs`
+- **Exec:** `docker exec`
+- **Stop:** `docker stop`
+
+---
+
+## 🚀 Summary
+- Docker packages apps into containers
+- Ensures consistency across environments
+- Simplifies deployment & scaling
+- Core DevOps skill
+- Used in almost all production systems
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to Use
+- Simple scripts
+- Very low resource systems
+- No deployment complexity
+
+### ⚖️ Comparison
+| Tool | Purpose |
+|---|---|
+| Docker | Container runtime |
+| Podman | Docker alternative |
+| Kubernetes | Orchestration |
+
+### 🌍 Real-world Use Cases
+- Microservices deployment
+- CI/CD pipelines
+- Cloud-native apps

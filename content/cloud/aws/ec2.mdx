@@ -351,10 +351,14 @@ Open port 80
 
 ---
 
-## 🧩 Diagram (Mermaid)
-
-<Mermaid chart={"graph TD\\nUser --> LB[Load Balancer]\\nLB --> EC2A[EC2 Instance A]\\nLB --> EC2B[EC2 Instance B]\\nEC2A --> DB[(Database)]\\nEC2B --> DB"} />
-
+<Mermaid
+  chart={`graph TD
+User[User] --> LB[Load Balancer]
+LB --> EC2A[EC2 Instance A]
+LB --> EC2B[EC2 Instance B]
+EC2A --> DB[Database]
+EC2B --> DB`}
+/>
 ---
 
 ## 🚀 Summary

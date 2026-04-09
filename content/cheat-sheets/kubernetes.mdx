@@ -1,0 +1,335 @@
+# 🚀 Kubernetes Production Cheat Sheet (0 → Advanced)
+
+**🌍 Category**: DevOps → Container Orchestration → Cloud-Native Infrastructure
+
+---
+
+## 📌 What is Kubernetes?
+Kubernetes is a system to:
+- Deploy, scale, manage containers
+- Works with Docker images
+
+👉 **Think:** Auto manager for containers in production
+
+## ❓ Why Kubernetes Exists
+
+### Before
+- Manual scaling
+- Container crashes
+- No orchestration
+
+### Now
+- Auto-scaling
+- Self-healing
+- Load balancing
+
+---
+
+## 🧠 Core Concepts (Must Know)
+
+| Concept | Meaning |
+|---|---|
+| Pod | Smallest unit (container wrapper) |
+| Deployment | Manages pods |
+| Service | Exposes app |
+| Ingress | HTTP routing |
+| ConfigMap | Non-secret config |
+| Secret | Sensitive data |
+| Namespace | Isolation |
+| Node | Worker machine |
+
+---
+
+## ⚙️ BASIC SETUP (LOCAL)
+
+### 🔹 Step 1: Install Tools
+Install:
+- `kubectl`
+- `minikube`
+
+### 🔹 Step 2: Start Cluster
+```bash
+minikube start
+```
+👉 **When:** Local Kubernetes cluster
+
+### 🔹 Step 3: Check Cluster
+```bash
+kubectl get nodes
+```
+
+---
+
+## ⚙️ CORE COMMANDS (WITH WHEN TO USE)
+
+### 🔹 Get Resources
+```bash
+kubectl get pods
+kubectl get svc
+kubectl get deployments
+```
+👉 **When:** Check running resources
+
+### 🔹 Describe Resource
+```bash
+kubectl describe pod <name>
+```
+👉 **When:** Debug issues
+
+### 🔹 Logs
+```bash
+kubectl logs <pod>
+```
+👉 **When:** Debug app errors
+
+### 🔹 Exec into Pod
+```bash
+kubectl exec -it <pod> -- bash
+```
+👉 **When:** Debug inside container
+
+### 🔹 Apply YAML
+```bash
+kubectl apply -f app.yaml
+```
+👉 **When:** Deploy resources
+
+### 🔹 Delete
+```bash
+kubectl delete -f app.yaml
+```
+
+---
+
+## 🏗️ BASIC YAML (REAL)
+
+### 🔹 Deployment
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: my-app
+  template:
+    metadata:
+      labels:
+        app: my-app
+    spec:
+      containers:
+        - name: app
+          image: my-app:latest
+          ports:
+            - containerPort: 3000
+```
+👉 **When:** Run scalable app
+
+### 🔹 Service
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-service
+spec:
+  type: NodePort
+  selector:
+    app: my-app
+  ports:
+    - port: 80
+      targetPort: 3000
+```
+👉 **When:** Expose app
+
+### 🔹 Ingress
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-ingress
+spec:
+  rules:
+    - host: myapp.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: my-service
+                port:
+                  number: 80
+```
+👉 **When:** Route domain traffic
+
+---
+
+## 🏗️ ARCHITECTURE (PRODUCTION)
+
+```mermaid
+flowchart LR
+    A[User] --> B[Load Balancer]
+    B --> C[Ingress]
+    C --> D[Service]
+    D --> E[Pods]
+    E --> F[Node]
+```
+
+---
+
+## ⚙️ ADVANCED SCENARIOS (REAL PRODUCTION)
+
+**1. Auto Scaling (HPA)**
+```bash
+kubectl autoscale deployment my-app --cpu-percent=70 --min=2 --max=10
+```
+👉 **When:** Traffic increases
+
+**2. Rolling Update**
+```bash
+kubectl set image deployment/my-app app=my-app:v2
+```
+👉 **When:** Zero downtime deploy
+
+**3. Rollback**
+```bash
+kubectl rollout undo deployment/my-app
+```
+
+**4. ConfigMap**
+```yaml
+kind: ConfigMap
+data:
+  NODE_ENV: production
+```
+👉 **When:** Non-sensitive config
+
+**5. Secrets**
+```yaml
+kind: Secret
+data:
+  password: base64
+```
+👉 **When:** Sensitive data
+
+**6. Resource Limits**
+```yaml
+resources:
+  limits:
+    memory: "512Mi"
+    cpu: "500m"
+```
+👉 **When:** Prevent overload
+
+**7. Health Checks**
+```yaml
+livenessProbe:
+  httpGet:
+    path: /
+    port: 3000
+```
+👉 **When:** Auto restart failed pods
+
+**8. Multi Environment**
+```bash
+kubectl create namespace prod
+```
+👉 **When:** Separate dev/prod
+
+**9. Logs & Monitoring**
+- Use: Grafana, Prometheus
+
+**10. Persistent Storage**
+```yaml
+kind: PersistentVolumeClaim
+```
+👉 **When:** For DB storage
+
+---
+
+## ⚠️ Common Mistakes
+- Using `latest` image ❌
+- No resource limits ❌
+- No health checks ❌
+- Not using namespaces ❌
+
+---
+
+## 🏆 Best Practices
+- Use Helm for management
+- Use Ingress (not NodePort in prod)
+- Enable autoscaling
+- Use secrets manager
+- Monitor everything
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic (1–5)
+- **What is Kubernetes?** → Container orchestrator
+- **What is Pod?** → Smallest unit
+- **Deployment?** → Manages pods
+- **Service?** → Expose app
+- **Ingress?** → HTTP routing
+
+### 🟡 Intermediate (6–12)
+- **HPA?** → Auto scaling
+- **Rolling update?** → Zero downtime
+- **ConfigMap vs Secret?** → Plain vs secure
+- **Namespace?** → Isolation
+- **Node vs Pod?** → Machine vs container
+- **Cluster?** → Group of nodes
+- **kubectl?** → CLI tool
+
+### 🔴 Advanced (13–20)
+- **How scheduler works?** → Assign pods to nodes
+- **Self-healing?** → Restart pods
+- **Service types?** → ClusterIP, NodePort, LoadBalancer
+- **Ingress controller?** → Nginx controller
+- **Persistent storage?** → PV/PVC
+- **Security?** → RBAC
+- **Scaling strategies?** → HPA
+- **Production issues?** → memory leaks, crashes
+
+---
+
+## ⚡ Cheat Sheet
+```bash
+kubectl apply -f app.yaml
+kubectl get pods
+kubectl logs pod
+kubectl exec -it pod -- bash
+kubectl delete -f app.yaml
+kubectl rollout undo
+```
+
+---
+
+## 🚀 Summary
+- Kubernetes manages containers at scale
+- Provides auto-scaling, healing, load balancing
+- Uses YAML configs
+- Core for modern DevOps
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to Use
+- Small apps
+- Simple deployments
+
+### ⚖️ Alternatives
+| Tool | Use |
+|---|---|
+| Kubernetes | Advanced orchestration |
+| ECS | Simpler AWS option |
+| Docker Compose | Local/dev |
+
+### 🌍 Real-world Use Cases
+- Microservices apps
+- SaaS platforms
+- High-scale systems

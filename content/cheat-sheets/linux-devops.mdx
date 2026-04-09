@@ -1,0 +1,294 @@
+# 🚀 Linux for DevOps (Nginx + PM2 + Deployment + Security)
+
+**🌍 Category**: DevOps → Linux → Production Deployment & Server Management
+
+## 📌 What is this Stack?
+Combination of:
+- **Linux** → Server OS
+- **Nginx** → Web server / reverse proxy
+- **PM2** → Node.js process manager
+
+👉 **Used to deploy real production apps**
+
+---
+
+## ❓ Why This Setup Exists
+
+### Problems before
+- Apps crash → downtime
+- No load balancing
+- No HTTPS
+- Manual restarts
+
+### Solution
+- **PM2** → keeps app alive
+- **Nginx** → handles traffic + SSL
+- **Linux** → stable server
+
+---
+
+## 🧠 Core Concepts
+
+### 🔹 1. Reverse Proxy (Nginx)
+Client → Nginx → App (Node)
+
+👉 **Benefits:**
+- SSL handling
+- Load balancing
+- Security layer
+
+### 🔹 2. Process Management (PM2)
+- Keeps Node app running
+- Auto restart on crash
+
+### 🔹 3. Deployment Flow
+- Connect via SSH → Update OS → Install Node/PM2/Nginx → Clone project → Install dependencies → Start PM2 → Setup Nginx → Setup Firewall & SSL
+
+### 🔹 4. Security Layers
+- Firewall
+- SSH
+- HTTPS (SSL)
+
+---
+
+## ⚙️ COMPLETE SETUP (STEP-BY-STEP)
+
+### 🔹 Step 1: Connect to Server
+```bash
+ssh ubuntu@your-server-ip
+```
+👉 **When:** Access cloud VM (AWS EC2)
+
+### 🔹 Step 2: Update System
+```bash
+sudo apt update && sudo apt upgrade -y
+```
+👉 **Why:** Security patches
+
+### 🔹 Step 3: Install Node.js
+```bash
+curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+sudo apt install -y nodejs
+```
+👉 **When:** Running Node apps
+
+### 🔹 Step 4: Install PM2
+```bash
+sudo npm install -g pm2
+```
+👉 **Why:** Process manager
+
+### 🔹 Step 5: Deploy App
+```bash
+git clone <repo_url>
+cd project
+npm install
+npm run build
+```
+
+### 🔹 Step 6: Start App with PM2
+```bash
+pm2 start npm --name "app" -- start
+```
+👉 **When:** Run production app
+
+**🔹 Save PM2 Process**
+```bash
+pm2 save
+pm2 startup
+```
+👉 **Auto start after reboot**
+
+### 🔹 Step 7: Install Nginx
+```bash
+sudo apt install nginx -y
+```
+
+### 🔹 Step 8: Configure Nginx
+```bash
+sudo nano /etc/nginx/sites-available/app
+```
+**Config:**
+```nginx
+server {
+    listen 80;
+    server_name yourdomain.com;
+
+    location / {
+        proxy_pass http://localhost:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+    }
+}
+```
+**Enable Config**
+```bash
+sudo ln -s /etc/nginx/sites-available/app /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl restart nginx
+```
+
+### 🔹 Step 9: Setup Firewall
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable
+```
+
+### 🔹 Step 10: Setup HTTPS (SSL)
+```bash
+sudo apt install certbot python3-certbot-nginx -y
+sudo certbot --nginx
+```
+👉 **Auto HTTPS setup**
+
+---
+
+## ⚙️ Advanced Scenarios (REAL-WORLD)
+
+**1. App Crash Handling**
+- **Problem:** App crashes
+- **Solution:**
+```bash
+pm2 restart app
+```
+👉 **PM2 auto-restarts**
+
+**2. Zero Downtime Deploy**
+```bash
+pm2 reload app
+```
+👉 **No downtime**
+
+**3. Load Balancing**
+```bash
+pm2 start app.js -i max
+```
+👉 **Use all CPU cores**
+
+**4. Logs Debugging**
+```bash
+pm2 logs
+```
+
+**5. High Traffic Handling**
+- **Nginx handles thousands of requests**
+
+**6. Auto Deploy Script**
+```bash
+git pull
+npm install
+pm2 restart app
+```
+
+**7. Secure SSH**
+```bash
+ssh-keygen
+```
+👉 **Disable password login**
+
+**8. Block Malicious Traffic**
+- Use firewall rules
+
+**9. Monitor System**
+```bash
+top
+pm2 monit
+```
+
+**10. Backup Server**
+```bash
+tar -czvf backup.tar.gz /app
+```
+
+---
+
+## ⚠️ Common Mistakes
+- Not using PM2 ❌
+- Running app on root ❌
+- No HTTPS ❌
+- Exposing port 3000 ❌
+
+---
+
+## 🏆 Best Practices
+- Always use reverse proxy
+- Enable HTTPS
+- Use environment variables
+- Keep logs monitored
+- Use CI/CD pipeline
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic (1–5)
+- **What is Nginx?** → Reverse proxy
+- **What is PM2?** → Process manager
+- **Why Linux for servers?** → Stable + efficient
+- **What is reverse proxy?** → Middle layer
+- **Why HTTPS?** → Secure communication
+
+### 🟡 Intermediate (6–12)
+- **How PM2 works?** → Manages processes
+- **Nginx vs Apache?** → Performance
+- **How to deploy Node app?** → Git + PM2
+- **What is load balancing?** → Distribute traffic
+- **Firewall role?** → Security
+- **SSL setup?** → Certbot
+- **Logs debugging?** → `pm2 logs`
+
+### 🔴 Advanced (13–20)
+- **Zero downtime deploy?** → `pm2 reload`
+- **Horizontal scaling?** → Multiple servers
+- **Reverse proxy benefits?** → Security + performance
+- **Production issues?** → crashes, memory leaks
+- **Secure server?** → SSH keys + firewall
+- **Nginx caching?** → Improve performance
+- **Monitoring tools?** → PM2, Grafana
+- **CI/CD integration?** → Auto deploy
+
+---
+
+## ⚡ Cheat Sheet
+```bash
+ssh user@ip
+pm2 start app
+pm2 logs
+pm2 restart app
+nginx -t
+systemctl restart nginx
+ufw enable
+certbot --nginx
+```
+
+---
+
+## 🚀 Summary
+- **Linux** = server base
+- **Nginx** = traffic manager
+- **PM2** = app manager
+- Together → production-ready setup
+- Core DevOps deployment stack
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to Use
+- Small projects (use Vercel)
+- Serverless apps
+
+### ⚖️ Alternatives
+| Tool | Use |
+|---|---|
+| Nginx | Reverse proxy |
+| Apache | Alternative server |
+| Docker | Container deployment |
+
+### 🌍 Real-world Use Cases
+- Deploying MERN apps
+- Hosting APIs
+- Scaling production apps

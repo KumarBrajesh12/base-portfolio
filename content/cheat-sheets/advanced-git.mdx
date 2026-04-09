@@ -1,0 +1,312 @@
+# 🚀 Advanced Git (Rebase, Cherry-pick, PR Workflow, GitFlow)
+
+**🌍 Category**: DevOps → Version Control → Advanced Collaboration
+
+## 📌 What is Advanced Git?
+Advanced usage of Git for:
+- Clean history
+- Team collaboration
+- Production-safe workflows
+
+## ❓ Why Advanced Git Exists
+Basic Git is not enough for teams
+Problems:
+- Messy commit history
+- Merge conflicts
+- Difficult rollbacks
+
+👉 **Advanced Git solves:**
+- Clean history (Rebase)
+- Selective commits (Cherry-pick)
+- Structured workflow (GitFlow)
+
+---
+
+## 🧠 Core Concepts
+
+### 🔹 1. Rebase (Clean History)
+**📌 Command**
+```bash
+git checkout feature
+git rebase main
+```
+**⚙️ What it does**
+- Moves your commits on top of latest `main`
+- Creates linear history
+
+**🧠 When to use (REAL SCENARIO)**
+👉 **Scenario:**
+- You created feature branch 2 days ago
+- Meanwhile, `main` got new commits
+
+❌ **Problem:**
+Merge creates messy graph
+
+✅ **Solution:**
+```bash
+git pull origin main
+git checkout feature
+git rebase main
+```
+👉 **Result:** Clean, straight history
+
+⚠️ **Important Rule**
+- ❌ Never rebase shared/public branches
+- ✅ Only rebase your own branch
+
+### 🔹 2. Cherry-pick (Selective Commit)
+**📌 Command**
+```bash
+git cherry-pick <commit_id>
+```
+**⚙️ What it does**
+Picks a specific commit and applies it
+
+**🧠 When to use**
+👉 **Scenario:**
+- Bug fix done in `dev`
+- Need same fix in `main`
+```bash
+git checkout main
+git cherry-pick abc123
+```
+👉 **Only that fix is applied**
+
+⚠️ **Use Carefully**
+- Avoid duplicating commits
+- Can create conflicts
+
+### 🔹 3. Interactive Rebase (Edit History)
+**📌 Command**
+```bash
+git rebase -i HEAD~3
+```
+**⚙️ What it does**
+Edit last commits:
+- squash
+- rename
+- reorder
+
+**🧠 When to use**
+👉 **Scenario:**
+You made 5 messy commits:
+- fix bug
+- fix again
+- typo fix
+
+👉 **Clean it:**
+```bash
+git rebase -i HEAD~5
+```
+👉 **Convert into:** 1 clean commit
+
+### 🔹 4. Pull Request (PR Workflow)
+**📌 Commands**
+```bash
+git checkout -b feature-login
+git add .
+git commit -m "login feature"
+git push origin feature-login
+```
+
+**⚙️ Flow (REAL COMPANY)**
+1. Create branch
+2. Push code
+3. Open PR (GitHub)
+4. Code review
+5. Merge to `main`
+
+**🧠 When to use**
+👉 **Always in team environment**
+
+✅ **Benefits**
+- Code review
+- Collaboration
+- Safe deployment
+
+### 🔹 5. GitFlow (Industry Workflow)
+
+**📌 Branch Structure**
+- `main`        → production
+- `develop`     → staging
+- `feature/*`   → features
+- `release/*`   → release prep
+- `hotfix/*`    → urgent fixes
+
+**⚙️ Commands + When to Use**
+
+🔸 **Start Feature**
+```bash
+git checkout develop
+git checkout -b feature/payment
+```
+👉 **When:** New feature development
+
+🔸 **Finish Feature**
+```bash
+git checkout develop
+git merge feature/payment
+```
+
+🔸 **Create Release**
+```bash
+git checkout develop
+git checkout -b release/v1.0
+```
+👉 **When:** Preparing production release
+
+🔸 **Hotfix (Production Bug)**
+```bash
+git checkout main
+git checkout -b hotfix/login-bug
+```
+👉 Fix → merge into both `main` & `develop`
+
+---
+
+## ⚙️ Advanced Scenarios
+
+**1. Fix Conflict During Rebase**
+👉 **Problem:** Conflict occurs `git rebase main`
+👉 **Solution:**
+```bash
+# fix manually
+git add .
+git rebase --continue
+```
+
+**2. Undo Rebase**
+```bash
+git rebase --abort
+```
+👉 **When:** Rebase went wrong
+
+**3. Squash Before PR**
+```bash
+git rebase -i HEAD~5
+```
+👉 Clean commit history before PR
+
+**4. Force Push After Rebase**
+```bash
+git push --force
+```
+👉 **When:** You rebased your branch
+⚠️ **Only your branch!**
+
+**5. Apply Fix to Multiple Branches**
+```bash
+git cherry-pick <id>
+```
+👉 Bug fix reuse
+
+**6. Resolve Production Bug**
+👉 Use hotfix branch
+
+**7. Keep Branch Updated**
+```bash
+git fetch
+git rebase origin/main
+```
+
+**8. Clean Up Commits**
+👉 Use interactive rebase
+
+**9. Debug Old Code**
+```bash
+git checkout <commit_id>
+```
+
+**10. Restore Deleted Branch**
+```bash
+git reflog
+git checkout -b branch <commit>
+```
+
+---
+
+## ⚠️ Common Mistakes
+- Rebasing public branches ❌
+- Force push on main ❌
+- Not squashing commits ❌
+- Skipping PR review ❌
+
+---
+
+## 🏆 Best Practices
+- Use PR for every change
+- Rebase before PR
+- Squash commits
+- Protect `main` branch
+- Use GitFlow for large teams
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic (1–5)
+- **What is rebase?** → Move commits to new base
+- **Rebase vs merge?** → Rebase = clean, merge = history
+- **What is cherry-pick?** → Apply specific commit
+- **What is PR?** → Code review process
+- **What is GitFlow?** → Branching strategy
+
+### 🟡 Intermediate (6–12)
+- **When to use rebase?** → Update feature branch
+- **Risk of rebase?** → History rewrite
+- **What is squash?** → Combine commits
+- **How PR works?** → Push → review → merge
+- **What is hotfix?** → Production fix
+- **What is release branch?** → Pre-production testing
+- **How to resolve conflicts?** → Manual fix
+
+### 🔴 Advanced (13–20)
+- **Internal working of rebase?** → Replays commits
+- **Reflog use?** → Recover history
+- **Safe force push?** → Only personal branch
+- **Multi-team workflow?** → GitFlow
+- **CI/CD + PR?** → Auto testing
+- **Merge strategies?** → squash, rebase, merge
+- **Handling large repos?** → shallow clone
+- **Debugging production?** → checkout commit
+
+---
+
+## ⚡ Cheat Sheet
+```bash
+git rebase main
+git rebase -i HEAD~5
+git cherry-pick <id>
+git push --force
+git reflog
+```
+
+---
+
+## 🚀 Summary
+- Rebase = clean history
+- Cherry-pick = selective commits
+- PR = safe collaboration
+- GitFlow = structured workflow
+- Essential for real-world teams
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to Use
+- Rebase on shared branches
+- Cherry-pick repeatedly (duplication risk)
+- GitFlow for small projects (overkill)
+
+### ⚖️ Comparison
+| Feature | Use |
+|---|---|
+| Merge | Safe, simple |
+| Rebase | Clean history |
+| Cherry-pick | Select commit |
+
+### 🌍 Real-world Use Cases
+- Fix production bugs (hotfix)
+- Clean commit history before release
+- Apply fixes across branches

@@ -1,0 +1,320 @@
+# 🚀 Prometheus + Grafana + Node.js (FULL Production Monitoring Setup)
+
+**🌍 Category**: DevOps → Observability → Metrics + Visualization + Alerting
+
+---
+
+## 📌 What is this Setup?
+Production-ready monitoring stack using:
+- **Prometheus** → Metrics collection
+- **Grafana** → Dashboards
+- **Node.js** → Application metrics
+- **Alertmanager** → Alerts
+
+👉 **Flow:** App → Metrics → Prometheus → Grafana → Alerts
+
+## ❓ Why This Setup Exists
+- Need real-time visibility
+- Detect failures early
+- Monitor performance (latency, errors)
+
+---
+
+## 🧠 Core Concepts
+
+| Layer | Role |
+|---|---|
+| Node.js | Generates metrics |
+| Prometheus | Scrapes & stores |
+| Grafana | Visualizes |
+| Alertmanager | Sends alerts |
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    A[Node.js App] --> B[/metrics endpoint/]
+    B --> C[Prometheus]
+    C --> D[Grafana Dashboard]
+    C --> E[Alertmanager]
+    E --> F[Slack/Email]
+```
+
+---
+
+## ⚙️ STEP 1: Node.js App (Expose Metrics)
+
+### 🔹 Install Prom Client
+```bash
+npm install prom-client express
+```
+
+### 🔹 Add Metrics Code
+```javascript
+const express = require('express');
+const client = require('prom-client');
+
+const app = express();
+
+const collectDefaultMetrics = client.collectDefaultMetrics;
+collectDefaultMetrics();
+
+const httpRequestCounter = new client.Counter({
+  name: 'http_requests_total',
+  help: 'Total HTTP Requests'
+});
+
+app.get('/', (req, res) => {
+  httpRequestCounter.inc();
+  res.send("Hello World");
+});
+
+app.get('/metrics', async (req, res) => {
+  res.set('Content-Type', client.register.contentType);
+  res.end(await client.register.metrics());
+});
+
+app.listen(3000);
+```
+
+**🔹 When to use**
+👉 Always expose `/metrics` in production apps
+
+---
+
+## ⚙️ STEP 2: Prometheus Setup
+
+### 🔹 prometheus.yml
+```yaml
+global:
+  scrape_interval: 10s
+
+scrape_configs:
+  - job_name: "node-app"
+    static_configs:
+      - targets: ["host.docker.internal:3000"]
+```
+
+### 🔹 Run Prometheus
+```bash
+docker run -d \
+  -p 9090:9090 \
+  -v $(pwd)/prometheus.yml:/etc/prometheus/prometheus.yml \
+  prom/prometheus
+```
+
+### 🔹 Verify
+👉 **Open:** http://localhost:9090
+**Query:** `http_requests_total`
+
+---
+
+## ⚙️ STEP 3: Grafana Setup
+
+### 🔹 Run Grafana
+```bash
+docker run -d -p 3001:3000 grafana/grafana
+```
+
+### 🔹 Add Data Source
+- **Type:** Prometheus
+- **URL:** `http://host.docker.internal:9090`
+
+### 🔹 Create Dashboard
+**Example Panels**
+🔸 **Total Requests**
+`http_requests_total`
+🔸 **Request Rate**
+`rate(http_requests_total[1m])`
+🔸 **CPU Usage**
+`process_cpu_seconds_total`
+
+**🔹 When to use**
+👉 Visual monitoring for dev + production
+
+---
+
+## ⚙️ STEP 4: Alertmanager Setup
+
+### 🔹 alert.rules.yml
+```yaml
+groups:
+- name: app-alerts
+  rules:
+  - alert: HighRequestRate
+    expr: rate(http_requests_total[1m]) > 100
+    for: 1m
+```
+
+### 🔹 Prometheus Config (Add)
+```yaml
+rule_files:
+  - "alert.rules.yml"
+```
+
+### 🔹 Run Alertmanager
+```bash
+docker run -d -p 9093:9093 prom/alertmanager
+```
+
+**🔹 When to use**
+👉 Critical production alerts
+
+---
+
+## ⚙️ STEP 5: Docker Compose (FULL SETUP)
+
+```yaml
+version: "3"
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "3001:3000"
+
+  alertmanager:
+    image: prom/alertmanager
+    ports:
+      - "9093:9093"
+```
+
+### 🔹 Run All
+```bash
+docker-compose up -d
+```
+
+---
+
+## ⚙️ Advanced Scenarios (REAL PRODUCTION)
+
+**1. API Latency Monitoring**
+👉 Use histogram metrics
+
+**2. Error Rate Alerts**
+`rate(http_errors_total[1m])`
+
+**3. Kubernetes Monitoring**
+👉 Deploy Prometheus Operator
+
+**4. Multi-Service Monitoring**
+👉 Add multiple jobs
+
+**5. High Traffic Scaling**
+👉 Scale Prometheus (federation)
+
+**6. Secure Metrics**
+👉 Protect `/metrics` endpoint
+
+**7. Log + Metrics Integration**
+👉 Add Loki
+
+**8. Dashboards Sharing**
+👉 Export JSON dashboards
+
+**9. Cost Optimization**
+👉 Reduce scrape interval
+
+**10. SLA Monitoring**
+👉 Track uptime, latency
+
+---
+
+## ⚠️ Common Mistakes
+- Exposing metrics publicly ❌
+- No alerting ❌
+- High cardinality metrics ❌
+- No retention control ❌
+
+---
+
+## 🏆 Best Practices
+- Use Golden Signals
+- Secure endpoints
+- Keep dashboards simple
+- Monitor only useful metrics
+
+---
+
+## 🎯 Interview Questions
+
+### 🟢 Basic (1–5)
+- **What is Prometheus?** → Metrics system
+- **Grafana role?** → Visualization
+- **What is /metrics?** → Metrics endpoint
+- **Alertmanager?** → Sends alerts
+- **PromQL?** → Query language
+
+### 🟡 Intermediate (6–12)
+- **Pull model?** → Prometheus scrapes
+- **Counter vs Gauge?** → Increment vs value
+- **Histogram?** → Latency
+- **Dashboard creation?** → Grafana
+- **Alerts?** → Threshold rules
+- **Exporter?** → Metrics source
+- **Scaling?** → Federation
+
+### 🔴 Advanced (13–20)
+- **High cardinality issue?** → Too many labels
+- **Production monitoring strategy?** → Golden signals
+- **Secure setup?** → Auth + firewall
+- **Multi-region monitoring?** → Federation
+- **Performance tuning?** → Reduce metrics
+- **Alert fatigue?** → Tune thresholds
+- **Logs vs metrics?** → Different purposes
+- **Full observability?** → Metrics + logs + tracing
+
+---
+
+## ⚡ Cheat Sheet
+```bash
+docker-compose up -d
+```
+
+**PromQL:**
+```promql
+http_requests_total
+rate(http_requests_total[1m])
+```
+
+---
+
+## 🚀 Summary
+- Node.js exposes metrics
+- Prometheus collects
+- Grafana visualizes
+- Alertmanager alerts
+- Full production observability stack
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to Use
+- Small apps
+- No monitoring need
+
+### ⚖️ Alternatives
+| Tool | Use |
+|---|---|
+| Prometheus | Metrics |
+| Datadog | SaaS monitoring |
+| New Relic | APM |
+
+### 🌍 Real-world Use Cases
+- Microservices monitoring
+- Kubernetes clusters
+- SaaS performance tracking

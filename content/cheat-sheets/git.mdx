@@ -1,0 +1,330 @@
+# 🚀 Git Cheat Sheet (Command + When to Use)
+
+**🌍 Category**: Version Control → Git
+
+---
+
+## 🔹 1. Initialize Repository
+```bash
+git init
+```
+
+**What it does:**
+Creates a new Git repo (`.git` folder)
+
+**When to use:**
+Starting a new project from scratch
+
+👉 **Example:** Creating a new Node.js app
+
+---
+
+## 🔹 2. Clone Repository
+```bash
+git clone <repo_url>
+```
+
+**What it does:**
+Downloads an existing repo from remote
+
+**When to use:**
+Joining a team project
+
+👉 **Example:** Company project from GitHub
+
+---
+
+## 🔹 3. Check Status
+```bash
+git status
+```
+
+**What it does:**
+Shows modified / staged / untracked files
+
+**When to use:**
+Before commit (ALWAYS)
+
+👉 **Prevents mistakes**
+
+---
+
+## 🔹 4. Add Files (Staging)
+```bash
+git add file.js
+git add .
+```
+
+**What it does:**
+Moves changes → staging area
+
+**When to use:**
+After making changes, before commit
+
+👉 **Example:** You edited 3 files, stage them
+
+---
+
+## 🔹 5. Commit
+```bash
+git commit -m "added login API"
+```
+
+**What it does:**
+Saves a snapshot in Git history
+
+**When to use:**
+After completing a logical change
+- ❌ Not after every small change
+- ✅ After a feature
+
+---
+
+## 🔹 6. Push
+```bash
+git push origin main
+```
+
+**What it does:**
+Uploads commits to remote repo
+
+**When to use:**
+After committing code
+
+👉 **Share code with team / deploy**
+
+---
+
+## 🔹 7. Pull
+```bash
+git pull origin main
+```
+
+**What it does:**
+Fetch + merge latest code
+
+**When to use:**
+Before starting work (VERY IMPORTANT)
+
+👉 **Avoid conflicts**
+
+---
+
+## 🔹 8. Branch
+```bash
+git branch feature-auth
+```
+
+**What it does:**
+Creates a new branch
+
+**When to use:**
+Working on a new feature
+
+👉 **Never work directly on main**
+
+---
+
+## 🔹 9. Switch Branch
+```bash
+git checkout feature-auth
+# OR
+git switch feature-auth
+```
+
+**When to use:**
+Move to another branch
+
+---
+
+## 🔹 10. Create + Switch (Best Practice)
+```bash
+git checkout -b feature-auth
+```
+
+**When to use:**
+Start a new feature quickly
+
+---
+
+## 🔹 11. Merge
+```bash
+git checkout main
+git merge feature-auth
+```
+
+**What it does:**
+Combines feature into `main`
+
+**When to use:**
+After feature is complete
+
+---
+
+## 🔹 12. Delete Branch
+```bash
+git branch -d feature-auth
+```
+
+**When to use:**
+After merging the feature
+
+👉 **Keeps repo clean**
+
+---
+
+## 🔹 13. View History
+```bash
+git log --oneline
+```
+
+**When to use:**
+Debugging / checking commits
+
+---
+
+## 🔹 14. See Changes
+```bash
+git diff
+```
+
+**When to use:**
+Before staging or commit
+
+👉 **Review changes**
+
+---
+
+## 🔹 15. Undo Staging
+```bash
+git reset file.js
+```
+
+**What it does:**
+Removes file from staging
+
+**When to use:**
+Added wrong file accidentally
+
+---
+
+## 🔹 16. Discard Changes
+```bash
+git checkout -- file.js
+```
+
+**What it does:**
+Reverts file to last commit
+
+**When to use:**
+You broke something and want old version
+
+---
+
+## 🔹 17. Reset Commit (Danger ⚠️)
+```bash
+git reset --hard HEAD~1
+```
+
+**What it does:**
+Deletes last commit
+
+**When to use:**
+Local mistake, not pushed yet
+
+---
+
+## 🔹 18. Stash
+```bash
+git stash
+git stash pop
+```
+
+**What it does:**
+Temporarily saves changes
+
+**When to use:**
+
+👉 **Scenario:**
+- Working on a feature
+- Urgent bug comes
+- Save work → switch branch
+
+---
+
+## 🔹 19. Remote Setup
+```bash
+git remote add origin <url>
+```
+
+**When to use:**
+Connecting local repo to GitHub
+
+---
+
+## 🔹 20. Tag (Releases)
+```bash
+git tag v1.0
+git push origin v1.0
+```
+
+**When to use:**
+Mark production release
+
+👉 **Example:** `v1.0` deployment
+
+---
+
+## 🧠 Real Developer Workflow (IMPORTANT)
+
+👉 **Daily workflow:**
+```bash
+git pull origin main
+git checkout -b feature-x
+# code changes
+git add .
+git commit -m "feature added"
+git push origin feature-x
+```
+
+👉 **Then:**
+Create PR → review → merge
+
+---
+
+## ⚠️ Common Real Mistakes
+
+- ❌ Direct push to main
+- ❌ Not pulling before work
+- ❌ Big commits
+- ❌ Force push misuse
+
+---
+
+## 🏆 Pro Tips (Senior Level)
+
+**Always:**
+- `git pull` before work
+- Use feature branches
+
+**Use:**
+- `rebase` for clean history
+
+**Keep commits:**
+- Small + meaningful
+
+---
+
+## ⚡ Ultra Quick Cheat Sheet
+
+```bash
+git init          # start repo
+git clone         # copy repo
+git add .         # stage
+git commit -m     # save
+git push          # upload
+git pull          # sync
+git checkout -b   # new branch
+git merge         # combine
+git stash         # temp save
+```

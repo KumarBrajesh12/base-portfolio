@@ -1,63 +1,37 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
-export default function Mermaid({ chart, children }: { chart?: string, children?: any }) {
-  // Extract chart text from children or chart prop
-  const getRawChart = (): string => {
-    const content = chart || children;
-    if (typeof content === 'string') return content;
-    if (Array.isArray(content)) return content.join('\n');
-    if (content?.props?.children) {
-      if (typeof content.props.children === 'string') return content.props.children;
-      if (Array.isArray(content.props.children)) return content.props.children.join('\n');
-    }
-    return '';
-  };
-
-  const rawChart = getRawChart();
-
-  // Clean up common MDX formatting issues (double escaping, illegal semicolons in headers)
-  const formattedChart = rawChart
-    .replace(/\\n/g, '\n')
-    .split('\n')
-    .map((line, i) => (i === 0 ? line.trim().replace(/;$/, '') : line))
-    .join('\n')
-    .trim();
+export default function Mermaid({ chart }: { chart: string }) {
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const load = async () => {
+    const renderDiagram = async () => {
       try {
         const mermaid = (await import('mermaid')).default;
 
         mermaid.initialize({
-          startOnLoad: true,
+          startOnLoad: false,
           securityLevel: 'loose',
           theme: 'dark',
         });
 
-        // IMPORTANT: run after DOM paint
-        setTimeout(() => {
-          mermaid.run();
-        }, 0);
+        if (ref.current) {
+          const id = `mermaid-${Date.now()}`;
+          const { svg } = await mermaid.render(id, chart);
+          ref.current.innerHTML = svg;
+        }
       } catch (err) {
-        console.error('Mermaid initialization error:', err);
+        console.error('Mermaid render error:', err);
       }
     };
 
-    if (formattedChart) {
-      load();
-    }
-  }, [formattedChart]);
-
-  if (!formattedChart) return null;
+    if (chart) renderDiagram();
+  }, [chart]);
 
   return (
-    <div className="my-10 p-8 bg-[#1a1a1a] border border-[#272727] rounded-3xl shadow-2xl flex justify-center items-center group hover:border-blue-500/20 transition-all duration-500">
-      <div className="mermaid">
-        {formattedChart}
-      </div>
+    <div className="my-10 p-6 bg-[#1a1a1a] rounded-xl">
+      <div ref={ref} />
     </div>
   );
 }
-
