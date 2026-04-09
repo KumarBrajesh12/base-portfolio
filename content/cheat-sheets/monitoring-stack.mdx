@@ -33,14 +33,12 @@ Production-ready monitoring stack using:
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart LR
-    A[Node.js App] --> B[/metrics endpoint/]
-    B --> C[Prometheus]
-    C --> D[Grafana Dashboard]
-    C --> E[Alertmanager]
-    E --> F[Slack/Email]
-```
+<Mermaid chart='flowchart LR
+  A["Node.js App"] --> B[/"metrics endpoint"/]
+  B --> C["Prometheus"]
+  C --> D["Grafana Dashboard"]
+  C --> E["Alertmanager"]
+  E --> F["Slack/Email"]' />
 
 ---
 

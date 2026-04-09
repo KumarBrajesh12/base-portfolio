@@ -35,9 +35,10 @@ Learn high-performance ML models used in production.
 📌 **Idea:** Split data based on conditions (e.g., `if age > 30 → branch A else → branch B`).
 
 🌳 **Structure:**
-<Mermaid chart={"flowchart TD\n" +
-"    A[Age > 30?] -->|Yes| B[High Income]\n" +
-"    A -->|No| C[Low Income]\n"} />
+<Mermaid chart='flowchart TD
+    A["Age > 30?"] -->|Yes| B["High Income"]
+    A -->|No| C["Low Income"]
+' />
 
 ✅ **Pros:** Easy to understand, No scaling needed.
 ❌ **Cons:** Overfitting.
@@ -63,11 +64,12 @@ model.fit(X_train, y_train)
 📌 **Idea:** Models learn from previous errors.
 
 🔄 **Flow:**
-<Mermaid chart={"flowchart LR\n" +
-"    A[Model 1] --> B[Errors]\n" +
-"    B --> C[Model 2]\n" +
-"    C --> D[Errors]\n" +
-"    D --> E[Model 3]\n"} />
+<Mermaid chart='flowchart LR
+    A["Model 1"] --> B["Errors"]
+    B --> C["Model 2"]
+    C --> D["Errors"]
+    D --> E["Model 3"]
+' />
 
 ### 4. XGBoost (Industry Standard)
 
@@ -125,11 +127,12 @@ print(accuracy_score(y_test, y_pred))
 
 ## 🏗️ Production Architecture
 
-<Mermaid chart={"flowchart TD\n" +
-"    A[Feature Store] --> B[Training Pipeline]\n" +
-"    B --> C[Ensemble Model]\n" +
-"    C --> D[Model Registry]\n" +
-"    D --> E[Prediction API]\n"} />
+<Mermaid chart='flowchart TD
+    A["Feature Store"] --> B["Training Pipeline"]
+    B --> C["Ensemble Model"]
+    C --> D["Model Registry"]
+    D --> E["Prediction API"]
+' />
 
 ---
 

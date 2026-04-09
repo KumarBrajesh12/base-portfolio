@@ -105,13 +105,14 @@ uvicorn main:app --reload
 
 ## 🏗️ Production Architecture
 
-<Mermaid chart={"flowchart TD\n" +
-"    A[User] --> B[Frontend]\n" +
-"    B --> C[API Gateway]\n" +
-"    C --> D[ML Service]\n" +
-"    D --> E[(Model)]\n" +
-"    D --> F[(Feature Store)]\n" +
-"    D --> G[(DB)]\n"} />
+<Mermaid chart='flowchart TD
+    A["User"] --> B["Frontend"]
+    B --> C["API Gateway"]
+    C --> D["ML Service"]
+    D --> E[("Model")]
+    D --> F[("Feature Store")]
+    D --> G[("DB")]
+' />
 
 ---
 

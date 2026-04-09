@@ -110,12 +110,13 @@ CREATE INDEX idx_orders_user_id ON orders(user_id);
 
 ## 🏗️ Architecture
 
-<Mermaid chart={"flowchart TD\n" +
-"    A[Client] --> B[API Server]\n" +
-"    B --> C[Primary DB]\n" +
-"    C --> D[Read Replica 1]\n" +
-"    C --> E[Read Replica 2]\n" +
-"    C --> F[Backup Storage]\n"} />
+<Mermaid chart='flowchart TD
+    A["Client"] --> B["API Server"]
+    B --> C["Primary DB"]
+    C --> D["Read Replica 1"]
+    C --> E["Read Replica 2"]
+    C --> F["Backup Storage"]
+' />
 
 ---
 

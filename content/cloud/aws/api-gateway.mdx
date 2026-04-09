@@ -77,13 +77,14 @@ The backend service that receives the request.
 ### Serverless API Flow
 API Gateway acts as the gateway to your serverless backend.
 
-<Mermaid chart={"graph LR;\n" +
-"    User[Client App] -->|HTTPS| APIG[API Gateway]\n" +
-"    APIG -->|Trigger| Lambda[AWS Lambda]\n" +
-"    Lambda -->|Query| DB[(DynamoDB)]\n" +
-"    APIG -.->|Auth| Cognito[Amazon Cognito]\n" +
-"    APIG -.->|Logs| CW[CloudWatch]\n" +
-"\n"} />
+<Mermaid chart='graph LR;
+    User["Client App"] -->|HTTPS| APIG["API Gateway"]
+    APIG -->|Trigger| Lambda["AWS Lambda"]
+    Lambda -->|Query| DB[("DynamoDB")]
+    APIG -.->|Auth| Cognito["Amazon Cognito"]
+    APIG -.->|Logs| CW["CloudWatch"]
+
+' />
 
 ---
 

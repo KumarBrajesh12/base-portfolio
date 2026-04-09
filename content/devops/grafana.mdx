@@ -89,13 +89,12 @@ docker run -d \
 
 ## 🏗️ Architecture
 
-<Mermaid chart={"flowchart LR\n" +
-"    A[Application] --> B[Metrics Exporter]\n" +
-"    B --> C[(Prometheus)]\n" +
-"    C --> D[Grafana Server]\n" +
-"    D --> E[Dashboard UI / Browser]\n" +
-"    D --> F[Alerting System / Slack]\n" +
-"\n"} />
+<Mermaid chart='flowchart LR
+  A["Application"] --> B["Metrics Exporter"]
+  B --> C[("Prometheus")]
+  C --> D["Grafana Server"]
+  D --> E["Dashboard UI / Browser"]
+  D --> F["Alerting System / Slack"]' />
 
 👉 **Flow:** App → Exposes metrics → Prometheus scrapes them → Grafana queries Prometheus → Visualizes to User + Triggers Alerts.
 

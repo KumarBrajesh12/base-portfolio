@@ -124,12 +124,13 @@ aws dynamodb put-item \
 
 ## 🏗️ Architecture
 
-<Mermaid chart={"flowchart LR\n" +
-"    User --> App\n" +
-"    App --> DynamoDB[(DynamoDB Table)]\n" +
-"    DynamoDB --> Streams[(DynamoDB Streams)]\n" +
-"    Streams --> Lambda[(AWS Lambda)]\n" +
-"\n"} />
+<Mermaid chart='flowchart LR
+    User --> App
+    App --> DynamoDB[("DynamoDB Table")]
+    DynamoDB --> Streams[("DynamoDB Streams")]
+    Streams --> Lambda[("AWS Lambda")]
+
+' />
 
 ---
 

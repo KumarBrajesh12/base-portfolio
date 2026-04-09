@@ -124,20 +124,22 @@ print(f"Final Weight: {w}")
 ## 🏗️ ML Math in System Architecture
 
 **Training Loop Architecture:**
-<Mermaid chart={"flowchart TD\n" +
-"    A[Random Weights] --> B[Prediction]\n" +
-"    B --> C[Calculate Loss]\n" +
-"    C --> D[Update Weights]\n" +
-"    D --> B\n"} />
+<Mermaid chart='flowchart TD
+    A["Random Weights"] --> B["Prediction"]
+    B --> C["Calculate Loss"]
+    C --> D["Update Weights"]
+    D --> B
+' />
 
 **Vectorization Engine Architecture:**
-<Mermaid chart={"flowchart LR\n" +
-"    A[Data] --> B[Vectorization]\n" +
-"    B --> C[Matrix Ops]\n" +
-"    C --> D[Prediction]\n" +
-"    D --> E[Loss]\n" +
-"    E --> F[Optimization]\n" +
-"    F --> C\n"} />
+<Mermaid chart='flowchart LR
+    A["Data"] --> B["Vectorization"]
+    B --> C["Matrix Ops"]
+    C --> D["Prediction"]
+    D --> E["Loss"]
+    E --> F["Optimization"]
+    F --> C
+' />
 
 ---
 

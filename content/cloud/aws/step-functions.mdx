@@ -74,15 +74,16 @@ A definition of the workflow, written in JSON (Amazon States Language). It defin
 ### Order Processing Workflow Example
 This diagram shows a typical orchestration of multiple microservices.
 
-<Mermaid chart={"graph TD;\n" +
-"    Start((Start)) --> Validate{Validate Order}\n" +
-"    Validate -->|Valid| Charge[Charge Payment]\n" +
-"    Validate -->|Invalid| Fail[Fail Order]\n" +
-"    Charge -->|Success| Ship[Ship Item]\n" +
-"    Charge -->|Failure| Notify[Notify User]\n" +
-"    Ship --> Success((Success))\n" +
-"    Notify --> Fail\n" +
-"\n"} />
+<Mermaid chart='graph TD;
+    Start((Start)) --> Validate{Validate Order}
+    Validate -->|Valid| Charge["Charge Payment"]
+    Validate -->|Invalid| Fail["Fail Order"]
+    Charge -->|Success| Ship["Ship Item"]
+    Charge -->|Failure| Notify["Notify User"]
+    Ship --> Success((Success))
+    Notify --> Fail
+
+' />
 
 ---
 

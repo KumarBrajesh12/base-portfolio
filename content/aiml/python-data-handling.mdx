@@ -120,10 +120,11 @@ df['is_adult'] = df['age'] > 18
 
 ## 🏗️ Production Architecture (Data Layer)
 
-<Mermaid chart={"flowchart TD\n" +
-"    A[Raw Data Source] --> B[ETL Script]\n" +
-"    B --> C[(Processed DB)]\n" +
-"    C --> D[ML Model]\n"} />
+<Mermaid chart='flowchart TD
+    A["Raw Data Source"] --> B["ETL Script"]
+    B --> C[("Processed DB")]
+    C --> D["ML Model"]
+' />
 
 ---
 

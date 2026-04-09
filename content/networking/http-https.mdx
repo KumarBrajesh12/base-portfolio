@@ -115,14 +115,15 @@ curl -I https://google.com
 
 ## 🏗️ Architecture
 
-<Mermaid chart={"flowchart LR\n" +
-"    Browser --> DNS\n" +
-"    DNS --> Server\n" +
-"    Browser --> TLS[TLS Handshake]\n" +
-"    TLS --> Server\n" +
-"    Browser --> HTTP_Request[Encrypted HTTP Request]\n" +
-"    Server --> HTTP_Response[Encrypted HTTP Response]\n" +
-"\n"} />
+<Mermaid chart='flowchart LR
+    Browser --> DNS
+    DNS --> Server
+    Browser --> TLS["TLS Handshake"]
+    TLS --> Server
+    Browser --> HTTP_Request["Encrypted HTTP Request"]
+    Server --> HTTP_Response["Encrypted HTTP Response"]
+
+' />
 
 ---
 

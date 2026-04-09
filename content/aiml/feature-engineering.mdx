@@ -109,18 +109,20 @@ CREATE TABLE user_activity (
 ### 🏗️ Step 2: System Architecture
 
 **Feature Data Pipeline:**
-<Mermaid chart={"flowchart LR\n" +
-"    A[Raw Data] --> B[Cleaning]\n" +
-"    B --> C[Feature Engineering]\n" +
-"    C --> D[Scaling]\n" +
-"    D --> E[Model]\n"} />
+<Mermaid chart='flowchart LR
+    A["Raw Data"] --> B["Cleaning"]
+    B --> C["Feature Engineering"]
+    C --> D["Scaling"]
+    D --> E["Model"]
+' />
 
 **Production DB to API Architecture:**
-<Mermaid chart={"flowchart TD\n" +
-"    A[PostgreSQL DB] --> B[ETL Pipeline]\n" +
-"    B --> C[Feature Store]\n" +
-"    C --> D[ML Model]\n" +
-"    D --> E[Prediction API]\n"} />
+<Mermaid chart='flowchart TD
+    A["PostgreSQL DB"] --> B["ETL Pipeline"]
+    B --> C["Feature Store"]
+    C --> D["ML Model"]
+    D --> E["Prediction API"]
+' />
 
 ---
 

@@ -35,12 +35,13 @@ With MLOps:
 ## 🧠 Core Concepts
 
 ### 1. ML Lifecycle
-<Mermaid chart={"flowchart LR\n" +
-"    A[Data] --> B[Training]\n" +
-"    B --> C[Model]\n" +
-"    C --> D[Deployment]\n" +
-"    D --> E[Monitoring]\n" +
-"    E --> B\n"} />
+<Mermaid chart='flowchart LR
+    A["Data"] --> B["Training"]
+    B --> C["Model"]
+    C --> D["Deployment"]
+    D --> E["Monitoring"]
+    E --> B
+' />
 
 ### 2. CI/CD for ML
 *   **CI (Continuous Integration):** Automating testing of not just code, but also data validation and model performance checks.
@@ -105,15 +106,16 @@ with mlflow.start_run():
 
 ## 🏗️ Production Architecture
 
-<Mermaid chart={"flowchart TD\n" +
-"    A[Raw Data] --> B[ETL Pipeline]\n" +
-"    B --> C[Feature Store]\n" +
-"    C --> D[Training Pipeline]\n" +
-"    D --> E[Model Registry]\n" +
-"    E --> F[Deployment]\n" +
-"    F --> G[API]\n" +
-"    G --> H[Monitoring]\n" +
-"    H --> D\n"} />
+<Mermaid chart='flowchart TD
+    A["Raw Data"] --> B["ETL Pipeline"]
+    B --> C["Feature Store"]
+    C --> D["Training Pipeline"]
+    D --> E["Model Registry"]
+    E --> F["Deployment"]
+    F --> G["API"]
+    G --> H["Monitoring"]
+    H --> D
+' />
 
 ---
 

@@ -70,15 +70,16 @@ description: A production-level system design deep dive into creating a highly c
 
 ## 🏗️ High-Level Architecture
 
-<Mermaid chart={"flowchart LR\n" +
-"    User --> API[API Gateway]\n" +
-"    API --> Account\n" +
-"    API --> Transaction\n" +
-"    Transaction --> PG[(PostgreSQL)]\n" +
-"    Transaction --> Kafka[(Event Stream)]\n" +
-"    Kafka --> Notification\n" +
-"    Kafka --> Fraud\n" +
-"\n"} />
+<Mermaid chart='flowchart LR
+    User --> API["API Gateway"]
+    API --> Account
+    API --> Transaction
+    Transaction --> PG[("PostgreSQL")]
+    Transaction --> Kafka[("Event Stream")]
+    Kafka --> Notification
+    Kafka --> Fraud
+
+' />
 
 ---
 

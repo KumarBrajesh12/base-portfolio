@@ -168,14 +168,12 @@ spec:
 
 ## 🏗️ ARCHITECTURE (PRODUCTION)
 
-```mermaid
-flowchart LR
-    A[User] --> B[Load Balancer]
-    B --> C[Ingress]
-    C --> D[Service]
-    D --> E[Pods]
-    E --> F[Node]
-```
+<Mermaid chart='flowchart LR
+  A["User"] --> B["Load Balancer"]
+  B --> C["Ingress"]
+  C --> D["Service"]
+  D --> E["Pods"]
+  E --> F["Node"]' />
 
 ---
 

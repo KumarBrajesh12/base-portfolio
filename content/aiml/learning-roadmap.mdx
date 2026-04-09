@@ -79,15 +79,16 @@ We’ll build your learning in series (like modules). Each module will include:
 
 ## 🏗️ Final Architecture You’ll Reach
 
-<Mermaid chart={"flowchart TD\n" +
-"    A[User] --> B[Frontend]\n" +
-"    B --> C[API Server]\n" +
-"    C --> D[ML Model Service]\n" +
-"    D --> E[(Feature DB)]\n" +
-"    D --> F[(Model)]\n" +
-"    C --> G[(Main DB)]\n" +
-"    C --> H[Kafka]\n" +
-"    H --> D\n"} />
+<Mermaid chart='flowchart TD
+    A["User"] --> B["Frontend"]
+    B --> C["API Server"]
+    C --> D["ML Model Service"]
+    D --> E[("Feature DB")]
+    D --> F[("Model")]
+    C --> G[("Main DB")]
+    C --> H["Kafka"]
+    H --> D
+' />
 
 ---
 

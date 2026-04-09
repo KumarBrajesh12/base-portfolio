@@ -31,15 +31,16 @@ A real-world scalable schema combining patterns used in:
 
 ## 🏗️ High-Level Architecture
 
-<Mermaid chart={"flowchart TD\n" +
-"    A[Client] --> B[API Gateway]\n" +
-"    B --> C[User Service DB]\n" +
-"    B --> D[Order/Ride Service DB]\n" +
-"    B --> E[Payment Service DB]\n" +
-"    B --> F[Inventory/Driver DB]\n" +
-"    C --> G[Read Replica]\n" +
-"    D --> H[Read Replica]\n" +
-"    E --> I[Read Replica]\n"} />
+<Mermaid chart='flowchart TD
+    A["Client"] --> B["API Gateway"]
+    B --> C["User Service DB"]
+    B --> D["Order/Ride Service DB"]
+    B --> E["Payment Service DB"]
+    B --> F["Inventory/Driver DB"]
+    C --> G["Read Replica"]
+    D --> H["Read Replica"]
+    E --> I["Read Replica"]
+' />
 
 ---
 

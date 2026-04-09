@@ -100,15 +100,16 @@ The system continues operating properly even if individual components fail.
 
 ## 🏗️ Architecture
 
-<Mermaid chart={"flowchart LR\n" +
-"    User --> LB[Load Balancer]\n" +
-"    LB --> App1\n" +
-"    LB --> App2\n" +
-"    App1 --> Cache[(Redis)]\n" +
-"    App1 --> DB[(Database)]\n" +
-"    App2 --> Cache\n" +
-"    App2 --> DB\n" +
-"\n"} />
+<Mermaid chart='flowchart LR
+    User --> LB["Load Balancer"]
+    LB --> App1
+    LB --> App2
+    App1 --> Cache[("Redis")]
+    App1 --> DB[("Database")]
+    App2 --> Cache
+    App2 --> DB
+
+' />
 
 ---
 

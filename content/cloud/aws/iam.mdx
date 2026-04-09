@@ -131,13 +131,14 @@ When a request is made, IAM evaluates policies in this order:
 2. **Explicit Allow**: If found, request is allowed.
 3. **Default Deny**: If no allow found, request is denied.
 
-<Mermaid chart={"graph TD;\n" +
-"    Req[IAM Request] --> DenyCheck{Explicit Deny?}\n" +
-"    DenyCheck -->|Yes| Fail[Access Denied]\n" +
-"    DenyCheck -->|No| AllowCheck{Explicit Allow?}\n" +
-"    AllowCheck -->|Yes| Pass[Access Granted]\n" +
-"    AllowCheck -->|No| Fail\n" +
-"\n"} />
+<Mermaid chart='graph TD;
+    Req["IAM Request"] --> DenyCheck{Explicit Deny?}
+    DenyCheck -->|Yes| Fail["Access Denied"]
+    DenyCheck -->|No| AllowCheck{Explicit Allow?}
+    AllowCheck -->|Yes| Pass["Access Granted"]
+    AllowCheck -->|No| Fail
+
+' />
 
 ---
 

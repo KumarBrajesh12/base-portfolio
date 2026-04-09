@@ -111,20 +111,22 @@ aws rds create-db-instance \
 ## 🏗️ Architecture
 
 ### Simple Data Flow
-<Mermaid chart={"flowchart LR\n" +
-"    User --> App\n" +
-"    App --> RDSPrimary[(RDS Primary DB)]\n" +
-"    RDSPrimary --> Replica[(Read Replica)]\n" +
-"    RDSPrimary --> Standby[(Multi-AZ Standby)]\n" +
-"\n"} />
+<Mermaid chart='flowchart LR
+    User --> App
+    App --> RDSPrimary[("RDS Primary DB")]
+    RDSPrimary --> Replica[("Read Replica")]
+    RDSPrimary --> Standby[("Multi-AZ Standby")]
+
+' />
 
 ### Failover & Replication Setup
-<Mermaid chart={"graph TD;\n" +
-"    App[Application] -->|Write/Read| Primary[Primary DB - AZ 1]\n" +
-"    Primary ---|Synchronous Replication| Standby[Standby DB - AZ 2]\n" +
-"    Primary -.->|Async Replication| Replica[Read Replica]\n" +
-"    App -.->|Read Only| Replica\n" +
-"\n"} />
+<Mermaid chart='graph TD;
+    App["Application"] -->|Write/Read| Primary["Primary DB - AZ 1"]
+    Primary ---|Synchronous Replication| Standby["Standby DB - AZ 2"]
+    Primary -.->|Async Replication| Replica["Read Replica"]
+    App -.->|Read Only| Replica
+
+' />
 
 ---
 

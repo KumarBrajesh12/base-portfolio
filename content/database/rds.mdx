@@ -51,14 +51,15 @@ RDS uses the database's native replication feature to create a read-only copy of
 
 ## Architecture & Flows
 
-<Mermaid chart={"graph TD;\n" +
-"    App[Web App] -->|Write/Read| Prim[RDS Primary Instance - AZ1]\n" +
-"    Prim -->|Sync Replication| Standby[RDS Standby - AZ2]\n" +
-"    Prim -->|Async Replication| Read1[Read Replica 1]\n" +
-"    Prim -->|Async Replication| Read2[Read Replica 2]\n" +
-"    App -.->|Read Only Queries| Read1\n" +
-"    App -.->|Read Only Queries| Read2\n" +
-"\n"} />
+<Mermaid chart='graph TD;
+    App["Web App"] -->|Write/Read| Prim["RDS Primary Instance - AZ1"]
+    Prim -->|Sync Replication| Standby["RDS Standby - AZ2"]
+    Prim -->|Async Replication| Read1["Read Replica 1"]
+    Prim -->|Async Replication| Read2["Read Replica 2"]
+    App -.->|Read Only Queries| Read1
+    App -.->|Read Only Queries| Read2
+
+' />
 
 ---
 

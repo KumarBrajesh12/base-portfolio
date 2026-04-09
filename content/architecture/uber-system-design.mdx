@@ -77,16 +77,17 @@ description: A 45-60 min interview-level deep dive into designing a geo-spatial,
 
 ## 🏗️ High-Level Architecture
 
-<Mermaid chart={"flowchart LR\n" +
-"    User --> API[API Gateway]\n" +
-"    API --> Match[Matching Service]\n" +
-"    API --> Trip[Trip Service]\n" +
-"    Match --> Redis[(Redis - Driver Locations)]\n" +
-"    Match --> Driver\n" +
-"    Trip --> Payment\n" +
-"    Trip --> Kafka[(Kafka)]\n" +
-"    Kafka --> Notification\n" +
-"\n"} />
+<Mermaid chart='flowchart LR
+    User --> API["API Gateway"]
+    API --> Match["Matching Service"]
+    API --> Trip["Trip Service"]
+    Match --> Redis[("Redis - Driver Locations")]
+    Match --> Driver
+    Trip --> Payment
+    Trip --> Kafka[("Kafka")]
+    Kafka --> Notification
+
+' />
 
 ---
 

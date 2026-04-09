@@ -100,23 +100,24 @@ consumer.run({
 
 ## 🏗️ Architecture
 
-<Mermaid chart={"flowchart LR\n" +
-"    A[Client] --> B[API Gateway]\n" +
-"    B --> C[User Service]\n" +
-"    B --> D[Order Service]\n" +
-"    B --> E[Payment Service]\n" +
-"    B --> F[Inventory Service]\n" +
-"    D -->|OrderCreated Event| K[(Kafka)]\n" +
-"    K --> F\n" +
-"    K --> E\n" +
-"    E -->|PaymentSuccess| K\n" +
-"    K --> D\n" +
-"    F -->|InventoryReserved| K\n" +
-"    K --> D\n" +
-"    C --> DB1[(User DB)]\n" +
-"    D --> DB2[(Order DB)]\n" +
-"    E --> DB3[(Payment DB)]\n" +
-"    F --> DB4[(Inventory DB)]\n"} />
+<Mermaid chart='flowchart LR
+    A["Client"] --> B["API Gateway"]
+    B --> C["User Service"]
+    B --> D["Order Service"]
+    B --> E["Payment Service"]
+    B --> F["Inventory Service"]
+    D -->|OrderCreated Event| K[("Kafka")]
+    K --> F
+    K --> E
+    E -->|PaymentSuccess| K
+    K --> D
+    F -->|InventoryReserved| K
+    K --> D
+    C --> DB1[("User DB")]
+    D --> DB2[("Order DB")]
+    E --> DB3[("Payment DB")]
+    F --> DB4[("Inventory DB")]
+' />
 
 ---
 

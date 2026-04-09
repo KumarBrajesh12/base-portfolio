@@ -34,9 +34,10 @@ Deep Learning solves:
 
 ### 1. Neural Network (Basics)
 📌 **Structure:**
-<Mermaid chart={"flowchart LR\n" +
-"    A[Input Layer] --> B[Hidden Layer]\n" +
-"    B --> C[Output Layer]\n"} />
+<Mermaid chart='flowchart LR
+    A["Input Layer"] --> B["Hidden Layer"]
+    B --> C["Output Layer"]
+' />
 
 🔹 **Equation:** `output = activation(Wx + b)`
 🔹 **Activation Functions:**
@@ -48,12 +49,13 @@ Deep Learning solves:
 
 ### 2. Training Deep Models
 🔄 **Flow:**
-<Mermaid chart={"flowchart TD\n" +
-"    A[Input] --> B[Forward Pass]\n" +
-"    B --> C[Loss Calculation]\n" +
-"    C --> D[Backpropagation]\n" +
-"    D --> E[Update Weights]\n" +
-"    E --> B\n"} />
+<Mermaid chart='flowchart TD
+    A["Input"] --> B["Forward Pass"]
+    B --> C["Loss Calculation"]
+    C --> D["Backpropagation"]
+    D --> E["Update Weights"]
+    E --> B
+' />
 
 🔹 **Optimizers:**
 *   **SGD**: Basic gradient descent.
@@ -72,11 +74,12 @@ Convolutional Neural Networks are designed specifically for image processing by 
 *   **Fully Connected Layer**: Bridges features to final categories.
 
 🏗️ **Architecture:**
-<Mermaid chart={"flowchart LR\n" +
-"    A[Image] --> B[Conv Layer]\n" +
-"    B --> C[Pooling]\n" +
-"    C --> D[Dense Layer]\n" +
-"    D --> E[Output]\n"} />
+<Mermaid chart='flowchart LR
+    A["Image"] --> B["Conv Layer"]
+    B --> C["Pooling"]
+    C --> D["Dense Layer"]
+    D --> E["Output"]
+' />
 
 🧪 **Example (PyTorch):**
 ```python
@@ -104,11 +107,12 @@ Techniques used to process, understand, and generate human language.
 *   **RNN / LSTM**: Older architectures designed to handle sequential dependencies.
 
 🏗️ **Architecture:**
-<Mermaid chart={"flowchart LR\n" +
-"    A[Text] --> B[Tokenization]\n" +
-"    B --> C[Embedding]\n" +
-"    C --> D[Sequence Model]\n" +
-"    D --> E[Predicted Label/Text]\n"} />
+<Mermaid chart='flowchart LR
+    A["Text"] --> B["Tokenization"]
+    B --> C["Embedding"]
+    C --> D["Sequence Model"]
+    D --> E["Predicted Label/Text"]
+' />
 
 ---
 
@@ -119,11 +123,12 @@ Massive models (GPT, BERT, Llama) trained on petabytes of text data using the **
 
 🧠 **Core Concept: Transformer**
 🔹 **Architecture:**
-<Mermaid chart={"flowchart TD\n" +
-"    A[Input text] --> B[Embedding + Positional Encoding]\n" +
-"    B --> C[Self-Attention Mechanism]\n" +
-"    C --> D[Feed Forward Network]\n" +
-"    D --> E[Generated Output]\n"} />
+<Mermaid chart='flowchart TD
+    A["Input text"] --> B["Embedding + Positional Encoding"]
+    B --> C["Self-Attention Mechanism"]
+    C --> D["Feed Forward Network"]
+    D --> E["Generated Output"]
+' />
 
 🔹 **Self-Attention (The Secret Sauce):**
 Allows the model to understand context.
@@ -142,12 +147,13 @@ print(generator("AI is the future of", max_length=15))
 
 ## 🏗️ Production Architecture (LLM System)
 
-<Mermaid chart={"flowchart TD\n" +
-"    A[User] --> B[API Gateway]\n" +
-"    B --> C[LLM Orchestrator]\n" +
-"    C --> D[(Vector DB - Qdrant/Pinecone)]\n" +
-"    C --> E[Inference Engine]\n" +
-"    E --> F[Response Generator]\n"} />
+<Mermaid chart='flowchart TD
+    A["User"] --> B["API Gateway"]
+    B --> C["LLM Orchestrator"]
+    C --> D[("Vector DB - Qdrant/Pinecone")]
+    C --> E["Inference Engine"]
+    E --> F["Response Generator"]
+' />
 
 ---
 

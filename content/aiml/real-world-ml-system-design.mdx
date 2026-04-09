@@ -54,13 +54,14 @@ Real production systems require:
 📌 **Problem:** Recommend products to users based on history and behavior.
 
 🏗️ **Architecture:**
-<Mermaid chart={"flowchart TD\n" +
-"    A[User Activity] --> B[Kafka]\n" +
-"    B --> C[Feature Pipeline]\n" +
-"    C --> D[Feature Store]\n" +
-"    D --> E[ML Model]\n" +
-"    E --> F[Recommendation API]\n" +
-"    F --> G[User]\n"} />
+<Mermaid chart='flowchart TD
+    A["User Activity"] --> B["Kafka"]
+    B --> C["Feature Pipeline"]
+    C --> D["Feature Store"]
+    D --> E["ML Model"]
+    E --> F["Recommendation API"]
+    F --> G["User"]
+' />
 
 🗄️ **DB Design (SQL/NoSQL):**
 ```sql
@@ -88,12 +89,13 @@ interactions(user_id, product_id, action_type, timestamp)
 📌 **Problem:** Detect and block fraudulent transactions in real-time (<100ms).
 
 🏗️ **Architecture:**
-<Mermaid chart={"flowchart LR\n" +
-"    A[Transaction Request] --> B[Kafka]\n" +
-"    B --> C[Streaming Processor (Flink)]\n" +
-"    C --> D[Feature Store]\n" +
-"    D --> E[Fraud Model]\n" +
-"    E --> F[Decision API]\n"} />
+<Mermaid chart='flowchart LR
+    A["Transaction Request"] --> B["Kafka"]
+    B --> C["Streaming Processor (Flink)"]
+    C --> D["Feature Store"]
+    D --> E["Fraud Model"]
+    E --> F["Decision API"]
+' />
 
 🧠 **Key Features:**
 *   **Transaction Amount**: Standard deviations from user average.
@@ -107,11 +109,12 @@ interactions(user_id, product_id, action_type, timestamp)
 📌 **Problem:** Dynamically calculate ride prices (Surge Pricing) based on demand and supply.
 
 🏗️ **Architecture:**
-<Mermaid chart={"flowchart TD\n" +
-"    A[Ride Requests] --> B[Kafka]\n" +
-"    B --> C[Real-time Feature Aggregator]\n" +
-"    C --> D[Pricing Model (XGBoost/LightGBM)]\n" +
-"    D --> E[Pricing API]\n"} />
+<Mermaid chart='flowchart TD
+    A["Ride Requests"] --> B["Kafka"]
+    B --> C["Real-time Feature Aggregator"]
+    C --> D["Pricing Model (XGBoost/LightGBM)"]
+    D --> E["Pricing API"]
+' />
 
 🧠 **Pricing Logic (Simplified):**
 `price = base_price * (demand_density / supply_density)`
@@ -123,10 +126,11 @@ interactions(user_id, product_id, action_type, timestamp)
 📌 **Problem:** Rank millions of potential results based on relevance to a search query.
 
 🏗️ **Architecture:**
-<Mermaid chart={"flowchart LR\n" +
-"    A[Search Query] --> B[Search Engine (Elasticsearch)]\n" +
-"    B --> C[Ranking Model (LambdaMART)]\n" +
-"    C --> D[Ranked Results]\n"} />
+<Mermaid chart='flowchart LR
+    A["Search Query"] --> B["Search Engine (Elasticsearch)"]
+    B --> C["Ranking Model (LambdaMART)"]
+    C --> D["Ranked Results"]
+' />
 
 ⚙️ **Features:**
 *   **CTR (Click-Through Rate)**: Historical popularity of the result.

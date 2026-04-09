@@ -99,12 +99,10 @@ up
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart LR
-    A[Targets / Exporters] -->|Pull Metrics| B[Prometheus Server]
-    B --> C[Alertmanager]
-    B --> D[Grafana UI]
-```
+<Mermaid chart='flowchart LR
+  A["Targets / Exporters"] -->|Pull Metrics| B["Prometheus Server"]
+  B --> C["Alertmanager"]
+  B --> D["Grafana UI"]' />
 
 ---
 

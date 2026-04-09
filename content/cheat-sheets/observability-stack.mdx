@@ -43,17 +43,15 @@ A production system to fully understand system behavior using:
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart LR
-    A[User Request] --> B[Node.js App]
-    B --> C[OpenTelemetry]
-    C --> D[Prometheus]
-    C --> E[Loki]
-    C --> F[Jaeger]
-    D --> G[Grafana]
-    E --> G
-    F --> G
-```
+<Mermaid chart='flowchart LR
+  A["User Request"] --> B["Node.js App"]
+  B --> C["OpenTelemetry"]
+  C --> D["Prometheus"]
+  C --> E["Loki"]
+  C --> F["Jaeger"]
+  D --> G["Grafana"]
+  E --> G
+  F --> G' />
 
 ---
 

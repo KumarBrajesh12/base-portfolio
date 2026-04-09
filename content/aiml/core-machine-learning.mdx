@@ -136,19 +136,21 @@ print(f"Accuracy Rate: {accuracy_score(y_test, y_pred)}")
 ## 🏗️ ML System Architecture
 
 ### 📊 Confusion Matrix Topology
-<Mermaid chart={"flowchart TD\n" +
-"    A[Actual Positive] --> B[True Positive]\n" +
-"    A --> C[False Negative]\n" +
-"    D[Actual Negative] --> E[True Negative]\n" +
-"    D --> F[False Positive]\n"} />
+<Mermaid chart='flowchart TD
+    A["Actual Positive"] --> B["True Positive"]
+    A --> C["False Negative"]
+    D["Actual Negative"] --> E["True Negative"]
+    D --> F["False Positive"]
+' />
 
 ### 🔄 End-to-End Pipeline
-<Mermaid chart={"flowchart TD\n" +
-"    A[Raw Data] --> B[Preprocessing]\n" +
-"    B --> C[Feature Engineering]\n" +
-"    C --> D[Model Training]\n" +
-"    D --> E[Evaluation]\n" +
-"    E --> F[Model Saved]\n"} />
+<Mermaid chart='flowchart TD
+    A["Raw Data"] --> B["Preprocessing"]
+    B --> C["Feature Engineering"]
+    C --> D["Model Training"]
+    D --> E["Evaluation"]
+    E --> F["Model Saved"]
+' />
 
 ---
 

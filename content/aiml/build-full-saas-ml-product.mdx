@@ -168,15 +168,16 @@ def run_training_job(dataset_path: str, model_id: str):
 
 ## 🏗️ Production Deployment (Kubernetes)
 
-<Mermaid chart={"flowchart TD\n" +
-"    A[Public Traffic] --> B[Nginx Ingress Controller]\n" +
-"    B --> C[API Gateway (Rate Limited)]\n" +
-"    C --> D[Service Mesh (Istio)]\n" +
-"    D --> E[ML Model Pods (Autoscaled)]\n" +
-"    D --> F[Worker Pods (HPA)]\n" +
-"    E --> G[(Redis Cluster)]\n" +
-"    E --> H[(Postgres Aurora)]\n" +
-"    F --> I[(S3 Bucket)]\n"} />
+<Mermaid chart='flowchart TD
+    A["Public Traffic"] --> B["Nginx Ingress Controller"]
+    B --> C["API Gateway (Rate Limited)"]
+    C --> D["Service Mesh (Istio)"]
+    D --> E["ML Model Pods (Autoscaled)"]
+    D --> F["Worker Pods (HPA)"]
+    E --> G[("Redis Cluster")]
+    E --> H[("Postgres Aurora")]
+    F --> I[("S3 Bucket")]
+' />
 
 ---
 

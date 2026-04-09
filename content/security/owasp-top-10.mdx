@@ -111,13 +111,14 @@ db.query("SELECT * FROM users WHERE id = ?", [userId]);
 
 ## 🏗️ Secure Architecture
 
-<Mermaid chart={"flowchart LR\n" +
-"    User --> WAF[Web Application Firewall]\n" +
-"    WAF --> API\n" +
-"    API --> Auth[Auth Provider]\n" +
-"    API --> DB[(Database)]\n" +
-"    API --> Logs[(Centralized Logging System)]\n" +
-"\n"} />
+<Mermaid chart='flowchart LR
+    User --> WAF["Web Application Firewall"]
+    WAF --> API
+    API --> Auth["Auth Provider"]
+    API --> DB[("Database")]
+    API --> Logs[("Centralized Logging System")]
+
+' />
 
 ---
 

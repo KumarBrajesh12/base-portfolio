@@ -123,12 +123,11 @@ db.users.deleteOne({ name: "Brajesh" })
 
 ## 🏗️ Architecture
 
-<Mermaid chart={"flowchart LR\\n" +
-"    User --> App\\n" +
-"    App --> Primary[(Primary Node)]\\n" +
-"    Primary --> Secondary1[(Secondary Node)]\\n" +
-"    Primary --> Secondary2[(Secondary Node)]"
-} />
+<Mermaid chart='flowchart LR\
+    User --> App\
+    App --> Primary[("Primary Node")]\
+    Primary --> Secondary1[("Secondary Node")]\
+    Primary --> Secondary2[("Secondary Node")]' />
 
 ---
 

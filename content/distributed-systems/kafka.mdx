@@ -118,13 +118,14 @@ bin/kafka-console-consumer.sh \
 
 ## 🏗️ Architecture
 
-<Mermaid chart={"flowchart LR\n" +
-"    Producer --> Topic[(Kafka Topic)]\n" +
-"    Topic --> Partition1[(Partition 1)]\n" +
-"    Topic --> Partition2[(Partition 2)]\n" +
-"    Partition1 --> Consumer1\n" +
-"    Partition2 --> Consumer2\n" +
-"\n"} />
+<Mermaid chart='flowchart LR
+    Producer --> Topic[("Kafka Topic")]
+    Topic --> Partition1[("Partition 1")]
+    Topic --> Partition2[("Partition 2")]
+    Partition1 --> Consumer1
+    Partition2 --> Consumer2
+
+' />
 
 ---
 

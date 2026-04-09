@@ -82,12 +82,11 @@ Allows containers to communicate with each other and the outside world. Docker p
 ### Docker Build & Run Cycle
 This diagram shows how a Dockerfile becomes a running application in the cloud.
 
-<Mermaid chart={"graph LR;\n" +
-"    File[Dockerfile] -->|Build| Image[Docker Image]\n" +
-"    Image -->|Push| Hub[Docker Hub]\n" +
-"    Hub -->|Pull| Engine[Docker Engine]\n" +
-"    Engine -->|Run| Container[Running Container]\n" +
-"\n"} />
+<Mermaid chart='graph LR
+  File["Dockerfile"] -->|Build| Image["Docker Image"]
+  Image -->|Push| Hub["Docker Hub"]
+  Hub -->|Pull| Engine["Docker Engine"]
+  Engine -->|Run| Container["Running Container"]' />
 
 ---
 

@@ -78,18 +78,19 @@ sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
 
 ## 🏗️ Architecture
 
-<Mermaid chart={"flowchart TD\n" +
-"    Browser[Client/Browser] --> |1. Check Local Cache| OS[OS / Local Cache]\n" +
-"    OS --> |2. DNS Query| Resolver/ISP[Recursive DNS Resolver]\n" +
-"    Resolver/ISP --> |3. Query| Root[Root Nameserver (.)]\n" +
-"    Root --> |4. Points to TLD| Resolver/ISP\n" +
-"    Resolver/ISP --> |5. Query| TLD[TLD Nameserver (.com)]\n" +
-"    TLD --> |6. Points to Auth| Resolver/ISP\n" +
-"    Resolver/ISP --> |7. Query| Auth[Authoritative Nameserver]\n" +
-"    Auth --> |8. Returns IP| Resolver/ISP\n" +
-"    Resolver/ISP --> |9. Returns IP| OS\n" +
-"    OS --> |10. Returns IP| Browser\n" +
-"\n"} />
+<Mermaid chart='flowchart TD
+    Browser["Client/Browser"] --> |1. Check Local Cache| OS["OS / Local Cache"]
+    OS --> |2. DNS Query| Resolver/ISP["Recursive DNS Resolver"]
+    Resolver/ISP --> |3. Query| Root["Root Nameserver (.)"]
+    Root --> |4. Points to TLD| Resolver/ISP
+    Resolver/ISP --> |5. Query| TLD["TLD Nameserver (.com)"]
+    TLD --> |6. Points to Auth| Resolver/ISP
+    Resolver/ISP --> |7. Query| Auth["Authoritative Nameserver"]
+    Auth --> |8. Returns IP| Resolver/ISP
+    Resolver/ISP --> |9. Returns IP| OS
+    OS --> |10. Returns IP| Browser
+
+' />
 
 ---
 

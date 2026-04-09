@@ -101,12 +101,13 @@ sudo ufw enable
 
 ## 🏗️ Secure Architecture
 
-<Mermaid chart={"flowchart LR\n" +
-"    User --> WAF[Web Application Firewall]\n" +
-"    WAF --> Firewall[Network Firewall / VPC]\n" +
-"    Firewall --> App[Application Server]\n" +
-"    App --> DB[(Private Database)]\n" +
-"\n"} />
+<Mermaid chart='flowchart LR
+    User --> WAF["Web Application Firewall"]
+    WAF --> Firewall["Network Firewall / VPC"]
+    Firewall --> App["Application Server"]
+    App --> DB[("Private Database")]
+
+' />
 
 ---
 
