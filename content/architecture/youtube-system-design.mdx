@@ -1,0 +1,242 @@
+---
+title: Scalable Video Streaming Platform (System Design)
+category: Architecture
+description: Problem 4 - A system design deep dive into building a global video streaming platform like YouTube or Netflix.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a global video streaming platform like:
+*   YouTube
+*   Netflix
+
+**Users can:**
+*   Upload videos
+*   Stream videos instantly
+*   Like, comment, subscribe
+*   Watch in multiple resolutions (240p → 4K)
+
+### ✅ Functional Requirements
+*   Upload video
+*   Transcode video into multiple formats
+*   Stream video (adaptive bitrate)
+*   Search videos
+*   Like/comment/subscribe
+*   Recommendations (basic)
+
+### ⚙️ Non-Functional Requirements
+*   **Scale:** Billions of videos
+*   **Latency:** &lt;2s startup time
+*   **Availability:** 99.99%
+*   **Bandwidth efficiency:** High
+*   **Delivery:** Global
+
+### 🚧 Constraints
+*   Huge storage (PB/EB scale)
+*   High upload size (GBs per video)
+*   Network variability (mobile users)
+*   Encoding cost (CPU intensive)
+*   Low buffering required
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Video upload reliability** (Handling 5GB uploads without dropping).
+2.  **Encoding latency** (Waiting for videos to process).
+3.  **Storage cost** (Storing 5 different resolutions of massive blobs).
+4.  **CDN cache misses**
+5.  **Bandwidth spikes**
+6.  **Handling viral videos** ("Hot" partition problem).
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Idea:**
+*   Store videos in **chunks**.
+*   Use adaptive streaming protocol (**HLS/DASH**).
+*   Aggressively serve via a **CDN**.
+
+**Architecture Steps:**
+1.  **CDN** for video delivery
+2.  **Load balancer + API servers**
+3.  **Upload service**
+4.  **Object storage** (raw videos)
+5.  **Encoding pipeline**
+6.  **Chunking + multiple resolutions**
+7.  **Metadata DB**
+8.  **Cache layer**
+9.  **Search system**
+10. **Observability**
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM
+
+<Mermaid chart='flowchart LR
+
+    %% USER
+    U[Users] --> DNS
+    DNS --> CDN
+
+    %% STREAMING
+    CDN --> PLAYER[Video Player]
+
+    %% API
+    PLAYER --> LB
+    LB --> API1
+    LB --> API2
+
+    %% UPLOAD
+    API1 --> UPLOAD[Upload Service]
+    UPLOAD --> RAW[(Raw Storage)]
+    UPLOAD --> MQ[Kafka]
+
+    %% ENCODING
+    MQ --> ENCODER1
+    MQ --> ENCODER2
+
+    ENCODER1 --> PROCESSED[(Processed Storage)]
+    ENCODER2 --> PROCESSED
+
+    %% METADATA
+    API2 --> META[(Metadata DB)]
+    META --> REPLICA[(Read Replicas)]
+
+    %% CACHE
+    API2 --> CACHE[(Redis)]
+
+    %% SEARCH
+    API2 --> SEARCH[Search Engine]
+
+    %% OBSERVABILITY
+    API1 --> LOGS
+    API2 --> METRICS
+    METRICS --> ALERTS
+
+    %% NOTES
+    Note_CDN["Delivers video chunks<br/>Global low latency"] -.- CDN
+    Note_ENCODER1["Multi-resolution encoding"] -.- ENCODER1
+    Note_PROCESSED["Chunked video storage"] -.- PROCESSED
+    Note_CACHE["Cache metadata"] -.- CACHE
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 🎥 Upload Service
+*   Handles exceptionally large file uploads.
+*   **Supports:** Resume upload, chunked upload.
+*   👉 **Why:** Avoids total transmission failures if a network drops at 99%.
+
+### 🗂️ Object Storage (Raw)
+*   Stores the massive, original uncompressed video file.
+*   Highly durable (*S3-like*).
+*   Incredibly cheap compared to storing binaries in relational DBs.
+
+### ⚙️ Encoding Pipeline
+*   Converts video into: 240p, 480p, 720p, 1080p, 4K.
+*   Splits into chunks (e.g., 5–10 sec).
+*   👉 **CPU intensive:** Handled 100% asynchronously by backend workers.
+
+### 🧩 Chunking + HLS/DASH
+*   Video is split into segments.
+*   The video player automatically loads chunks dynamically depending on internet speed.
+*   👉 **Benefits:** Smooth playback, automatically adaptive visual quality.
+
+### 🌐 CDN (Content Delivery Network)
+*   The most critical component of modern streaming.
+*   Caches the small video chunks geographically near the users.
+*   👉 **Reduces:** Latency, and origin server bandwidth loads.
+
+### 🗄️ Metadata DB
+*   Stores strict text references: Video title, URL to Object Store, views, tags.
+*   Relational DB like PostgreSQL is preferred.
+
+### ⚡ Redis Cache
+*   Caches hot metadata (Trending lists, popular video specs).
+*   Exponentially faster API responses.
+
+### 🔎 Search Engine
+*   Enables full-text keyword search and video ranking.
+
+---
+
+## ⚙️ Data Flow
+
+### 📤 Upload Flow
+1. User securely uploads video.
+2. Video lands squarely in **raw object storage**.
+3. Upload API fires an **Event** into **Kafka**.
+4. Encoder workers aggressively process the raw video.
+5. Workers safely store exact chunks + resolutions into final storage.
+
+### ▶️ Streaming Flow
+1. User clicks video.
+2. Read API explicitly returns the metadata + **manifest playlist**.
+3. Video Player formally requests the specific chunks from the **CDN**.
+4. **CDN serves chunks** instantly.
+5. If miss → perfectly fetches from the origin storage and caches at the edge.
+
+---
+
+## 📊 Scaling Strategies
+*   **Storage Scaling:** Strict use of distributed object storage, NEVER block stores or SQL blobs.
+*   **CDN Scaling:** Utilize multi-CDN approach and global edge locations.
+*   **Encoding Scaling:** Scale parallel FFmpeg workers gracefully based on queue depth.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **Upload fails** | Implement persistent resume upload protocols |
+| **Encoder crash** | Strict retry job mechanism from Kafka |
+| **CDN miss** | Fetch gracefully from origin (increases lag but works) |
+| **DB failure** | Utilize synchronous Read Replicas |
+
+---
+
+## 🔐 Security Considerations
+*   **Signed URLs:** Strictly mandate to prevent unauthenticated video scraping.
+*   **DRM protection:** Mandate for premium TV/Movies.
+*   **Rate limiting:** Prevent malicious view inflaters.
+*   **HTTPS streaming:** Data-in-transit protection.
+
+---
+
+## 📈 Observability
+*   **Metrics:** Buffering rate, Playback errors, Initial load delay, CDN hit ratio.
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **CDN** | AWS CloudFront / Akamai / Fastly |
+| **Storage** | AWS S3 |
+| **Queue** | Kafka |
+| **Encoding** | FFmpeg / AWS Elemental MediaConvert |
+| **Cache** | Redis |
+| **DB** | PostgreSQL |
+| **Monitoring** | Prometheus + Grafana |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “We exclusively use chunk-based adaptive streaming (**HLS/DASH**).”
+*   “The **CDN layer** is critically important for actual viewing performance.”
+*   “Encoding is heavily intensive, so it occurs async via a **queue ecosystem**.”
+*   “Store massive videos strictly in **object storage**, never relational databases.”
+
+🔥 **Key trade-offs:**
+*   Storage cost vs processing redundancy
+*   Initial Latency vs visual quality
+*   Pre-encoding everything vs on-demand processing

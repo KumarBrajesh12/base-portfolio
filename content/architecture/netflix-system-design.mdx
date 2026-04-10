@@ -1,0 +1,256 @@
+---
+title: Scalable Recommendation System (System Design)
+category: Architecture
+description: Problem 10 - A deep dive into designing a large-scale recommendation system like Netflix or Amazon.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a recommendation system like:
+*   Netflix
+*   Amazon (product recommendations)
+
+**Users should see:**
+*   Personalized movie lists
+*   “Because you watched…”
+*   Trending / popular content
+
+### ✅ Functional Requirements
+*   Generate personalized recommendations
+*   Track user activity (watch, click, search)
+*   Rank content dynamically
+*   Support real-time + batch recommendations
+
+### ⚙️ Non-Functional Requirements
+*   **Latency:** &lt;150ms response
+*   **Scale:** 100M+ users
+*   **Availability:** 99.99%
+*   **Accuracy:** High-quality recommendations
+*   **Throughput:** Huge event ingestion
+
+### 🚧 Constraints
+*   Massive user activity data
+*   Complex ML models
+*   Cold start problem
+*   Real-time vs batch trade-off
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Processing huge data** (TBs/day)
+2.  **Real-time personalization**
+3.  **Model training cost**
+4.  **Data freshness**
+5.  **Ranking performance**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Idea:**
+*   Data pipeline + ML models + real-time serving
+
+**Split system into:**
+*   **Offline pipeline** (batch processing)
+*   **Online serving system** (low latency)
+
+**Architecture Steps:**
+1.  **Event ingestion** (user actions)
+2.  **Kafka stream**
+3.  **Data lake** (raw data)
+4.  **Batch processing** (Spark)
+5.  **ML model training**
+6.  **Feature store**
+7.  **Online serving** (API + cache)
+8.  **Ranking service**
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM (DETAILED)
+
+<Mermaid chart='flowchart LR
+
+    %% USER LAYER
+    U[Users - Web / Mobile] --> DNS[DNS Resolution]
+
+    %% EDGE
+    DNS --> CDN[CDN - Static Content]
+    CDN --> LB[Load Balancer]
+
+    %% APPLICATION
+    LB --> API1[API Server 1]
+    LB --> API2[API Server 2]
+
+    %% USER ACTIONS
+    API1 --> EVENTS[User Events Collector]
+    API2 --> EVENTS
+
+    EVENTS --> MQ[Kafka - Event Stream]
+
+    %% DATA PIPELINE
+    MQ --> DATALAKE[(Data Lake - Raw Data)]
+
+    DATALAKE --> BATCH[Batch Processing - Spark]
+
+    BATCH --> MODEL[ML Model Training]
+
+    MODEL --> FEATURE[(Feature Store)]
+
+    %% ONLINE SERVING
+    API1 --> RECO[Recommendation Service]
+    API2 --> RECO
+
+    RECO --> FEATURE
+    RECO --> CACHE[(Redis Cache)]
+
+    %% RANKING
+    RECO --> RANK[Ranking Service]
+
+    %% DATABASE
+    RECO --> DB[(Metadata DB)]
+    DB --> REPLICA[(Read Replicas)]
+
+    %% OBSERVABILITY
+    API1 --> LOGS[Centralized Logging]
+    API2 --> METRICS[Metrics System]
+
+    METRICS --> ALERTS[Alerting System]
+
+    %% NOTES
+    Note_EVENTS["Collects user actions<br/>(clicks, views, watch time)"] -.- EVENTS
+    Note_MQ["High-throughput ingestion<br/>Decouples pipeline"] -.- MQ
+    Note_DATALAKE["Stores raw events<br/>Huge scalable storage"] -.- DATALAKE
+    Note_BATCH["Processes large datasets<br/>Generates features"] -.- BATCH
+    Note_MODEL["Trains ML models<br/>Collaborative filtering / DL"] -.- MODEL
+    Note_FEATURE["Stores user/item features<br/>Used in real-time"] -.- FEATURE
+    Note_RECO["Generates recommendations<br/>Low latency API"] -.- RECO
+    Note_CACHE["Cache recommendations<br/>Fast response"] -.- CACHE
+    Note_RANK["Sorts by relevance<br/>Personalization logic"] -.- RANK
+    Note_ALERTS["Detect failures"] -.- ALERTS
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 📥 Event Collector
+*   **Captures:** Clicks, Watch time, Searches.
+*   👉 Highly robust throughput ingestion mechanism.
+
+### 📨 Kafka
+*   Streams raw user events seamlessly.
+*   Enables strictly real-time + heavy batch processing pipelines simultaneously.
+
+### 🗂️ Data Lake
+*   Stores raw structured and unstructured events.
+*   Cheap, extensively scalable storage (S3/HDFS).
+
+### ⚙️ Batch Processing (Spark)
+*   Aggressively processes huge datasets.
+*   **Generates:** Mathematical Features, Training datasets.
+
+### 🤖 ML Model Training
+*   **Models:** Collaborative filtering (Matrix Factorization), Deep learning.
+*   Continuously trains offline models using clean historical data.
+
+### 🧠 Feature Store
+*   **Stores:** User features, Item features.
+*   👉 Exposed and accessed securely in real-time.
+
+### ⚡ Recommendation Service
+*   Fetches dynamic features instantly.
+*   Generates candidate recommendations quickly.
+
+### 📊 Ranking Service
+*   Sorts deep results precisely based on:
+    *   Explicit Relevance
+    *   Broad Popularity
+    *   Strict Personalization
+
+### ⚡ Redis Cache
+*   Stores actively computed recommendations reliably.
+*   Strictly reduces computation latency overhead.
+
+---
+
+## ⚙️ Data Flow
+
+### 📥 Data Ingestion
+1.  User performs interaction action → API.
+2.  Action parsed as Event → **Kafka** log.
+3.  Event strictly stored in **Data lake**.
+
+### ⚙️ Offline Flow
+1.  Distributed **Batch processing**.
+2.  Heavily train ML models.
+3.  Continuously publish newly built states to **Feature Store**.
+
+### ⚡ Online Flow
+1.  User implicitly requests recommendations logic.
+2.  Recommendation API smoothly fetches features.
+3.  Instantly generate candidates vector list.
+4.  Rank returned results strictly.
+5.  Return responsive JSON arrays to User.
+
+---
+
+## 📊 Scaling Strategies
+*   **Data Scaling:** Disparate distributed cheap data storage (Lake).
+*   **Compute Scaling:** Infinitely scalable horizontal Spark compute clusters.
+*   **Serving Scaling:** Hard edge Cache + strictly stateless APIs.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **Kafka down** | Extensive retry queue mechanism |
+| **Model failure** | Graceful fallback default popularity rules |
+| **Cache miss** | Rapid minimal compute directly on demand |
+| **DB failure** | Resilient seamless switch to Replicas |
+
+---
+
+## 🔐 Security Considerations
+*   **Data privacy** (Must mask/anonymize user behavior strictly under GDPR/CCPA).
+*   **Access control:** Secure internal lake endpoints.
+*   **Secure APIs:** Restrict external access scraping heavily.
+
+---
+
+## 📈 Observability
+*   **Metrics:**
+    *   Recommendation exact latency.
+    *   CTR (active click-through rate ratios).
+    *   Model precision and accuracy decay (drift).
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **Queue** | Kafka |
+| **Processing** | Apache Spark |
+| **Cache** | Redis |
+| **DB** | Cassandra |
+| **ML** | TensorFlow / PyTorch |
+| **Monitoring** | Prometheus + Grafana |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “Always definitively **separate offline and online** data-flow systems.”
+*   “Extensively use a **Feature store** specifically to support real-time inference.”
+*   “Consistently **Cache recommendations** for guaranteed rendering speed.”
+*   “A distinct **Ranking layer** is incredibly critical for accuracy.”
+
+🔥 **Trade-offs:**
+*   Machine learning Accuracy vs Response Latency
+*   Batch throughput generation vs Real-time context personalization
+*   Infrastructure Machine Cost vs Algorithmic Performance gain

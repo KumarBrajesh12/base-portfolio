@@ -1,0 +1,256 @@
+---
+title: Scalable E-commerce System (System Design)
+category: Architecture
+description: Problem 9 - A deep dive into designing a large-scale e-commerce platform like Amazon.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a large-scale e-commerce platform like:
+*   Amazon
+
+**Users can:**
+*   Browse/search products
+*   Add to cart
+*   Place orders
+*   Make payments
+*   Track orders
+
+### ✅ Functional Requirements
+*   Product catalog (view/search)
+*   Cart management
+*   Order placement
+*   Payment processing
+*   Inventory management
+*   Order tracking
+
+### ⚙️ Non-Functional Requirements
+*   **Scale:** 100M+ users
+*   **Latency:** &lt;200ms for browsing
+*   **Availability:** 99.99%
+*   **Consistency:** Strong for payments/orders
+*   **Reads:** High read-heavy system
+
+### 🚧 Constraints
+*   Flash sales (traffic spikes)
+*   Inventory consistency
+*   Payment reliability
+*   High product catalog size
+*   Distributed systems
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Inventory overselling**
+2.  **Cart synchronization**
+3.  **Payment failures**
+4.  **High read traffic on catalog**
+5.  **Distributed transactions**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Idea:**
+*   **Microservices architecture:**
+    *   Catalog Service
+    *   Cart Service
+    *   Order Service
+    *   Payment Service
+    *   Inventory Service
+*   **Use:**
+    *   Cache (Redis)
+    *   Queue (Kafka)
+    *   Search (Elasticsearch)
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM (DETAILED)
+
+<Mermaid chart='flowchart LR
+
+    %% USER LAYER
+    U[Users - Web / Mobile] --> DNS[DNS Resolution]
+
+    %% EDGE
+    DNS --> CDN[CDN - Static + Images]
+    CDN --> LB[Load Balancer]
+
+    %% APPLICATION
+    LB --> API1[API Gateway / Server 1]
+    LB --> API2[API Gateway / Server 2]
+
+    %% SERVICES
+    API1 --> CATALOG[Catalog Service]
+    API2 --> CART[Cart Service]
+
+    API1 --> ORDER[Order Service]
+    API2 --> PAYMENT[Payment Service]
+
+    API1 --> INVENTORY[Inventory Service]
+
+    %% CACHE
+    CATALOG --> CACHE[(Redis Cache)]
+    CART --> CACHE
+
+    %% SEARCH
+    CATALOG --> SEARCH[Search Engine]
+
+    %% DATABASES
+    CATALOG --> DB1[(Product DB)]
+    CART --> DB2[(Cart DB)]
+    ORDER --> DB3[(Order DB)]
+    PAYMENT --> DB4[(Payment DB)]
+    INVENTORY --> DB5[(Inventory DB)]
+
+    %% ASYNC PROCESSING
+    ORDER --> MQ[Kafka]
+
+    MQ --> WORKER1[Worker - Order Processing]
+    MQ --> WORKER2[Worker - Notifications]
+
+    WORKER1 --> INVENTORY
+    WORKER2 --> NOTIF[Notification Service]
+
+    %% OBSERVABILITY
+    API1 --> LOGS[Centralized Logging]
+    API2 --> METRICS[Metrics System]
+
+    METRICS --> ALERTS[Alerting System]
+
+    %% NOTES
+    Note_CDN["Serves images + static assets<br/>Reduces latency"] -.- CDN
+    Note_CATALOG["Handles product browsing<br/>Read-heavy service"] -.- CATALOG
+    Note_CACHE["Cache product + cart data<br/>Reduces DB load"] -.- CACHE
+    Note_SEARCH["Fast product search<br/>Full-text queries"] -.- SEARCH
+    Note_ORDER["Handles order lifecycle"] -.- ORDER
+    Note_INVENTORY["Prevents overselling<br/>Critical consistency"] -.- INVENTORY
+    Note_PAYMENT["Handles transactions<br/>Must be reliable"] -.- PAYMENT
+    Note_MQ["Async order processing"] -.- MQ
+    Note_NOTIF["Sends email/SMS updates"] -.- NOTIF
+    Note_ALERTS["Detect failures"] -.- ALERTS
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 🛍️ Catalog Service
+*   Handles product browsing
+*   Highly read-heavy
+*   Uses incredibly aggressive edge cache + search
+
+### 🛒 Cart Service
+*   Stores user cart temporally
+*   Often stored directly in Redis (fast access, acceptable volatility)
+
+### 📦 Order Service
+*   Creates orders
+*   Coordinates comprehensively with:
+    *   Inventory
+    *   Payment
+
+### 💳 Payment Service
+*   Handles monetary transactions
+*   Must be:
+    *   **Idempotent:** Deduplicate charge operations
+    *   **Secure:** PCI DSS compliant
+
+### 📊 Inventory Service (Critical)
+*   Tracks exact stock quantities
+*   Strictly prevents overselling
+*   👉 **Techniques:** Optimistic locking, Reservation system (saga patterns)
+
+### 🔎 Search Engine (Elasticsearch)
+*   Enables extremely fast filtering and categorization
+*   Powers intelligent product Ranking
+
+### 📨 Kafka
+*   Handles highly scalable async workflows:
+    *   Order confirmation
+    *   Notifications / Emails
+
+---
+
+## ⚙️ Data Flow
+
+### 🛒 Add to Cart
+1. User interacts with Cart Service via API.
+2. Store temporary cart items heavily in Redis.
+
+### 📦 Order Flow
+1. User places order constraints.
+2. **Order Service coordinates:**
+    *   Check inventory explicitly.
+    *   Reserve strictly in-stock items.
+    *   Trigger Payment cleanly.
+    *   Confirm Order success.
+3. Finally, fire an Event → **Kafka** to handle analytics and async notifications.
+
+### 🔍 Search Flow
+1. User enters keywords.
+2. Query is routed to the robust **Search Engine**.
+3. Return ranked and filtered results.
+
+---
+
+## 📊 Scaling Strategies
+*   **Catalog Scaling:** Heavy Cache dependency + Edge CDN images.
+*   **DB Scaling:** Separate microservice architectural DBs (Polygloy persistence), Sharding heavily trafficked tables like Orders.
+*   **Traffic Scaling:** Auto-scale stateless API layer depending directly on CPU/Request count queues.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **Payment fail** | Retry automatically / gracefully rollback reservation |
+| **Inventory fail** | Promptly release locked stock (Saga cancellation) |
+| **DB crash** | Seamless failover to native synchronous Replicas |
+| **Service crash** | Decouple calls → Retry safely via Kafka |
+
+---
+
+## 🔐 Security Considerations
+*   **Secure payments:** Strict PCI DSS compliance.
+*   **JWT authentication:** Secure session management.
+*   **Rate limiting:** Prevent malicious scraping of products.
+*   **Fraud detection:** Async ML modeling pipeline parsing orders.
+
+---
+
+## 📈 Observability
+*   **Metrics:**
+    *   Order success rate
+    *   Active Payment failures
+    *   Inventory mismatches / Oversells
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **Cache** | Redis |
+| **Queue** | Kafka |
+| **Search** | Elasticsearch |
+| **DB** | PostgreSQL / DynamoDB |
+| **CDN** | AWS CloudFront |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “Always use **microservices** for strict separation of concerns in e-commerce.”
+*   “Inventory **consistency** is critically important to prevent massive refunds.”
+*   “Heavy use of **async processing** (Kafka) is required for the massive order workflow.”
+*   “Aggressive **caching** specifically for the catalog saves the database.”
+
+🔥 **Trade-offs:**
+*   Consistency vs Availability
+*   Microservice Latency overhead vs Application Correctness
+*   Development Complexity vs Infrastructure Scalability

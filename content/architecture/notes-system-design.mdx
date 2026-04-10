@@ -1,0 +1,259 @@
+---
+title: Scalable Real-Time Notes SaaS (System Design)
+category: Architecture
+description: Problem 1 - A system design deep dive into building a scalable, real-time notes application like Notion or Google Docs Lite.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+You are building a multi-tenant SaaS Notes Application:
+*   Users can create, edit, delete notes
+*   Notes sync across devices in real-time
+*   Supports millions of users globally
+*   **Similar to:** Google Keep (simple) or Notion (collaborative)
+
+### ✅ Functional Requirements
+*   User authentication (signup/login)
+*   Create / Read / Update / Delete notes
+*   Real-time updates (multi-device sync)
+*   Search notes
+*   Share notes (optional collaboration)
+*   Offline support (sync later)
+
+### ⚙️ Non-Functional Requirements
+*   **Scalability:** 10M+ users
+*   **Low latency:** &lt;100ms reads
+*   **High availability:** 99.9%+
+*   **Consistency:** Eventual (real-time sync tolerance)
+*   **Durability:** No data loss
+*   **Access:** Global
+
+### 🚧 Constraints
+*   High read/write traffic
+*   Real-time sync (WebSockets)
+*   Large note content (text blobs)
+*   Burst traffic (peak hours)
+*   Multi-region users
+
+---
+
+## ❌ Challenges / Bottlenecks
+
+1.  **DB overload** (millions of reads/writes)
+2.  **Real-time sync complexity**
+3.  **Cache invalidation**
+4.  **Search scalability**
+5.  **Hot users** (frequent updates)
+6.  **Network latency** (global users)
+7.  **Write conflicts** (multi-device edits)
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Step-by-step Architecture:**
+
+1.  **DNS + CDN**: Serve static assets globally
+2.  **Load Balancer**: Distribute traffic across app servers
+3.  **Stateless App Servers**: Handle API + WebSocket connections
+4.  **Cache (Redis)**: Fast reads for notes
+5.  **Database Layer**: Primary DB (writes) and Read replicas (reads)
+6.  **Sharding**: Partition users across DBs
+7.  **Message Queue**: Handle async events (Kafka)
+8.  **Workers**: Sync updates, indexing
+9.  **Search Engine**: Full-text search (Elasticsearch)
+10. **Observability Stack**: Logs, metrics, alerts
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM
+
+<Mermaid chart='flowchart LR
+
+    %% USER LAYER
+    U[Users - Web / Mobile] --> DNS[DNS Resolution]
+
+    %% EDGE
+    DNS --> CDN[CDN - Static Content]
+    CDN --> LB[Load Balancer]
+
+    %% APP LAYER
+    LB --> APP1[App Server 1 - Stateless]
+    LB --> APP2[App Server 2 - Stateless]
+
+    %% CACHE
+    APP1 -->|Read| CACHE[(Redis Cache)]
+    APP2 -->|Read| CACHE
+    CACHE -->|Miss| DBP[(Primary DB)]
+
+    APP1 -->|Write| DBP
+    APP2 -->|Write| DBP
+
+    %% DB
+    DBP --> DBR[(Read Replicas)]
+    DBP --> SHARD1[(Shard 1)]
+    DBP --> SHARD2[(Shard 2)]
+
+    %% REAL-TIME
+    APP1 --> WS[WebSocket Gateway]
+    APP2 --> WS
+    WS --> U
+
+    %% ASYNC
+    APP1 --> MQ[Message Queue]
+    APP2 --> MQ
+
+    MQ --> WORKER1[Worker - Sync]
+    MQ --> WORKER2[Worker - Indexing]
+
+    WORKER1 --> DBP
+    WORKER2 --> SEARCH[Search Engine]
+
+    %% OBSERVABILITY
+    APP1 --> LOGS[Logging]
+    APP2 --> METRICS[Metrics]
+    METRICS --> ALERTS[Alerts]
+
+    %% NOTES
+    Note_CACHE["Hot notes cached<br/>Reduces DB reads"] -.- CACHE
+    Note_WS["Real-time sync<br/>Multi-device updates"] -.- WS
+    Note_MQ["Async sync + indexing"] -.- MQ
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 🌐 CDN
+*   Caches static assets (JS, CSS)
+*   Reduces latency globally
+*   *Trade-off:* cache invalidation complexity
+
+### ⚖️ Load Balancer
+*   Routes traffic to healthy servers
+*   **Types:** L7 (HTTP), L4 (TCP)
+*   *Example:* AWS ALB
+
+### 🧠 App Servers (Stateless)
+*   Handle APIs + WebSockets
+*   Stateless → easy horizontal scaling
+*   Store session in Redis/JWT
+
+### ⚡ Redis Cache
+*   Stores frequently accessed notes
+*   Reduces DB load drastically
+*   *Trade-off:* Cache inconsistency risk
+
+### 🗄️ Database (Primary + Replica)
+*   Primary → writes
+*   Replicas → reads
+*   *Trade-off:* Replication lag
+
+### 🔀 Sharding
+*   Split DB by userId
+*   Improves scalability
+*   *Trade-off:* Complex queries
+
+### 📨 Kafka (Message Queue)
+*   Handles async events: Note updates, Sync events
+*   Prevents system overload
+
+### ⚙️ Workers
+*   Process background jobs: Search indexing, Notifications
+
+### 🔎 Search Engine (Elasticsearch)
+*   Enables full-text search and extremely fast queries
+
+### 📊 Observability
+*   Logs + metrics + tracing
+*   Detect failures early
+
+---
+
+## ⚙️ Data Flow
+
+### 📖 Read Flow
+1.  **User** → CDN
+2.  **CDN** → Load Balancer
+3.  **LB** → App Server
+4.  **App** → Redis
+    *   *If hit:* return
+    *   *If miss:* Query DB replica → Cache result in Redis → Return
+
+### ✍️ Write Flow
+1.  **User** updates note
+2.  **App** → DB Primary
+3.  **App** → Kafka (event)
+4.  **Kafka** → Workers
+5.  **Workers**: Update search index, Sync other devices via WebSockets
+
+---
+
+## 📊 Scaling Strategies
+
+*   **Horizontal Scaling:** Add more app servers
+*   **Auto Scaling:** Based on CPU / traffic
+*   **DB Scaling:** Read replicas, Sharding
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Strategy |
+| :--- | :--- |
+| **DB down** | Failover to replica |
+| **Cache down** | Fallback to DB |
+| **App crash** | LB reroutes |
+| **Kafka down** | Retry + DLQ (Dead Letter Queue) |
+
+---
+
+## 🔐 Security Considerations
+
+*   **JWT authentication:** Secure session management
+*   **OAuth:** Quick sign-in (Google login)
+*   **Rate limiting:** Prevent API abuse and DDoS
+*   **HTTPS everywhere:** Encrypt data in transit
+*   **API Gateway:** For strict access control
+
+---
+
+## 📈 Observability
+
+*   **Logging** → request tracing
+*   **Metrics** → CPU, latency
+*   **Monitoring** → dashboards
+*   **Alerts** → PagerDuty
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **CDN** | Cloudflare / AWS CloudFront |
+| **LB** | AWS ALB |
+| **App** | Node.js (ECS / Kubernetes) |
+| **Cache** | Redis |
+| **DB** | PostgreSQL / DynamoDB |
+| **Queue** | Kafka |
+| **Search** | Elasticsearch |
+| **Monitoring** | Prometheus + Grafana |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “I’ll start with a simple system, then scale.”
+*   “Use caching to radically reduce DB load.”
+*   “Introduce replication and sharding as capacity grows.”
+*   “Use async processing via message queues.”
+*   “Handle failures gracefully with redundancy.”
+
+🔥 **Mention trade-offs explicitly:**
+*   Consistency vs latency
+*   Cache invalidation complexity
+*   Replication lag

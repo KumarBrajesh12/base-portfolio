@@ -1,0 +1,208 @@
+---
+title: Scalable API Rate Limiter (System Design)
+category: Architecture
+description: Problem 14 - A deep dive into designing a scalable API Rate Limiter to aggressively prevent abuse.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a rate limiting system used in:
+*   Stripe (API protection)
+*   Amazon (prevent abuse)
+
+**System should:**
+*   Limit API requests per user/IP
+*   Prevent abuse & DDoS
+*   Support different rate limits (per API, per user tier)
+
+### ✅ Functional Requirements
+*   Limit requests (e.g., 100 req/min)
+*   Support:
+    *   Per user
+    *   Per IP
+    *   Per API key
+*   Burst handling (short spikes allowed)
+*   Return proper error (`429 Too Many Requests`)
+
+### ⚙️ Non-Functional Requirements
+*   **Latency:** &lt;5ms (critical path)
+*   **Scalability:** Millions of requests/sec
+*   **Availability:** 99.99%
+*   **Accuracy:** No over-limit allowed
+
+### 🚧 Constraints
+*   Distributed system (multiple servers)
+*   Need centralized rate tracking
+*   High performance requirement
+*   Must not slow down APIs
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Synchronizing counters across servers**
+2.  **Avoiding race conditions**
+3.  **High read/write on counters**
+4.  **Handling bursts efficiently**
+5.  **Distributed consistency**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Algorithms:**
+1.  **Token Bucket** (*best*)
+2.  **Leaky Bucket**
+3.  **Fixed Window**
+4.  **Sliding Window**
+
+👉 **Use Token Bucket in production**
+
+**Core Idea (Token Bucket)**
+*   Each user has tokens.
+*   Request consumes token.
+*   Tokens uniquely refill over time.
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM (DETAILED)
+
+<Mermaid chart='flowchart LR
+
+    %% USER
+    U[Users / Clients] --> DNS[DNS Resolution]
+
+    %% EDGE
+    DNS --> CDN[CDN]
+    CDN --> LB[Load Balancer]
+
+    %% API GATEWAY
+    LB --> GATEWAY[API Gateway]
+
+    %% RATE LIMIT SERVICE
+    GATEWAY --> RL[Rate Limiter Service]
+
+    %% STORAGE
+    RL --> CACHE[(Redis - Counters Store)]
+
+    %% CONFIG
+    RL --> CONFIG[(Rate Limit Config DB)]
+
+    %% APPLICATION
+    GATEWAY --> API1[App Server 1]
+    GATEWAY --> API2[App Server 2]
+
+    %% FALLBACK
+    RL --> FALLBACK[Local Cache / In-Memory]
+
+    %% OBSERVABILITY
+    API1 --> LOGS[Centralized Logging]
+    API2 --> METRICS[Metrics System]
+
+    METRICS --> ALERTS[Alerting System]
+
+    %% NOTES
+    Note_GATEWAY["First entry point<br/>Applies rate limiting"] -.- GATEWAY
+    Note_RL["Applies token bucket logic<br/>Decides allow/deny"] -.- RL
+    Note_CACHE["Stores counters<br/>Fast atomic operations"] -.- CACHE
+    Note_CONFIG["Stores rate limits<br/>(per user/API)"] -.- CONFIG
+    Note_FALLBACK["Used if Redis fails"] -.- FALLBACK
+    Note_ALERTS["Detect abuse patterns"] -.- ALERTS
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 🚪 API Gateway
+*   First layer
+*   Applies rate limiting logic heavily *before* hitting backend servers.
+
+### 🧠 Rate Limiter Service
+*   **Core logic:**
+    *   Check available tokens
+    *   Explicitly Allow/deny request mathematically
+
+### ⚡ Redis (Critical)
+*   **Stores:** Live counters, Token buckets directly mapped.
+*   👉 **Why Redis?** Extremely fast memory execution, strict Atomic operations (`INCR`).
+
+### ⚙️ Config DB
+*   **Stores:** Exact limits per user/API.
+*   Acts as a durable source for completely dynamic configs.
+
+### 💡 Token Bucket Algorithm
+*   **Bucket size** = absolute max burst size.
+*   **Refill rate** = static mathematical tokens/sec.
+*   👉 **Example:** 100 tokens/min. Each valid request actively consumes 1.
+
+---
+
+## ⚙️ Data Flow
+
+### 🚦 Request Flow
+1. **Request** hits strictly → API Gateway.
+2. Gateway immediately queries → **Rate Limiter**.
+3. Evaluate **Redis states**:
+    *   *Token available* → allow.
+    *   *No token available* → explicitly reject (`429`).
+4. If uniquely allowed, seamlessly forward payload securely to App API.
+
+---
+
+## 📊 Scaling Strategies
+*   **Redis Scaling:** Memory Cluster modes, Partition broadly by `userId` / API key sets.
+*   **API Scaling:** Totally stateless microservices.
+*   **Gateway Scaling:** Uninhibited horizontal scaling safely.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **Redis down** | Local memory fallback / Local cache |
+| **Config DB down** | Safe default cached local configurations |
+| **RL service down** | Strategically Fail-open natively or fail-closed defensively |
+
+---
+
+## 🔐 Security Considerations
+*   Prevent DDoS botnets actively.
+*   Dynamically configure unique Rate limits partitioned per IP/user securely.
+*   Guard sensitive financial/core APIs strictly tightly.
+
+---
+
+## 📈 Observability
+*   **Metrics:**
+    *   Rate limit hits throughput.
+    *   Total rejected requests aggregates.
+    *   Malicious identified Abuse patterns natively.
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **Cache** | Redis |
+| **Gateway** | NGINX / AWS API Gateway |
+| **DB** | PostgreSQL |
+| **Monitoring** | Prometheus + Grafana |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “The **Token bucket algorithm** is robust and explicitly best for smooth burst handling.”
+*   “We precisely use **Redis** uniquely for complex extremely fast atomic counters.”
+*   “Always definitively apply rate limiting early reliably at the **API Gateway**.”
+*   “A rigid native **Fallback strategy** specifically for failure modes operates seamlessly and is extremely important.”
+
+🔥 **Trade-offs:**
+*   Counter Accuracy guarantees vs Mathematical Memory performance impact.
+*   Strict fixed boundaries vs Flexible moving limits securely.
+*   Caching node Cost scaling vs Guaranteed cluster reliability.

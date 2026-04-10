@@ -1,0 +1,257 @@
+---
+title: Scalable Chat System (System Design)
+category: Architecture
+description: Problem 6 - A deep dive into designing a scalable chat system and instant messaging platform like WhatsApp or Telegram.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a real-time messaging system like:
+*   WhatsApp
+*   Telegram
+
+**Users can:**
+*   Send/receive messages instantly
+*   See delivery & read receipts
+*   Send media (images/videos)
+*   Chat 1:1 or in groups
+*   Work even when offline (sync later)
+
+### ✅ Functional Requirements
+*   Send/receive messages (1:1 + group)
+*   Message status: Sent, Delivered, Read
+*   Online/offline support
+*   Push notifications
+*   Media sharing
+
+### ⚙️ Non-Functional Requirements
+*   **Latency:** &lt;50ms delivery
+*   **Scale:** 100M+ users
+*   **Availability:** 99.99%
+*   **Durability:** No message loss
+*   **Ordering:** Messages in correct order
+
+### 🚧 Constraints
+*   High write throughput (messages/sec)
+*   Mobile network instability
+*   Offline users
+*   Message ordering complexity
+*   Global distribution
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Message delivery guarantees**
+2.  **Handling offline users**
+3.  **Ordering messages across devices**
+4.  **Scaling WebSocket connections**
+5.  **Media storage**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Idea:**
+*   Use **WebSockets** for real-time
+*   Use **Kafka** for durability & ordering
+*   Store messages in **NoSQL DB**
+*   Use **push notifications** for offline users
+
+**Architecture Steps:**
+1.  **CDN + DNS**
+2.  **Load Balancer**
+3.  **WebSocket Gateway**
+4.  **Chat Service**
+5.  **Kafka** (message queue)
+6.  **Message DB** (NoSQL)
+7.  **Redis** (presence + cache)
+8.  **Notification Service**
+9.  **Media storage**
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM (DETAILED)
+
+<Mermaid chart='flowchart LR
+
+    %% USER LAYER
+    U1[User A - Mobile/Web] --> DNS[DNS Resolution]
+    U2[User B - Mobile/Web] --> DNS
+
+    %% EDGE
+    DNS --> CDN[CDN - Media + Static]
+    CDN --> LB[Load Balancer]
+
+    %% REAL-TIME LAYER
+    LB --> WS1[WebSocket Server 1]
+    LB --> WS2[WebSocket Server 2]
+
+    %% CHAT SERVICE
+    WS1 --> CHAT[Chat Service]
+    WS2 --> CHAT
+
+    %% PRESENCE
+    CHAT --> PRESENCE[(Redis - Online Status)]
+
+    %% MESSAGE FLOW
+    CHAT --> MQ[Kafka - Message Queue]
+
+    %% CONSUMERS
+    MQ --> MSGWORKER1[Worker - Persist Messages]
+    MQ --> MSGWORKER2[Worker - Deliver Messages]
+
+    %% DATABASE
+    MSGWORKER1 --> MSGDB[(Message DB - NoSQL)]
+    MSGDB --> REPLICA[(Read Replicas)]
+
+    %% DELIVERY
+    MSGWORKER2 --> WS1
+    MSGWORKER2 --> WS2
+
+    %% OFFLINE FLOW
+    MSGWORKER2 --> NOTIF[Notification Service]
+
+    %% MEDIA
+    CHAT --> MEDIA[(Object Storage - Media)]
+    MEDIA --> CDN
+
+    %% CACHE
+    CHAT --> CACHE[(Redis Cache)]
+
+    %% OBSERVABILITY
+    WS1 --> LOGS[Centralized Logging]
+    WS2 --> METRICS[Metrics System]
+    METRICS --> ALERTS[Alerting System]
+
+    %% NOTES
+    Note_WS1["Maintains persistent connections<br/>Real-time messaging"] -.- WS1
+    Note_CHAT["Core business logic<br/>Routing messages"] -.- CHAT
+    Note_MQ["Ensures durability<br/>Maintains ordering"] -.- MQ
+    Note_MSGDB["Stores chat history<br/>Highly scalable NoSQL"] -.- MSGDB
+    Note_PRESENCE["Tracks online/offline users"] -.- PRESENCE
+    Note_NOTIF["Push notifications<br/>For offline users"] -.- NOTIF
+    Note_MEDIA["Stores images/videos<br/>Delivered via CDN"] -.- MEDIA
+    Note_CACHE["Fast recent chats<br/>Reduces DB load"] -.- CACHE
+    Note_ALERTS["Detect failures<br/>Trigger alerts"] -.- ALERTS
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 🔌 WebSocket Servers
+*   Persistent connection
+*   Real-time bidirectional messaging
+*   **Challenge:** millions of connections
+*   👉 **Solution:** Connection sharding, Sticky sessions
+
+### 🧠 Chat Service
+*   Validates messages
+*   Routes messages to correct user
+*   Publishes heavily to Kafka
+
+### 📨 Kafka (Critical Component)
+*   **Guarantees:**
+    *   Ordering (partition by `user` / `chatId`)
+    *   Durability
+*   👉 **Key insight:** Partition by `chatId` → strictly ensures message order
+
+### 🗄️ Message DB (NoSQL)
+*   **Stores:** Chat history
+*   👉 **Why NoSQL?** High write throughput, Flexible schema. Example: Cassandra / DynamoDB
+
+### ⚡ Redis (Presence + Cache)
+*   **Tracks:** Online users (Presence)
+*   **Stores:** Fast recent chats to prevent DB abuse
+
+### 🔔 Notification Service
+*   Sends push notifications
+*   Used flawlessly when the target user is completely offline
+
+### 🗂️ Media Storage
+*   Stores raw images/videos
+*   Perfectly delivered via the global CDN
+
+---
+
+## ⚙️ Data Flow
+
+### 💬 Message Send Flow
+1. User A sends message.
+2. **WebSocket** → **Chat Service**
+3. **Chat Service** → **Kafka**
+4. **Kafka** → **Workers**
+5. **Worker:** Save directly to DB, and explicitly Deliver to User B.
+
+### 📩 Delivery Flow
+*   **If User B online:** Send securely via WebSocket.
+*   **If offline:** Store permanently in DB + Send push notification to wake device.
+
+### 📖 Read Flow
+1. User strictly opens chat.
+2. Fetch immediate recent messages from **Redis**.
+3. Older messages seamlessly fall back to **DB**.
+
+---
+
+## 📊 Scaling Strategies
+*   **WebSocket Scaling:** Horizontal scaling coupled with intelligent connection partitioning.
+*   **Kafka Scaling:** Map topics effectively, partition by `chatId`.
+*   **DB Scaling:** Aggressively shard horizontally by `userId`/`chatId`.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **WS crash** | Devices auto-reconnect |
+| **Kafka down** | Internal retry buffers + replication guarantees |
+| **DB failure** | Graceful failover to Replicas |
+| **Message loss** | Entirely eliminated by Kafka persistence log |
+
+---
+
+## 🔐 Security Considerations
+*   **End-to-end encryption (E2EE):** Highly mandatory.
+*   **JWT authentication**
+*   **Secure media URLs**
+*   **Rate limiting**
+
+---
+
+## 📈 Observability
+*   **Metrics to Track:**
+    *   Message latency
+    *   Delivery success rate
+    *   Active connections capacity
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **WebSocket** | Socket.IO |
+| **Queue** | Kafka |
+| **DB** | Cassandra / DynamoDB |
+| **Cache** | Redis |
+| **Storage** | AWS S3 |
+| **Notifications** | Firebase |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “Partition Kafka strictly by `chatId` to guarantee absolute message ordering.”
+*   “Persistent **WebSockets** naturally handle real-time delivery.”
+*   “System-native **Push notifications** wake up offline users.”
+*   “NoSQL DB ensures we survive aggressively high write throughput.”
+
+🔥 **Trade-offs:**
+*   Consistency vs availability
+*   Latency vs durability
+*   Storage cost vs query performance

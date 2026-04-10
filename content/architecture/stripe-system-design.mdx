@@ -1,0 +1,238 @@
+---
+title: Scalable Payment System (System Design)
+category: Architecture
+description: Problem 11 - A deep dive into designing a scalable and strictly consistent payment processing system like Stripe or PayPal.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a secure payment processing system like:
+*   Stripe
+*   PayPal
+
+**Supports:**
+*   Online payments (cards, UPI, wallets)
+*   Payment authorization & capture
+*   Refunds
+*   Transaction history
+*   Fraud detection
+
+### ✅ Functional Requirements
+*   Initiate payment
+*   Authorize payment
+*   Capture/settle payment
+*   Refund transactions
+*   Maintain transaction logs
+*   Handle retries safely
+
+### ⚙️ Non-Functional Requirements
+*   **Consistency:** Strong (money involved)
+*   **Latency:** &lt;300ms
+*   **Availability:** 99.999%
+*   **Idempotency:** No duplicate charges
+*   **Security:** PCI-DSS compliant
+
+### 🚧 Constraints
+*   External payment gateways
+*   Network failures
+*   Double charge risk
+*   Fraud attempts
+*   Distributed transactions
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Ensuring exactly-once processing**
+2.  **Handling retries safely**
+3.  **External dependency failures**
+4.  **Maintaining transaction consistency**
+5.  **Fraud detection in real-time**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Ideas:**
+*   **Idempotency keys** (critical)
+*   **State machine** for payments
+*   **Saga pattern** (distributed transactions)
+*   Async processing via **Kafka**
+
+**Payment States:**
+`INITIATED` → `AUTHORIZED` → `CAPTURED` → `SETTLED` (or `FAILED`)
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM (DETAILED)
+
+<Mermaid chart='flowchart LR
+
+    %% USER LAYER
+    U[Users / Clients] --> DNS[DNS Resolution]
+
+    %% EDGE
+    DNS --> CDN[CDN]
+    CDN --> LB[Load Balancer]
+
+    %% API LAYER
+    LB --> API1[API Gateway / Server 1]
+    LB --> API2[API Gateway / Server 2]
+
+    %% PAYMENT CORE
+    API1 --> PAY[Payment Service]
+    API2 --> PAY
+
+    %% IDEMPOTENCY
+    PAY --> IDEMP[(Idempotency Store - Redis)]
+
+    %% TRANSACTION DB
+    PAY --> TXNDB[(Transaction DB)]
+    TXNDB --> REPLICA[(Read Replicas)]
+
+    %% EXTERNAL GATEWAY
+    PAY --> GATEWAY[External Payment Gateway]
+
+    %% ASYNC PROCESSING
+    PAY --> MQ[Kafka - Payment Events]
+
+    MQ --> WORKER1[Worker - Settlement]
+    MQ --> WORKER2[Worker - Notifications]
+
+    WORKER1 --> BANK[Bank / Settlement System]
+    WORKER2 --> NOTIF[Notification Service]
+
+    %% FRAUD DETECTION
+    PAY --> FRAUD[Fraud Detection Service]
+
+    %% CACHE
+    PAY --> CACHE[(Redis Cache)]
+
+    %% OBSERVABILITY
+    API1 --> LOGS[Centralized Logging]
+    API2 --> METRICS[Metrics System]
+
+    METRICS --> ALERTS[Alerting System]
+
+    %% NOTES
+    Note_PAY["Core payment logic<br/>Manages state transitions"] -.- PAY
+    Note_IDEMP["Prevent duplicate payments<br/>Ensures idempotency"] -.- IDEMP
+    Note_TXNDB["Stores transactions<br/>Strong consistency required"] -.- TXNDB
+    Note_GATEWAY["External dependency<br/>Bank/card processing"] -.- GATEWAY
+    Note_MQ["Async workflows<br/>Decouples system"] -.- MQ
+    Note_WORKER1["Handles settlement"] -.- WORKER1
+    Note_FRAUD["Detect suspicious activity"] -.- FRAUD
+    Note_ALERTS["Detect failures quickly"] -.- ALERTS
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 💳 Payment Service (Core)
+*   **Handles:** Payment initiation, Authorization, Capture.
+*   👉 Utilizes a strict robust **State Machine**.
+
+### 🔑 Idempotency Store (CRITICAL)
+*   Stores explicit `requestId` alongside state payloads.
+*   Strictly prevents critical duplicate charges.
+*   👉 **Example:** Same request retried → return exclusively the same result historically.
+
+### 🗄️ Transaction DB
+*   **Stores:** Payment status, Exact amounts, User references.
+*   👉 **Must ensure:** Strong mathematical consistency and rigid **ACID properties** (PostgreSQL).
+
+### 🌐 External Gateway
+*   Abstracted bank / card processor connections.
+*   Inherently unreliable → must explicitly handle timeouts and failures gracefully.
+
+### 📨 Kafka
+*   Handles heavily durable asynchronous jobs: Settlement batching, external webhooks, Notifications.
+
+### 🧠 Fraud Detection
+*   Detects comprehensively: Suspicious transactions, Highly anomalous risk sequences.
+
+---
+
+## ⚙️ Data Flow
+
+### 💳 Payment Flow
+1. User successfully initiates payment.
+2. **Payment Service:**
+    *   Verify active **idempotency** key.
+    *   Create pending internal transaction securely.
+    *   Call precise external gateway.
+    *   Update strict state (`authorized`).
+    *   Verify and uniquely capture payment.
+3. Event fired → **Kafka** log.
+
+### 💰 Settlement Flow
+1. Consume Kafka event pipeline.
+2. Settlement worker aggressively matches bounds.
+3. Batch-confirms securely with external Bank framework.
+4. Final update applied functionally to DB.
+
+### 🔁 Retry Flow
+*   **If request identically retried:** Idempotency store intercepts precisely and successfully returns same locked result safely.
+
+---
+
+## 📊 Scaling Strategies
+*   **API Scaling:** Stateless compute services autoscale simply.
+*   **DB Scaling:** Partition transaction stores deliberately by `userId` boundaries.
+*   **Queue Scaling:** Logical Kafka partitions based strictly on distinct payment pipelines.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **Gateway failure** | Graceful Retry + structured synchronous fallback |
+| **Duplicate request** | Intercepted solidly by **Idempotency key** cache |
+| **DB failure** | Smooth read reliance exclusively on Replicas |
+| **Worker crash** | Replay natively strictly from Kafka partitions |
+
+---
+
+## 🔐 Security Considerations
+*   **PCI-DSS compliance** (Absolutely mandatory for monetary transit).
+*   **Tokenization** (Never store raw card pan data; use generated tokens universally).
+*   **Encryption** (TLS exclusively).
+*   **Fraud detection API modeling.**
+
+---
+
+## 📈 Observability
+*   **Metrics:**
+    *   Payment gateway success rate percentages.
+    *   Authorization failure rate vs rejection ratios.
+    *   External processing API Latency.
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **Cache** | Redis |
+| **Queue** | Kafka |
+| **DB** | PostgreSQL / Aurora |
+| **Monitoring** | Prometheus + Grafana |
+| **Fraud** | Custom internal ML classification systems |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “Implementing **Idempotency** is definitively the most critical requirement in payments.”
+*   “Always use a rigid **State machine** for tracking transaction flows sequentially.”
+*   “The system gracefully handles external dependencies **failures** natively.”
+*   “We orchestrate complex **Saga patterns** explicitly for distributed transaction consistency.”
+
+🔥 **Trade-offs:**
+*   Absolute Consistency vs Functional Availability
+*   Extensive Latency verification overhead vs High Reliability correctness
+*   System implementation Complexity vs Robust safety margin

@@ -1,0 +1,236 @@
+---
+title: Scalable URL Shortener (System Design)
+category: Architecture
+description: Problem 8 - A deep dive into designing a highly scalable URL shortening service like Bitly.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a URL shortening service like:
+*   Bitly
+
+**Users can:**
+*   Convert long URLs → short links
+*   Redirect instantly when short URL is hit
+*   Track analytics (clicks, geo, device)
+
+### ✅ Functional Requirements
+*   Generate short URL
+*   Redirect to original URL
+*   Track clicks (analytics)
+*   Custom alias (optional)
+*   Expiry support (optional)
+
+### ⚙️ Non-Functional Requirements
+*   **Scale:** 100B+ URLs
+*   **Latency:** &lt;50ms redirect
+*   **Availability:** 99.99%
+*   **Reads:** High read-heavy system
+*   **Writes:** High write throughput (URL creation)
+
+### 🚧 Constraints
+*   Extremely high read traffic (redirects)
+*   Need globally unique short URLs
+*   Avoid collisions
+*   Fast redirection (critical path)
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Generating unique short IDs**
+2.  **Handling hot URLs** (viral links)
+3.  **DB read overload**
+4.  **Analytics at scale**
+5.  **Cache invalidation**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Ideas:**
+*   Use Base62 encoding (`a-z`, `A-Z`, `0-9`)
+*   Store mapping: `shortId` → `longURL`
+*   Use Redis cache for insanely fast redirects
+*   Use Kafka for asynchronous analytics events
+
+**ID Generation Approaches:**
+1.  **Auto-increment ID + Base62**
+2.  **Hash** (MD5/SHA)
+3.  **Snowflake ID** (distributed) ← *Best for scale*
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM (DETAILED)
+
+<Mermaid chart='flowchart LR
+
+    %% USER LAYER
+    U[Users / Browsers] --> DNS[DNS Resolution]
+
+    %% EDGE
+    DNS --> CDN[CDN - Cache Redirects]
+    CDN --> LB[Load Balancer]
+
+    %% APPLICATION
+    LB --> API1[API Server 1]
+    LB --> API2[API Server 2]
+
+    %% SHORT URL CREATION
+    API1 --> IDGEN[ID Generator Service]
+    API2 --> IDGEN
+
+    IDGEN --> DB[(URL Database)]
+
+    %% CACHE LAYER
+    API1 --> CACHE[(Redis Cache)]
+    API2 --> CACHE
+
+    CACHE -->|Miss| DB
+
+    %% REDIRECTION FLOW
+    API1 --> REDIRECT[Redirect Service]
+    API2 --> REDIRECT
+
+    REDIRECT --> CACHE
+    REDIRECT --> DB
+
+    %% ANALYTICS
+    REDIRECT --> MQ[Kafka - Click Events]
+
+    MQ --> WORKER1[Analytics Worker]
+    MQ --> WORKER2[Aggregation Worker]
+
+    WORKER1 --> ANALYTICSDB[(Analytics DB)]
+    WORKER2 --> ANALYTICSDB
+
+    %% OBSERVABILITY
+    API1 --> LOGS[Centralized Logging]
+    API2 --> METRICS[Metrics System]
+
+    METRICS --> ALERTS[Alerting System]
+
+    %% NOTES
+    Note_CDN["Cache popular redirects<br/>Reduce backend load"] -.- CDN
+    Note_IDGEN["Generates unique short IDs<br/>(Base62 / Snowflake)"] -.- IDGEN
+    Note_CACHE["Stores hot URL mappings<br/>Ultra-fast lookup"] -.- CACHE
+    Note_DB["Stores short → long mapping<br/>Highly scalable"] -.- DB
+    Note_REDIRECT["Critical low-latency path"] -.- REDIRECT
+    Note_MQ["Async analytics processing"] -.- MQ
+    Note_ANALYTICSDB["Stores click data<br/>Used for reports"] -.- ANALYTICSDB
+    Note_ALERTS["Detect system issues"] -.- ALERTS
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 🔑 ID Generator Service
+*   Generates unique short IDs.
+*   **Approaches:**
+    *   Base62 encoding → compact URLs
+    *   Snowflake → distributed unique IDs
+*   👉 **Best:** Snowflake + Base62 encoding
+
+### ⚡ Redirect Service (Critical Path)
+*   Takes short URL → instantly returns long URL.
+*   **Must be:** Extremely fast and highly available.
+
+### ⚡ Redis Cache
+*   Stores hot mappings.
+*   Avoids heavy DB hits.
+*   👉 **90%+ traffic should be served from cache.**
+
+### 🗄️ URL Database
+*   **Stores:** `shortId`, `longURL`, metadata.
+
+### 📨 Kafka (Analytics)
+*   **Tracks:** Clicks, Location, Device.
+*   👉 **Async workflow:** Processing these doesn’t slow the actual user redirect.
+
+### 📊 Analytics DB
+*   Stores aggregated data.
+*   Used precisely for serving UI dashboards.
+
+---
+
+## ⚙️ Data Flow
+
+### 🔗 URL Creation Flow
+1. User submits long URL.
+2. ID generated via **ID Generator**.
+3. Store mapping heavily in **DB**.
+4. Return short URL securely.
+
+### 🔁 Redirect Flow (Critical)
+1. User hits short URL.
+2. Check **Redis Cache** directly.
+3. *If hit* → redirect.
+4. *If miss* → query DB → load cache → redirect.
+
+### 📊 Analytics Flow
+1. Redirect occurrence fires event → **Kafka**.
+2. Workers cleanly process streaming events.
+3. Store structured analytics in **Analytics DB**.
+
+---
+
+## 📊 Scaling Strategies
+*   **Read Scaling:** Extensive heavy caching (Redis + aggressive CDN).
+*   **DB Scaling:** Sharding strictly by `shortId`.
+*   **Write Scaling:** Distributed ID generation algorithm (Snowflake).
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **Cache down** | Strict fallback to DB reads |
+| **DB down** | Rely exclusively on Replicas |
+| **ID collision** | Retry logic directly in generation step |
+| **Kafka failure** | Retry + DLQ (Dead Letter Queue) |
+
+---
+
+## 🔐 Security Considerations
+*   **Prevent malicious URLs:** Run through phishing detectors.
+*   **Rate limiting:** Prevent intentional spam links.
+*   **URL validation:** Strictly whitelist schemas (http/https).
+*   **HTTPS redirects:** Encrypt all tracking traffic gracefully.
+
+---
+
+## 📈 Observability
+*   **Track:**
+    *   Redirect latency
+    *   Cache hit ratio
+    *   Total click throughput
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **Cache** | Redis |
+| **Queue** | Kafka |
+| **DB** | Cassandra / DynamoDB |
+| **CDN** | Cloudflare |
+| **Monitoring** | Prometheus + Grafana |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “The Redirect path is a critical workload, so it must be **ultra-fast**.”
+*   “Heavily prioritize using a **cache for hot URLs**.”
+*   “A distributed **Snowflake ID** perfectly guarantees uniqueness.”
+*   “Always handle analytics **asynchronously**.”
+
+🔥 **Trade-offs:**
+*   Short URL string length vs mathematical uniqueness bounds.
+*   Cache memory size vs cost.
+*   Eventual Consistency vs analytical performance.

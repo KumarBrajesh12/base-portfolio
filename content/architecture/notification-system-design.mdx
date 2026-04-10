@@ -1,0 +1,251 @@
+---
+title: Scalable Notification System (System Design)
+category: Architecture
+description: Problem 12 - A deep dive into designing a scalable and abstract notification system handling Email, SMS, and Push.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a notification platform used by apps like:
+*   Amazon (order updates)
+*   WhatsApp (push alerts)
+
+**System should send:**
+*   Email notifications
+*   SMS alerts
+*   Push notifications (mobile/web)
+
+### ✅ Functional Requirements
+*   Send notifications (email/SMS/push)
+*   Bulk notifications (millions)
+*   Retry failed notifications
+*   Scheduling (send later)
+*   User preferences (opt-in/out)
+*   Notification templates
+
+### ⚙️ Non-Functional Requirements
+*   **Scale:** Millions of notifications/sec
+*   **Latency:** Near real-time
+*   **Reliability:** No message loss
+*   **Availability:** 99.99%
+*   **Throughput:** Extremely high
+
+### 🚧 Constraints
+*   External providers (email/SMS gateways)
+*   Rate limits
+*   Failure retries
+*   User preferences compliance
+*   Multi-channel delivery
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Handling massive fan-out**
+2.  **Avoiding duplicate notifications**
+3.  **Provider failures**
+4.  **Rate limiting**
+5.  **Scheduling complexity**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Ideas:**
+*   **Event-driven architecture** (Kafka)
+*   **Fan-out workers** for scalability
+*   **Retry + DLQ** (dead letter queue)
+*   **Multi-channel abstraction layer**
+
+**Architecture Steps:**
+1.  **API layer** (send notification request)
+2.  **Notification service**
+3.  **Kafka** (event queue)
+4.  **Fan-out workers**
+5.  **Channel services** (email/SMS/push)
+6.  **External providers**
+7.  **Retry system**
+8.  **User preference system**
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM (DETAILED)
+
+<Mermaid chart='flowchart LR
+
+    %% USER / CLIENT
+    APP[Applications / Services] --> DNS[DNS Resolution]
+
+    %% EDGE
+    DNS --> LB[Load Balancer]
+
+    %% API
+    LB --> API1[Notification API 1]
+    LB --> API2[Notification API 2]
+
+    %% CORE SERVICE
+    API1 --> NOTIF[Notification Service]
+    API2 --> NOTIF
+
+    %% USER PREFERENCES
+    NOTIF --> PREF[(User Preferences DB)]
+
+    %% TEMPLATES
+    NOTIF --> TEMPLATE[(Template Service)]
+
+    %% QUEUE
+    NOTIF --> MQ[Kafka - Notification Events]
+
+    %% FAN-OUT WORKERS
+    MQ --> WORKER1[Worker - Email]
+    MQ --> WORKER2[Worker - SMS]
+    MQ --> WORKER3[Worker - Push]
+
+    %% CHANNEL SERVICES
+    WORKER1 --> EMAIL[Email Service]
+    WORKER2 --> SMS[SMS Service]
+    WORKER3 --> PUSH[Push Service]
+
+    %% EXTERNAL PROVIDERS
+    EMAIL --> EMAILGW[Email Gateway]
+    SMS --> SMSGW[SMS Gateway]
+    PUSH --> PUSHGW[Push Gateway]
+
+    %% RETRY SYSTEM
+    WORKER1 --> RETRY[Retry Queue]
+    WORKER2 --> RETRY
+    WORKER3 --> RETRY
+
+    RETRY --> MQ
+
+    %% STORAGE
+    NOTIF --> DB[(Notification DB)]
+
+    %% CACHE
+    NOTIF --> CACHE[(Redis Cache)]
+
+    %% OBSERVABILITY
+    API1 --> LOGS[Centralized Logging]
+    API2 --> METRICS[Metrics System]
+    METRICS --> ALERTS[Alerting System]
+
+    %% NOTES
+    Note_NOTIF["Core orchestration<br/>Handles routing & logic"] -.- NOTIF
+    Note_PREF["Stores user preferences<br/>(opt-in/opt-out)"] -.- PREF
+    Note_TEMPLATE["Dynamic message templates"] -.- TEMPLATE
+    Note_MQ["High-throughput queue<br/>Enables fan-out"] -.- MQ
+    Note_WORKER1["Channel-specific processing"] -.- WORKER1
+    Note_EMAILGW["External provider<br/>(SES, SendGrid)"] -.- EMAILGW
+    Note_RETRY["Handles failures<br/>Ensures reliability"] -.- RETRY
+    Note_CACHE["Fast preference lookup"] -.- CACHE
+    Note_ALERTS["Failure detection"] -.- ALERTS
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 🧠 Notification Service
+*   **Core logic:**
+    *   Validate request strictly
+    *   Apply rendering templates
+    *   Check rigorous user preferences
+    *   Send structured payloads heavily to Kafka
+
+### 📨 Kafka (Core Backbone)
+*   **Handles:** High throughput, Microservice Decoupling, Explicit message Reliability & ordering.
+
+### ⚙️ Fan-Out Workers
+*   Split workload exactly by **Channel** (email/SMS/push).
+*   👉 **Enables:** Independent horizontal scaling explicitly tailored for each medium.
+
+### 📧 Channel Services
+*   Abstract clean unified layer for handling providers.
+*   **Handles:** Provider-specific formatting, specialized API calls.
+
+### 🔁 Retry System
+*   **Failed messages:** routed to DLQ retry queues automatically.
+*   Uses explicit exponential backoff mechanisms.
+
+### ⚙️ User Preferences
+*   **Controls:** Broad Opt-in/opt-out status, Channel hierarchy mapping preferences.
+
+---
+
+## ⚙️ Data Flow
+
+### 📤 Send Notification
+1. **App** natively triggers **Notification API**.
+2. Service strictly validates + enriches payload mathematically.
+3. Rapidly drops event securely → **Kafka**.
+
+### 📡 Delivery Flow
+1. Independent **Worker** aggressively consumes event.
+2. Formats and dispatches payload via **external provider**.
+3. *If fail* → gracefully routes exclusively to **Retry queue**.
+
+### ⏰ Scheduled Notifications
+1. Chronological triggers stored statically in **DB**.
+2. System Cron or distributed worker periodically queries and explicitly pushes jobs strictly to **Kafka**.
+
+---
+
+## 📊 Scaling Strategies
+*   **Queue Scaling:** Vast Kafka logical partition scaling.
+*   **Worker Scaling:** Fully independent horizontal stateless scaling uniquely bound per active channel.
+*   **API Scaling:** Purely stateless horizontally scaled cluster fronted completely by proxies.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **Provider failure** | Exponential Retry + resilient fallback infrastructure |
+| **Worker crash** | At-least-once Kafka queue replay |
+| **Duplicate send** | Hard Idempotency key tracking inside DB |
+| **Queue backlog** | Elastic Auto-scaling dynamically launching massive workers |
+
+---
+
+## 🔐 Security Considerations
+*   **Rate limiting** (Defend explicitly against malicious external webhook spam).
+*   **Spam prevention** mechanisms.
+*   **Secure APIs** wrapped rigorously with active tokens.
+*   **User consent compliance** strictly adhering heavily to distinct privacy laws (GDPR/TCPA).
+
+---
+
+## 📈 Observability
+*   **Metrics:**
+    *   Aggregate relative Delivery success rates.
+    *   Worker Retry rate percentages.
+    *   End-to-End Latency profiling limits.
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **Queue** | Kafka |
+| **Cache** | Redis |
+| **Email** | AWS SES / SendGrid |
+| **Push** | Firebase (FCM) / Apple Push Notification Service (APNS) |
+| **Monitoring** | Prometheus + Grafana |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “Always utilize a heavy **event-driven architecture** natively for ultimate scale.”
+*   “Isolate concerns rapidly using **Fan-out workers** mapped independently per channel.”
+*   “An advanced **Retry + DLQ** flow seamlessly explicitly ensures high reliability.”
+*   “Stringent **User preferences** logic fundamentally must gracefully respect delivery logic.”
+
+🔥 **Trade-offs:**
+*   Instantaneous Latency vs Fault-Tolerant Reliability Overhead
+*   Financial Operating Cost vs Robust Delivery Guarantee Success Margins
+*   System Component Complexity vs Independent Workflow Flexibility

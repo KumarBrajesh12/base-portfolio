@@ -1,0 +1,240 @@
+---
+title: Scalable Social Feed System (System Design)
+category: Architecture
+description: Problem 3 - A deep dive into designing a scalable social media feed system like Twitter/X or Instagram.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a social media feed system like:
+*   Twitter (now X)
+*   Instagram
+
+**Users can:**
+*   Post tweets (text/media)
+*   Follow/unfollow users
+*   See a personalized feed (timeline)
+*   Like, comment, retweet
+
+### ✅ Functional Requirements
+*   Post a tweet
+*   Follow/unfollow users
+*   Generate user feed
+*   Like/comment/retweet
+*   Infinite scroll timeline
+
+### ⚙️ Non-Functional Requirements
+*   **Scale:** 100M+ users
+*   **Latency:** &lt;200ms feed load
+*   **Availability:** 99.99%
+*   **Write throughput:** High (tweets/sec)
+*   **Read throughput:** Huge (feeds/sec)
+
+### 🚧 Constraints
+*   Celebrity users (millions of followers)
+*   Feed generation complexity
+*   Real-time updates
+*   Huge read-heavy system
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Feed generation is expensive**
+2.  **DB read overload**
+3.  **Handling "hot users"** (celebrities with millions of followers)
+4.  **Cache invalidation**
+5.  **Fan-out explosion**
+6.  **Ranking algorithm complexity**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Problem:** *"How to generate a user timeline efficiently?"*
+
+👉 **Two approaches:**
+
+1.  **Fan-out on Write (Push Model):** When a user posts → aggressively push to followers’ feeds in cache.
+2.  **Fan-out on Read (Pull Model):** Generate the feed exactly at request time.
+
+💡 **Hybrid Approach (Production Best Practice):**
+*   **Normal users:** Fan-out on write
+*   **Celebrity users:** Fan-out on read
+
+**Architecture Steps:**
+1.  **CDN + DNS**
+2.  **Load Balancer**
+3.  **Stateless API servers**
+4.  **Redis cache** (timeline cache)
+5.  **Feed service**
+6.  **Tweet service**
+7.  **Kafka** (event streaming)
+8.  **Graph DB** (follow relationships)
+9.  **DB** (tweets storage)
+10. **Ranking service**
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM
+
+<Mermaid chart='flowchart LR
+
+    %% USER
+    U[Users] --> DNS
+    DNS --> CDN
+    CDN --> LB
+
+    %% APP
+    LB --> API1
+    LB --> API2
+
+    %% SERVICES
+    API1 --> TWEET[Twitter Service]
+    API2 --> FEED[Feed Service]
+
+    %% WRITE PATH
+    TWEET --> DB[(Tweet DB)]
+    TWEET --> MQ[Kafka]
+
+    %% FANOUT
+    MQ --> FANOUT[Fanout Worker]
+    FANOUT --> CACHE[(Redis Feed Cache)]
+
+    %% READ PATH
+    FEED --> CACHE
+    FEED --> GRAPH[Graph DB]
+
+    %% RANKING
+    FEED --> RANK[Ranking Service]
+    RANK --> DB
+
+    %% OBSERVABILITY
+    API1 --> LOGS
+    API2 --> METRICS
+    METRICS --> ALERTS
+
+    %% NOTES
+    Note_FANOUT["Push tweets to followers"] -.- FANOUT
+    Note_CACHE["Precomputed feeds<br/>Fast read access"] -.- CACHE
+    Note_GRAPH["Follower relationships"] -.- GRAPH
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 🧠 Feed Service
+*   **Core Role:** Generates the user timeline instantly.
+*   **Mechanism:** Combines directly cached feeds with fresh "celebrity" tweets asynchronously.
+
+### 📝 Tweet Service
+*   Handles explicit tweet creation.
+*   Writes aggressively to DB.
+*   Publishes the event to Kafka.
+
+### 📨 Kafka (Event Stream)
+*   Streams incoming tweets.
+*   Decouples system.
+*   Enables highly asynchronous fan-out processing.
+
+### ⚙️ Fan-out Worker
+*   Consumes Kafka events.
+*   Pushes tweets directly to the timeline caches of followers.
+*   Maintains the "Push Model".
+
+### ⚡ Redis Feed Cache
+*   Stores entirely precomputed feeds.
+*   Enables insane read speeds (&lt;100ms).
+
+### 🔗 Graph DB
+*   Stores strict follow/follower relationships.
+*   **Efficient queries:** Who follows whom, follower overlap.
+*   *Example:* Neo4j
+
+### 📊 Ranking Service
+*   **Sorts feed by:**
+    *   Relevance
+    *   Engagement
+    *   Recency
+
+---
+
+## ⚙️ Data Flow
+
+### ✍️ Write Flow (Tweet Post)
+1.  User posts tweet.
+2.  **Tweet Service** → Saves to DB.
+3.  **Event generated** → Sent to Kafka.
+4.  **Fan-out worker:** Pushes to followers’ Redis timeline caches.
+
+### 📖 Read Flow (Feed Load)
+1.  User → Requests **Feed Service**.
+2.  Fetch pre-computed slice from **Redis**.
+3.  **If missing:**
+    *   Fetch followers from Graph DB.
+    *   Get missing tweets from DB.
+    *   Send through Ranking Server.
+    *   Return and cache feed.
+
+---
+
+## 📊 Scaling Strategies
+*   **Horizontal Scaling:** Completely stateless app servers.
+*   **Cache Scaling:** Partition Redis by user ID logic.
+*   **DB Scaling:** Shard the massive tweets DB strictly by User ID or Tweet ID.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **Redis down** | Regenerate feed slowly from DB |
+| **Kafka down** | Retry + DLQ |
+| **DB overload** | Utilize read replicas extensively |
+| **Worker crash** | Replay/reprocess events from Kafka offset |
+
+---
+
+## 🔐 Security Considerations
+*   **JWT authentication**
+*   **Rate limiting** (combat tweet spam / bots)
+*   **Abuse detection**
+*   **Privacy controls** (protected accounts)
+
+---
+
+## 📈 Observability
+*   **Track:**
+    *   Feed loading latency
+    *   Cache hit ratio
+    *   Tweet publish throughput
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **Cache** | Redis |
+| **Queue** | Kafka |
+| **DB** | Cassandra / PostgreSQL |
+| **Graph DB** | Neo4j |
+| **Monitoring** | Prometheus + Grafana |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “The feed timeline is incredibly **read-heavy** → we absolutely must use caching aggressively.”
+*   “We will use a **hybrid fan-out** strategy.”
+*   “The **celebrity problem** (Justin Bieber problem) is explicitly handled via the pull model.”
+*   “Our **Ranking layer** is critical for engagement.”
+
+🔥 **Key trade-offs to state:**
+*   **Push vs Pull model** (Write speed vs Space vs Load time)
+*   **Cache size vs Freshness**
+*   **Precompute vs Compute on demand**

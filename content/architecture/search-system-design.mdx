@@ -1,0 +1,238 @@
+---
+title: Scalable Search System (System Design)
+category: Architecture
+description: Problem 13 - A deep dive into designing a scalable search engine and indexing system like Google.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a search system like:
+*   Google
+*   Amazon (product search)
+
+**Users can:**
+*   Enter search queries
+*   Get ranked, relevant results instantly
+*   See suggestions/autocomplete
+
+### ✅ Functional Requirements
+*   Crawl web/pages (or internal data)
+*   Index content
+*   Search queries
+*   Rank results
+*   Autocomplete suggestions
+
+### ⚙️ Non-Functional Requirements
+*   **Latency:** &lt;100ms per query
+*   **Scale:** Billions of documents
+*   **Availability:** 99.99%
+*   **Throughput:** Millions of queries/sec
+*   **Relevance:** High-quality ranking
+
+### 🚧 Constraints
+*   Massive data size
+*   Continuous updates (new pages)
+*   Ranking complexity
+*   Query latency requirements
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Indexing large datasets**
+2.  **Query latency at scale**
+3.  **Ranking accuracy**
+4.  **Handling frequent updates**
+5.  **Distributed search coordination**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Idea:**
+
+Split into 3 systems:
+1.  **Crawler** (data collection)
+2.  **Indexer** (build inverted index)
+3.  **Query engine** (search + ranking)
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM (DETAILED)
+
+<Mermaid chart='flowchart LR
+
+    %% USER LAYER
+    U[Users / Clients] --> DNS[DNS Resolution]
+
+    %% EDGE
+    DNS --> CDN[CDN - Static + Suggestions Cache]
+    CDN --> LB[Load Balancer]
+
+    %% QUERY LAYER
+    LB --> API1[Search API Server 1]
+    LB --> API2[Search API Server 2]
+
+    %% QUERY PROCESSING
+    API1 --> QUERY[Query Processor]
+    API2 --> QUERY
+
+    QUERY --> CACHE[(Redis Cache)]
+
+    %% SEARCH INDEX
+    QUERY --> INDEX[(Inverted Index Store)]
+    INDEX --> SHARD1[(Index Shard 1)]
+    INDEX --> SHARD2[(Index Shard 2)]
+
+    %% RANKING
+    QUERY --> RANK[Ranking Service]
+
+    RANK --> DB[(Metadata DB)]
+    DB --> REPLICA[(Read Replicas)]
+
+    %% AUTOCOMPLETE
+    API1 --> AUTO[Autocomplete Service]
+    API2 --> AUTO
+
+    AUTO --> CACHE
+
+    %% CRAWLER SYSTEM
+    CRAWLER[Crawler Service] --> MQ[Kafka - Crawl Queue]
+
+    MQ --> WORKER1[Worker - Fetch Pages]
+    MQ --> WORKER2[Worker - Parse Content]
+
+    WORKER1 --> PARSER[Parser]
+    WORKER2 --> PARSER
+
+    PARSER --> INDEX
+
+    %% OBSERVABILITY
+    API1 --> LOGS[Centralized Logging]
+    API2 --> METRICS[Metrics System]
+
+    METRICS --> ALERTS[Alerting System]
+
+    %% NOTES
+    Note_QUERY["Parses user query<br/>Applies filters"] -.- QUERY
+    Note_CACHE["Cache frequent queries<br/>Reduce latency"] -.- CACHE
+    Note_INDEX["Inverted index<br/>Fast keyword lookup"] -.- INDEX
+    Note_SHARD1["Distributed index<br/>Enables scaling"] -.- SHARD1
+    Note_RANK["Sort results by relevance<br/>(ML + heuristics)"] -.- RANK
+    Note_AUTO["Provides suggestions<br/>Low latency responses"] -.- AUTO
+    Note_CRAWLER["Continuously fetches data"] -.- CRAWLER
+    Note_MQ["Manages crawl tasks"] -.- MQ
+    Note_PARSER["Extracts content + metadata"] -.- PARSER
+    Note_ALERTS["Detect failures"] -.- ALERTS
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 🕷️ Crawler System
+*   Fetches pages continuously.
+*   **Handles:** URL scheduling, Strict Deduplication.
+
+### ⚙️ Parser
+*   **Extracts:** Meaningful Text, Schema Metadata.
+*   Cleans and structurally sanitizes dirty raw HTML data.
+
+### 📚 Inverted Index (Core)
+*   **Maps:** strict keyword → list of documents.
+*   👉 **Enables extremely fast search scaling.**
+
+### 🔍 Query Processor
+*   Parses raw user query deeply.
+*   **Applies:** Dynamic Filters, NLP Tokenization/Stemming.
+
+### 📊 Ranking Service
+*   Ranks returned un-ordered index results based strictly on:
+    *   PageRank / Relevance
+    *   Popularity mapping
+    *   Complex ML models
+
+### ⚡ Cache (Redis)
+*   Stores aggressively: Frequent/Trending queries.
+*   Dramatically reduces aggregate backend latency.
+
+### 🔤 Autocomplete Service
+*   Deeply suggests queries as users type.
+*   Uses explicit optimal structures like **prefix trees (Trie)**.
+
+---
+
+## ⚙️ Data Flow
+
+### 🕷️ Indexing Flow
+1. **Crawler** fetches pages gracefully.
+2. **Parser** rigidly extracts meaningful content.
+3. Rapidly build distributed **inverted index**.
+
+### 🔍 Query Flow
+1. User implicitly enters query string.
+2. Pre-check standard **cache** for massive speedup.
+3. **Query index** nodes simultaneously.
+4. Heavily **Rank** matching results.
+5. Return instant robust JSON response.
+
+---
+
+## 📊 Scaling Strategies
+*   **Index Scaling:** Horizontally shard the massive index.
+*   **Query Scaling:** Rapidly deploy fully Stateless APIs.
+*   **Cache Scaling:** Global scalable distributed Redis layout.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **Index node failure** | Active Replication mechanism handles transparently |
+| **Cache failure** | Fallback gracefully directly to standard index |
+| **Crawler failure** | Continuous Retry queue logic explicitly |
+| **API failure** | Active Load balancer eviction & rerouting |
+
+---
+
+## 🔐 Security Considerations
+*   **Prevent malicious content** internally surfacing.
+*   **Rate limiting** exclusively guarding DDoS API queries.
+*   **Input sanitization** (Prevent strict XSS/Injection vectors).
+
+---
+
+## 📈 Observability
+*   **Metrics to Track:**
+    *   Aggregate Query latency profiles.
+    *   Dynamic Cache hit rate percentages.
+    *   Total absolute Index size footprint.
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **Queue** | Kafka |
+| **Cache** | Redis |
+| **Search Engine** | Elasticsearch / Solr |
+| **Processing** | Apache Spark |
+| **Monitoring** | Prometheus + Grafana |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “Always explicitly use an **inverted index** for fundamentally fast lookup logic.”
+*   “Strictly definitively **separate** crawling, indexing, and querying layers.”
+*   “Aggressively **Cache popular queries** implicitly lowering costs.”
+*   “A distinct standalone **Ranking** execution is overwhelmingly key for relevance.”
+
+🔥 **Trade-offs:**
+*   Index Freshness update speed vs Raw Query performance hit.
+*   Perfectly rigorous Accuracy matching vs Sub-millisecond Latency constraints.
+*   Massive infrastructure Storage allocations vs Absolute index execution Speed.

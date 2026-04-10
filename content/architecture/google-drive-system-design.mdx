@@ -1,0 +1,234 @@
+---
+title: Scalable File Storage System (System Design)
+category: Architecture
+description: Problem 7 - A deep dive into designing a scalable file storage and synchronization system like Google Drive or Dropbox.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a cloud file storage system like:
+*   Google Drive
+*   Dropbox
+
+**Users can:**
+*   Upload/download files
+*   Sync files across devices
+*   Share files/folders
+*   Maintain version history
+*   Resume uploads
+
+### ✅ Functional Requirements
+*   Upload/download files
+*   Chunked upload (large files)
+*   File sync across devices
+*   File sharing (public/private)
+*   Versioning (file history)
+*   Deduplication (avoid duplicate storage)
+
+### ⚙️ Non-Functional Requirements
+*   **Scale:** Billions of files
+*   **Availability:** 99.99%
+*   **Durability:** 11 9’s (no data loss)
+*   **Latency:** Fast upload/download
+*   **Consistency:** Eventual (sync systems)
+
+### 🚧 Constraints
+*   Very large files (GBs)
+*   Frequent sync updates
+*   Network failures
+*   Storage cost optimization
+*   Global users
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Upload reliability**
+2.  **Storage explosion**
+3.  **Sync conflicts**
+4.  **Deduplication complexity**
+5.  **Metadata consistency**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Ideas:**
+*   Chunk-based upload
+*   Content-addressable storage (hash-based)
+*   Event-driven sync (Kafka)
+*   Object storage (S3-like)
+
+**Architecture Steps:**
+1.  **CDN + DNS**
+2.  **Load Balancer**
+3.  **API servers**
+4.  **Upload service**
+5.  **Chunk storage** (object storage)
+6.  **Metadata DB**
+7.  **Sync service**
+8.  **Kafka** (event streaming)
+9.  **Deduplication service**
+10. **Cache layer**
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM (DETAILED)
+
+<Mermaid chart='flowchart LR
+
+    %% USER
+    U[Users - Desktop/Mobile] --> DNS[DNS Resolution]
+    DNS --> CDN[CDN - Static Assets]
+    CDN --> LB[Load Balancer]
+
+    %% SERVICES
+    LB --> UPLOAD[Upload Service]
+    LB --> DOWNLOAD[Download Service]
+    LB --> SYNC[Sync Service]
+
+    %% UPLOAD PIPELINE
+    UPLOAD --> CHUNKER[Chunking Service]
+    CHUNKER --> HASH[Deduplication / Hasher]
+    
+    %% STORAGE
+    HASH --> |Unique Chunks| S3[(Object Storage)]
+    HASH --> |Metadata| META[(Metadata DB)]
+
+    %% DOWNLOAD PIPELINE
+    DOWNLOAD --> META
+    DOWNLOAD --> S3
+
+    %% SYNC
+    SYNC --> MQ[Kafka - Event Streaming]
+    MQ --> NOTIF[Notification Worker]
+    NOTIF --> U
+
+    %% LOGIC CACHE
+    UPLOAD --> CACHE[(Redis)]
+    DOWNLOAD --> CACHE
+
+    %% NOTES
+    Note_UPLOAD["Handles large files<br/>Parallel uploads"] -.- UPLOAD
+    Note_HASH["SHA-256 Check<br/>Prevents uploading duplicates"] -.- HASH
+    Note_S3["Stores file chunks"] -.- S3
+    Note_META["File names, folder structure,<br/>chunk references"] -.- META
+    Note_SYNC["Pushes updates to other devices"] -.- SYNC
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 📤 Upload Service
+*   Handles large file uploads.
+*   **Supports:** Resume upload, Parallel upload.
+
+### 🧩 Chunking Service
+*   Splits file into chunks (e.g., 5MB).
+*   **Enables:**
+    *   Faster parallel upload
+    *   Retry per chunk gracefully
+
+### 🔑 Hashing + Deduplication
+*   Each chunk → hash (SHA-256).
+*   If hash already exists → explicitly reuse existing file pointer.
+*   👉 **Huge cost saving.**
+
+### 🗂️ Object Storage
+*   Stores chunks (not the full monolithic file).
+*   Reconstructs the file precisely on download.
+
+### 🗄️ Metadata DB
+*   **Stores:** File name, Chunk references, User ownership structure.
+
+### 🔄 Sync Service
+*   Keeps devices in sync locally and globally.
+*   Uses persistent **Kafka events**.
+
+### 📜 Versioning System
+*   Stores file history and lineage.
+*   Enables painless rollback to previous versions.
+
+---
+
+## ⚙️ Data Flow
+
+### 📤 Upload Flow
+1. File split into chunks dynamically.
+2. Each chunk completely hashed.
+3. Dedup check triggered.
+4. Upload unique chunks only.
+5. Store metadata relationships.
+
+### 📥 Download Flow
+1. Fetch metadata context.
+2. Get precise chunk list.
+3. Download effectively from CDN or Origin.
+4. Reconstruct file locally.
+
+### 🔄 Sync Flow
+1. File change → **Kafka event**.
+2. Sync service mathematically updates devices ensuring eventual consistency.
+
+---
+
+## 📊 Scaling Strategies
+*   **Storage Scaling:** Limitless distributed object storage.
+*   **DB Scaling:** Shard heavily by `userId`.
+*   **Upload Scaling:** Map-reduce parallel chunk upload.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **Upload fail** | Resume upload |
+| **Chunk fail** | Retry specific chunk only |
+| **DB failure** | Utilize Replicas safely |
+| **Sync delay** | Event replay via Message Queue |
+
+---
+
+## 🔐 Security Considerations
+*   **File encryption** (at rest + in transit unconditionally)
+*   **Signed URLs** for direct download
+*   **Access control** (Strict ACLs)
+*   **Authentication** (JWT)
+
+---
+
+## 📈 Observability
+*   **Track:**
+    *   Upload success rate
+    *   Sync latency (time to reach other devices)
+    *   Aggregate storage usage
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **Storage** | S3 / GCS |
+| **Queue** | Kafka |
+| **Cache** | Redis |
+| **DB** | PostgreSQL / DynamoDB |
+| **CDN** | CloudFront |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “Always use **chunk-based upload**.”
+*   “We exclusively use **hashing for deduplication**.”
+*   “We store raw blocks explicitly in **object storage**.”
+*   “We use an **event-driven sync** architecture.”
+
+🔥 **Trade-offs:**
+*   Storage space vs compute overhead (hashing/deduplication).
+*   Consistency (CAP) vs availability.
+*   Total AWS Cost vs high redundancy.

@@ -1,0 +1,271 @@
+# 🚀 CloudFront Functions + ALB Header-Based Routing
+
+**🌍 Category**: Cloud → AWS → Networking & Edge (CDN + Load Balancing)
+
+---
+
+## 📌 What is CloudFront Functions + ALB Header Routing?
+CloudFront Functions: Lightweight JavaScript executed at edge locations (viewer request/response)
+Used to modify HTTP requests before reaching origin
+Combined with ALB header-based routing, enables dynamic traffic routing
+
+👉 **In simple terms**:
+Modify request at edge → add header → ALB routes traffic based on that header
+
+---
+
+## ❓ Why This Exists
+
+### 🔴 Problem Before
+ALB cannot:
+- Rewrite URLs
+- Remove path prefixes (`/staging` → `/`)
+- Backend expects clean paths → results in 404
+- Single domain → difficult environment separation
+
+### ✅ Why Industry Uses This
+- Avoid modifying backend services
+- Handle routing logic at edge (faster + centralized)
+- Enables multi-env routing using single ALB + domain
+
+---
+
+## 🧠 Core Concepts
+
+### 1️⃣ CloudFront Functions
+
+| Feature | Description |
+|---|---|
+| Execution | Edge (low latency) |
+| Language | JavaScript |
+| Use case | Header manipulation, redirects |
+
+👉 **Example**: Inject `x-env` header
+
+### 2️⃣ ALB Listener Rules
+
+| Type | Example |
+|---|---|
+| Path-based | `/api/*` |
+| Host-based | `api.example.com` |
+| Header-based | `x-env = staging` ✅ |
+
+👉 **Your solution uses header-based routing**
+
+### 3️⃣ Target Groups + ECS
+Each environment has:
+- Separate Target Group
+- Separate ECS Service
+- ALB forwards traffic accordingly
+
+### 4️⃣ Request Flow (Real World)
+Client → CloudFront → Function modifies request → ALB → TG → ECS
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Basic Setup
+1. Create CloudFront Function
+2. Add routing logic (JS)
+3. Attach function to Viewer Request
+4. Configure ALB rules based on header
+5. Map Target Groups to ECS services
+
+### 🧪 Example (Function Code)
+```javascript
+function handler(event) {
+    var request = event.request;
+    var uri = request.uri;
+
+    var env = "test";
+
+    if (uri.startsWith("/staging")) {
+        env = "staging";
+    }
+
+    request.headers["x-env"] = { value: env };
+
+    return request;
+}
+```
+
+---
+
+## 🏗️ Architecture
+
+<Mermaid chart={`flowchart LR
+    A["Client"] --> B["CloudFront"]
+    B --> C["CloudFront Function"]
+    C -->|"Adds x-env header"| D["ALB"]
+
+    D -->|"x-env=staging"| E["TG-Staging"]
+    D -->|"x-env=test"| F["TG-Test"]
+
+    E --> G["ECS Service - Staging"]
+    F --> H["ECS Service - Test"]`} />
+
+---
+
+## ⚙️ Advanced Scenarios (VERY IMPORTANT)
+
+**1️⃣ Path Prefix Removal Problem**
+- ❌ `/staging/api` → backend fails
+- ✅ Use header routing instead of path rewrite
+
+**2️⃣ Multi-Environment Isolation**
+- **Problem**: Shared infra confusion
+- **Solution**:
+  - Separate TG + ECS
+  - Route via `x-env`
+
+**3️⃣ Zero Backend Changes**
+- **Problem**: Legacy APIs
+- **Solution**: Edge-level transformation
+
+**4️⃣ Caching Issues**
+- **Problem**: Wrong env cached
+- **Solution**:
+  - Disable caching OR
+  - Cache based on headers
+
+**5️⃣ Security Hardening**
+- **Problem**: Users spoof `x-env`
+- **Solution**:
+  - Remove incoming headers
+  - Overwrite in CloudFront
+
+**6️⃣ Canary Deployment**
+- **Problem**: Safe rollout
+- **Solution**: Route % traffic via function logic
+
+**7️⃣ A/B Testing**
+- Route users based on:
+  - Cookies
+  - Geo
+  - Headers
+
+**8️⃣ Geo-based Routing**
+- **Example**:
+  - India → staging
+  - US → prod
+
+**9️⃣ Cost Optimization**
+- Single ALB instead of multiple
+- Reduced infra cost
+
+**🔟 Failure Handling**
+- **Problem**: Staging down
+- **Solution**: Default rule → fallback TG
+
+---
+
+## ⚠️ Common Mistakes
+- Not forwarding headers in CloudFront ❌
+- Forgetting to publish function ❌
+- Wrong listener rule priority ❌
+- Caching enabled for dynamic APIs ❌
+- Trusting client-provided headers ❌
+- Missing default fallback rule ❌
+
+---
+
+## 🏆 Best Practices
+- Always overwrite headers at edge
+- Disable caching for APIs
+- Use separate target groups per env
+- Use meaningful header names (`x-env`)
+- Add logging (CloudWatch + ALB logs)
+- Keep function logic minimal (low latency)
+
+---
+
+## 🎯 Interview Questions (20)
+
+### 🟢 Basic (1–5)
+1. **What is CloudFront Function?**
+   → Edge JS to modify requests/responses
+2. **Where does it run?**
+   → CloudFront edge locations
+3. **Can ALB rewrite paths?**
+   → ❌ No
+4. **What is header-based routing?**
+   → Routing using HTTP headers
+5. **Why use x-env?**
+   → Identify environment dynamically
+
+### 🟡 Intermediate (6–12)
+6. **Difference: Lambda@Edge vs CloudFront Functions?**
+   → CF Functions = lightweight, faster
+7. **How to prevent header spoofing?**
+   → Override headers in function
+8. **How to handle caching?**
+   → Cache policy based on headers
+9. **What is default ALB rule?**
+   → Fallback routing
+10. **How does CloudFront improve latency?**
+    → Edge caching + proximity
+11. **Can we route by cookies?**
+    → Yes (via function)
+12. **How to debug routing issues?**
+    → Logs + headers inspection
+
+### 🔴 Advanced (13–20)
+13. **How to implement canary deployment here?**
+    → Random % routing in function
+14. **How to handle multi-region routing?**
+    → Geo-based logic in function
+15. **What are function limitations?**
+    → No network calls, limited compute
+16. **How to secure ALB from direct access?**
+    → Allow only CloudFront IPs
+17. **How to scale this architecture?**
+    → Auto Scaling ECS + ALB
+18. **What if function fails?**
+    → Request passes without modification
+19. **How to ensure consistency across env?**
+    → Infra as Code (Terraform/CDK)
+20. **Alternative to this approach?**
+    → API Gateway + stage routing
+
+---
+
+## ⚡ Cheat Sheet
+- ALB ❌ cannot rewrite paths
+- Use CloudFront Function ✅
+- Inject `x-env` header
+- ALB routes via header
+- Disable caching for APIs
+- Always override headers
+
+---
+
+## 🚀 Summary
+- CloudFront Functions solve ALB limitations
+- Header-based routing enables multi-env setup
+- No backend changes required
+- Scalable + cost-efficient architecture
+- Production-ready pattern used widely
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to Use
+- Complex logic required → use Lambda@Edge
+- Heavy transformations needed
+- Backend can already handle routing
+
+### 🔁 Comparison
+
+| Feature | CloudFront Function | Lambda@Edge |
+|---|---|---|
+| Speed | ⚡ Ultra-fast | Slower |
+| Complexity | Low | High |
+| Use case | Header/URL changes | Full logic |
+
+### 🌍 Real-World Use Cases
+- Multi-environment routing (staging/test/prod)
+- A/B testing at edge
+- API version routing (v1, v2)
+- Geo-based personalization

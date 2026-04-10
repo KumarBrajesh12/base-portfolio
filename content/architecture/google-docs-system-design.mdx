@@ -1,0 +1,247 @@
+---
+title: Real-Time Collaborative Document Editor (System Design)
+category: Architecture
+description: Problem 2 - A system design deep dive into building a real-time collaborative document editing platform like Google Docs or Notion.
+---
+
+## 📌 Problem Statement (VERY DETAILED)
+
+**🌍 Real-World Scenario**
+
+Design a real-time collaborative document editing platform like:
+*   Google Docs
+*   Notion
+
+**Users can:**
+*   Edit the same document simultaneously
+*   See live cursor movements
+*   Resolve conflicts automatically
+*   Work across devices with near-instant sync
+
+### ✅ Functional Requirements
+*   Create / edit / delete documents
+*   Real-time multi-user collaboration
+*   Cursor presence (who is editing where)
+*   Version history (undo/redo)
+*   Offline editing + sync
+*   Share documents (permissions: read/write)
+
+### ⚙️ Non-Functional Requirements
+*   **Latency:** &lt;50ms for real-time feel
+*   **Concurrency:** 1000+ users per doc
+*   **Availability:** 99.99%
+*   **Consistency:** Strong user experience (eventual consistency internally)
+*   **Scalability:** Millions of concurrent users
+
+### 🚧 Constraints
+*   High-frequency updates (keystrokes)
+*   Conflict resolution between users
+*   WebSocket scalability
+*   Document size (can be large)
+*   Global distributed users
+
+---
+
+## ❌ Challenges / Bottlenecks
+1.  **Real-time sync at scale** (WebSockets overload)
+2.  **Conflict resolution** (who wins?)
+3.  **High write throughput** (keystrokes per ms)
+4.  **Ordering of operations**
+5.  **Network latency differences**
+6.  **Handling offline edits**
+
+---
+
+## ✅ High-Level Solution Overview
+
+**Core Idea:**
+Instead of sending the full document → send **operations (diffs)**.
+
+**Use:**
+*   **OT (Operational Transformation)** OR
+*   **CRDT (Conflict-free Replicated Data Type)**
+
+> 👉 **Modern systems prefer CRDT** (no central conflict resolution dependency).
+
+**Architecture Steps:**
+1.  **CDN** for static assets
+2.  **Load Balancer** for routing
+3.  **WebSocket Gateway** (real-time layer)
+4.  **Collaboration Servers** (CRDT engine)
+5.  **Redis** (presence + pub/sub)
+6.  **Kafka** (event streaming)
+7.  **DB** (document storage)
+8.  **Object storage** (large docs/history)
+9.  **Search system**
+10. **Observability**
+
+---
+
+## 🧱 FULL SYSTEM ARCHITECTURE DIAGRAM
+
+<Mermaid chart='flowchart LR
+
+    %% USER
+    U[Users] --> DNS
+
+    DNS --> CDN
+    CDN --> LB
+
+    %% WS LAYER
+    LB --> WS1[WebSocket Server 1]
+    LB --> WS2[WebSocket Server 2]
+
+    %% COLLAB ENGINE
+    WS1 --> CRDT[Collaboration Engine - CRDT]
+    WS2 --> CRDT
+
+    %% CACHE / PUBSUB
+    CRDT --> REDIS[(Redis Pub/Sub)]
+
+    %% EVENT STREAM
+    CRDT --> MQ[Kafka]
+
+    MQ --> WORKER1[Worker - Snapshot]
+    MQ --> WORKER2[Worker - History]
+
+    %% STORAGE
+    CRDT --> DBP[(Document DB)]
+    DBP --> DBR[(Read Replica)]
+
+    WORKER1 --> OBJ[Object Storage]
+
+    %% SEARCH
+    WORKER2 --> SEARCH[Search Index]
+
+    %% OBSERVABILITY
+    WS1 --> LOGS
+    WS2 --> METRICS
+    METRICS --> ALERTS
+
+    %% NOTES
+    Note_CRDT["Conflict-free merging<br/>Real-time collaboration"] -.- CRDT
+    Note_REDIS["Broadcast updates<br/>Presence tracking"] -.- REDIS
+    Note_MQ["Durable event log"] -.- MQ
+' />
+
+---
+
+## 🔥 Deep Component Explanation
+
+### 🔌 WebSocket Gateway
+*   Maintains persistent connections
+*   Enables real-time updates
+*   **Challenge:** Scaling millions of connections
+*   👉 **Solution:** Use connection sharding and sticky sessions.
+
+### 🧠 Collaboration Engine (CRDT)
+*   Core of the system.
+*   Each user sends operations (e.g., Insert character, Delete character).
+*   👉 **CRDT ensures:** No conflicts, eventually consistent.
+*   **Why CRDT over OT?** No central server dependency and heavily better offline support.
+
+### ⚡ Redis (Pub/Sub)
+*   Broadcast updates to all users listening on the same doc.
+*   Track active users (live cursor presence).
+
+### 📨 Kafka
+*   Durable event stream that strictly stores all document changes.
+*   👉 **Benefits:** Ability to replay events and easily recover the system.
+
+### 🗄️ Database
+*   Stores final document states and checkpoints/snapshots.
+*   👉 **Strategy:** Don’t write every keystroke! Batch updates aggressively.
+
+### 🗂️ Object Storage (e.g. S3)
+*   Store version history.
+*   Store exceptionally large documents.
+
+### 🔎 Search Engine
+*   Full-text indexing.
+*   Provides fast search queries.
+
+---
+
+## ⚙️ Data Flow
+
+### ✍️ Real-Time Edit Flow
+1.  User types → operation generated locally.
+2.  Operation → WebSocket.
+3.  WebSocket → Collaboration Server.
+4.  CRDT mathematically merges operation.
+5.  Broadcast via Redis to other concurrent users.
+6.  Other users receive the update almost instantly.
+
+### 💾 Persistence Flow
+1.  Operations continuously poured into → Kafka.
+2.  Background Workers gracefully consume events.
+3.  **Periodically:**
+    *   Save major snapshot to DB.
+    *   Store history in object storage.
+
+### 📖 Read Flow
+1.  User opens document.
+2.  System fetches the latest snapshot from DB.
+3.  Applies any very recent un-snapshot operations trailing from Kafka.
+4.  Establish sync via WebSockets for live operations moving forward.
+
+---
+
+## 📊 Scaling Strategies
+*   **WebSocket Scaling:** Provision multiple WS servers, ensure load balancer is configured for sticky sessions.
+*   **Horizontal Scaling:** Completely stateless collaboration nodes via CRDT math logic.
+*   **DB Scaling:** Partition efficiently by doc ID.
+
+---
+
+## 🛑 Failure Handling
+
+| Failure | Solution |
+| :--- | :--- |
+| **WS server crash** | Reconnect clients to another node |
+| **Redis down** | Fallback to Kafka or degraded presence |
+| **DB down** | Rely on Read Replicas |
+| **Kafka failure** | Handle by strict replication + long retention policies |
+
+---
+
+## 🔐 Security Considerations
+*   **JWT auth:** Mandatory for all WebSocket handshake limits.
+*   **Document-level permissions:** Role-based access (viewer, commenter, editor).
+*   **Rate limiting:** Prevent intentional spam edits or keystroke macro abuse.
+*   **TLS encryption:** Strictly secure all traffic.
+
+---
+
+## 📈 Observability
+*   **Track:** Active live connections, WebSocket Latency, Overall edit throughput.
+*   **Tools:** Standard metrics dashboards, Distributed tracing for packet loss tracking.
+
+---
+
+## 💡 Real-World Tools Mapping
+
+| Component | Tool Stack |
+| :--- | :--- |
+| **WebSocket** | Socket.IO / Native WS API |
+| **CRDT** | Yjs / Automerge |
+| **Cache** | Redis |
+| **Queue** | Kafka |
+| **DB** | PostgreSQL / Cassandra |
+| **Object Store**| AWS S3 |
+| **Monitoring** | Prometheus + Grafana |
+
+---
+
+## 🧠 Interview Tips
+
+💬 **Say this:**
+*   “We don’t send full documents over the wire, **only operations.**”
+*   “We utilize **CRDT** for conflict-free merging.”
+*   “**WebSockets** securely enable our real-time sync mechanism.”
+*   “**Apache Kafka** guarantees the permanent durability of minor edits.”
+
+🔥 **Key trade-offs to memorize:**
+*   **OT vs CRDT** (Server dependency vs complexity)
+*   **Latency vs consistency**
+*   **Memory vs performance**
