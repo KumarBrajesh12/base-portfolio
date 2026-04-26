@@ -148,144 +148,378 @@ docker run -v pg_data:/var/lib/postgresql/data postgres
 
 ---
 
-## 🎯 Top 20 Interview Questions — Docker
+## 🎯 Top 20 Interview Questions — Docker (Detailed Answers)
 
-### 🟢 Basic (1–5)
+### 🟢 Basic
 
 <details>
 <summary><strong>1. What is Docker?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-The world's leading containerization platform for building and running portable applications.
+<p>Docker is a containerization platform that allows you to package an application with all its dependencies into a portable container.</p>
+<p className="mt-2">It ensures the app runs the same across environments (dev, test, prod), solving the classic “it works on my machine” problem.</p>
 </div>
 </details>
 
 <details>
 <summary><strong>2. What is a Docker Container?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A lightweight, isolated environment that packages an application and its entire runtime requirements.
+<p>A container is a lightweight, isolated runtime environment created from a Docker image.</p>
+<p className="mt-2">It shares the host OS kernel but runs processes independently, making it fast, efficient, and portable.</p>
 </div>
 </details>
 
 <details>
-<summary><strong>3. Docker Image vs. Container?</strong></summary>
+<summary><strong>3. Docker Image vs Container?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-An Image is the read-only blueprint (class); a Container is the running instance (object).
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">Docker Image</th>
+      <th className="border-b p-2">Docker Container</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">Blueprint (read-only)</td>
+      <td className="p-2 border-b">Running instance</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Built once</td>
+      <td className="p-2 border-b">Created from image</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Immutable</td>
+      <td className="p-2 border-b">Can change during runtime</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3">👉 <strong>Image = template, Container = execution</strong></p>
 </div>
 </details>
 
 <details>
 <summary><strong>4. What is a Dockerfile?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A text document containing all the commands a user could call on the command line to assemble an image.
+<p>A Dockerfile is a script with instructions to build a Docker image.</p>
+<p className="mt-3 font-semibold">Example:</p>
+<pre className="bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1 overflow-x-auto">
+<code>{`FROM node:18
+WORKDIR /app
+COPY . .
+RUN npm install
+CMD ["npm", "start"]`}</code>
+</pre>
+<p className="mt-3">It ensures automated, consistent builds.</p>
 </div>
 </details>
 
 <details>
 <summary><strong>5. What is Docker Hub?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A public cloud-based registry for storing and sharing Docker images.
+<p>Docker Hub is a public registry where Docker images are stored and shared.</p>
+<p className="mt-3 font-semibold">You can:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Pull official images (Node, MongoDB, Nginx)</li>
+  <li>Push your own images</li>
+</ul>
 </div>
 </details>
 
-### 🟡 Intermediate (6–12)
+### 🟡 Intermediate
 
 <details>
 <summary><strong>6. What is Docker Compose?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A tool for defining and running multi-container Docker applications using a YAML file.
+<p>Docker Compose is used to run multi-container applications using a YAML file.</p>
+<p className="mt-3 font-semibold">Example:</p>
+<p className="mt-1">Node.js + MongoDB + Redis in one command:</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1">docker-compose up</p>
+<p className="mt-3 font-semibold">Helps in:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Local development</li>
+  <li>Service orchestration</li>
+</ul>
 </div>
 </details>
 
 <details>
 <summary><strong>7. How do you persist data in Docker?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-By using **Volumes** or **Bind Mounts** to store data on the host machine's file system.
+<p>By default, container data is ephemeral (lost when container stops).</p>
+<p className="mt-3 font-semibold">Persistence methods:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Docker Volumes</li>
+  <li>Bind mounts</li>
+</ul>
+<p className="mt-3 font-semibold">Used for:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Databases</li>
+  <li>Logs</li>
+  <li>Uploads</li>
+</ul>
 </div>
 </details>
 
 <details>
 <summary><strong>8. What is a Docker Volume?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A managed storage area on the host that allows data to persist even if the container is deleted.
+<p>A volume is a persistent storage managed by Docker.</p>
+<p className="mt-3 font-semibold">Example:</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1">docker volume create mydata</p>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Data survives container restart</li>
+  <li>Decoupled from container lifecycle</li>
+</ul>
 </div>
 </details>
 
 <details>
-<summary><strong>9. Docker vs. Virtual Machines?</strong></summary>
+<summary><strong>9. Docker vs Virtual Machines?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Docker shares the host OS kernel and is lightweight; VMs include a full OS and are much slower and heavier.
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">Feature</th>
+      <th className="border-b p-2">Docker</th>
+      <th className="border-b p-2">VM</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">OS</td>
+      <td className="p-2 border-b">Shares host OS</td>
+      <td className="p-2 border-b">Full OS</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Startup</td>
+      <td className="p-2 border-b">Seconds</td>
+      <td className="p-2 border-b">Minutes</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Size</td>
+      <td className="p-2 border-b">MBs</td>
+      <td className="p-2 border-b">GBs</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Performance</td>
+      <td className="p-2 border-b">High</td>
+      <td className="p-2 border-b">Lower</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3">👉 <strong>Docker is lightweight; VMs are heavier but more isolated.</strong></p>
 </div>
 </details>
 
 <details>
-<summary><strong>10. What is "Port Mapping"?</strong></summary>
+<summary><strong>10. What is Port Mapping?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-The `-p` flag that maps a port on the host machine to a port inside the container.
+<p>Port mapping connects container ports to host ports.</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-2">docker run -p 3000:3000 app</p>
+<p className="mt-3 font-semibold">Meaning:</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1">Host:3000 → Container:3000</p>
+<p className="mt-3">Allows external access to container services.</p>
 </div>
 </details>
 
 <details>
 <summary><strong>11. How do you reduce Docker image size?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Use Alpine Linux as a base, minimize the number of layers, and use multi-stage builds.
+<p className="font-semibold">Techniques:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Use alpine images</li>
+  <li>Multi-stage builds</li>
+  <li>Remove unnecessary files</li>
+  <li>Combine RUN commands</li>
+</ul>
+<p className="mt-3 font-semibold">Example:</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1">FROM node:18-alpine</p>
+<p className="mt-3">Smaller image → faster builds & deployments</p>
 </div>
 </details>
 
 <details>
 <summary><strong>12. What is the Docker Daemon?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A background service (`dockerd`) that manages Docker objects like images, containers, networks, and volumes.
+<p>Docker Daemon (<code>dockerd</code>) is the background service that:</p>
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li>Builds images</li>
+  <li>Runs containers</li>
+  <li>Manages networks/volumes</li>
+</ul>
+<p className="mt-3">CLI → talks to daemon via API</p>
 </div>
 </details>
 
-### 🔴 Advanced (13–20)
+### 🔴 Advanced
 
 <details>
 <summary><strong>13. What are Multi-Stage Builds?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A method to build highly optimized images by using multiple `FROM` statements in a single Dockerfile.
+<p>Used to create optimized production images.</p>
+<p className="mt-3 font-semibold">Example:</p>
+<pre className="bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1 overflow-x-auto">
+<code>{`# Build stage
+FROM node:18 AS build
+RUN npm install
+
+# Production stage
+FROM node:18-alpine
+COPY --from=build /app /app`}</code>
+</pre>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Smaller image size</li>
+  <li>No dev dependencies in production</li>
+</ul>
 </div>
 </details>
 
 <details>
 <summary><strong>15. How do containers communicate?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Usually via an internal Docker network, where they can reach each other using their container names.
+<p className="font-semibold">Methods:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Same network (default bridge)</li>
+  <li>Docker Compose network</li>
+  <li>Service name as DNS</li>
+</ul>
+<p className="mt-3 font-semibold">Example:</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1">frontend → http://backend:5000</p>
+<p className="mt-3">In Kubernetes → via Services</p>
 </div>
 </details>
 
 <details>
-<summary><strong>16. Stateless vs. Stateful Containers?</strong></summary>
+<summary><strong>16. Stateless vs Stateful Containers?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Stateless containers don't save any data; Stateful containers use external volumes to store persistent data (like databases).
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">Stateless</th>
+      <th className="border-b p-2">Stateful</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">No data stored</td>
+      <td className="p-2 border-b">Stores data</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Easily scalable</td>
+      <td className="p-2 border-b">Needs persistence</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Example: API</td>
+      <td className="p-2 border-b">Example: DB</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3">👉 <strong>Best practice:</strong> Keep containers stateless, use external storage</p>
 </div>
 </details>
 
 <details>
-<summary><strong>17. What is the purpose of `.dockerignore`?</strong></summary>
+<summary><strong>17. What is the purpose of .dockerignore?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-To prevent large or sensitive files (like `node_modules` or `.env`) from being sent to the Docker build context.
+<p>Similar to <code>.gitignore</code>, it excludes files during build.</p>
+<p className="mt-3 font-semibold">Example:</p>
+<pre className="bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1 overflow-x-auto">
+<code>{`node_modules
+.git
+.env`}</code>
+</pre>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Faster build</li>
+  <li>Smaller image</li>
+  <li>Better security</li>
+</ul>
 </div>
 </details>
 
 <details>
 <summary><strong>18. How do you handle environment variables?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Using the `-e` flag in the command line or defining them in a `docker-compose.yml` file.
+<p className="font-semibold">Ways:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>
+    <span>CLI:</span>
+    <p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1 mb-2 w-fit">docker run -e NODE_ENV=prod</p>
+  </li>
+  <li><code>.env</code> file</li>
+  <li>
+    <span>Docker Compose:</span>
+<pre className="bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1 overflow-x-auto">
+<code>{`environment:
+  - NODE_ENV=production`}</code>
+</pre>
+  </li>
+</ul>
+<p className="mt-3 font-semibold">Used for:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Config</li>
+  <li>Secrets (better with secret managers)</li>
+</ul>
 </div>
 </details>
 
 <details>
-<summary><strong>19. Docker Swarm vs. Kubernetes?</strong></summary>
+<summary><strong>19. Docker Swarm vs Kubernetes?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Docker Swarm is simpler and built into Docker; Kubernetes is more powerful, complex, and the industry standard for orchestration.
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">Feature</th>
+      <th className="border-b p-2">Swarm</th>
+      <th className="border-b p-2">Kubernetes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">Complexity</td>
+      <td className="p-2 border-b">Simple</td>
+      <td className="p-2 border-b">Complex</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Scaling</td>
+      <td className="p-2 border-b">Basic</td>
+      <td className="p-2 border-b">Advanced</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Ecosystem</td>
+      <td className="p-2 border-b">Limited</td>
+      <td className="p-2 border-b">Huge</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3">👉 <strong>Swarm is easier, but Kubernetes is industry standard</strong></p>
 </div>
 </details>
 
 <details>
 <summary><strong>20. Why use a Non-Root user in a container?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-To follow the principle of least privilege and prevent a compromised container from gaining root access to the host machine.
+<p>By default, containers run as root, which is a security risk.</p>
+<p className="mt-3 font-semibold">Best practice:</p>
+<pre className="bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1 overflow-x-auto">
+<code>{`RUN adduser appuser
+USER appuser`}</code>
+</pre>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Prevents privilege escalation</li>
+  <li>Safer production deployments</li>
+</ul>
 </div>
 </details>
 

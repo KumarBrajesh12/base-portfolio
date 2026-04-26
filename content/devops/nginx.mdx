@@ -1,0 +1,552 @@
+---
+title: Nginx (Web Server & Proxy)
+category: DevOps
+icon: https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/nginx.svg
+description: Master Nginx—high-performance web server, reverse proxy, load balancer, and API gateway.
+---
+
+## 📌 What is Nginx?
+Nginx (Engine-X) is a high-performance web server, reverse proxy, and load balancer.
+*   Handles HTTP requests, static content, SSL, routing, and traffic distribution.
+*   Event-driven → handles thousands of concurrent connections efficiently.
+
+---
+
+## ❓ Why Nginx Exists
+
+**Before Nginx:**
+*   **Traditional servers (like Apache)** used thread-based model
+*   High memory usage under heavy traffic
+*   Poor scalability
+
+**Why Industry Uses Nginx:**
+*   Handles 10k+ concurrent connections
+*   Efficient for microservices & APIs
+*   Acts as:
+    *   Reverse proxy
+    *   Load balancer
+    *   SSL terminator
+    *   API gateway (basic)
+
+---
+
+## 🧠 Core Concepts
+
+### 1. Event-Driven Architecture
+| Model | Description |
+|---|---|
+| Thread-based | 1 request = 1 thread |
+| Event-driven | 1 worker = multiple requests |
+
+👉 **Nginx uses non-blocking I/O**
+
+### 2. Reverse Proxy
+Client → Nginx → Backend
+*   Hides backend servers
+
+**Example:**
+User → Nginx → Node.js App
+
+### 3. Load Balancing
+Distributes traffic across servers
+
+| Method | Description |
+|---|---|
+| Round Robin | Default |
+| Least Connections | Sends to least busy |
+| IP Hash | Same user → same server |
+
+### 4. Static File Serving
+Faster than backend servers.
+Used for:
+*   Images
+*   CSS/JS
+*   HTML
+
+### 5. SSL Termination
+Handles HTTPS at Nginx level. Backend can stay HTTP.
+
+### 6. Configuration Blocks
+| Block | Purpose |
+|---|---|
+| `events` | Worker settings |
+| `http` | Global HTTP config |
+| `server` | Virtual host |
+| `location` | Route handling |
+
+---
+
+## ⚙️ Setup & Configuration
+
+### 🚀 Basic Setup (Ubuntu)
+```bash
+sudo apt update
+sudo apt install nginx -y
+sudo systemctl start nginx
+sudo systemctl enable nginx
+```
+
+Check: `http://localhost`
+
+### 🧪 Example (Reverse Proxy to Node.js)
+```nginx
+server {
+    listen 80;
+
+    server_name example.com;
+
+    location / {
+        proxy_pass http://localhost:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+Restart:
+```bash
+sudo systemctl restart nginx
+```
+
+---
+
+## 🏗️ Architecture
+
+<Mermaid chart='graph LR
+  Client --> Nginx
+  Nginx --> App1["Node.js Server 1"]
+  Nginx --> App2["Node.js Server 2"]
+  Nginx --> App3["Node.js Server 3"]
+  App1 --> DB[("Database")]
+  App2 --> DB
+  App3 --> DB' />
+
+---
+
+## ⚙️ Advanced Scenarios
+
+### 1. High Traffic Scaling
+**Problem:** Server crashes under load
+**Solution:** Load balancing
+```nginx
+upstream backend {
+    server app1:3000;
+    server app2:3000;
+}
+```
+
+### 2. Zero Downtime Deployment
+Use reload instead of restart
+```bash
+nginx -s reload
+```
+
+### 3. SSL Setup (HTTPS)
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx
+```
+
+### 4. Rate Limiting (DDoS Protection)
+```nginx
+limit_req_zone $binary_remote_addr zone=limit:10m rate=10r/s;
+```
+
+### 5. Caching
+```nginx
+proxy_cache_path /data/nginx/cache levels=1:2 keys_zone=my_cache:10m;
+```
+
+### 6. API Gateway (Basic)
+Route multiple services:
+```nginx
+location /users { proxy_pass http://user-service; }
+location /orders { proxy_pass http://order-service; }
+```
+
+### 7. WebSocket Support
+```nginx
+proxy_set_header Upgrade $http_upgrade;
+proxy_set_header Connection "upgrade";
+```
+
+### 8. Blue-Green Deployment
+Switch upstream servers dynamically.
+
+### 9. Static + Dynamic Separation
+*   **Static** → Nginx
+*   **Dynamic** → Backend
+
+### 10. Security Headers
+```nginx
+add_header X-Frame-Options DENY;
+add_header X-Content-Type-Options nosniff;
+```
+
+---
+
+## ⚠️ Common Mistakes
+*   Forgetting `proxy_set_header`
+*   Using `restart` instead of `reload`
+*   Not enabling `gzip`
+*   No caching → poor performance
+*   Misconfigured SSL
+*   Exposing backend directly
+
+---
+
+## 🏆 Best Practices
+*   Use reverse proxy always
+*   Enable `gzip` compression
+*   Use HTTP/2 + HTTPS
+*   Implement rate limiting
+*   Separate static and dynamic content
+*   Use `upstream` blocks
+*   Monitor logs (`/var/log/nginx`)
+
+---
+
+## 🎯 Top 20 Interview Questions — Nginx (Detailed Answers)
+
+### 🟢 Basic
+
+<details>
+<summary><strong>1. What is Nginx?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Nginx is a high-performance web server, reverse proxy, and load balancer.</p>
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li>It uses an event-driven, non-blocking architecture, allowing it to handle thousands of concurrent connections efficiently.</li>
+  <li>In modern systems, it’s commonly used as a gateway in front of backend services for routing, SSL termination, caching, and performance optimization.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>2. Nginx vs Apache?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li><strong>Nginx</strong> → Event-driven, handles many connections with low memory</li>
+  <li><strong>Apache</strong> → Thread/process-based, higher resource usage</li>
+</ul>
+<p className="mt-3">👉 <strong>Key difference:</strong> Nginx is better for high concurrency & static content, while Apache is more flexible with <code>.htaccess</code> and legacy systems.</p>
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is a reverse proxy?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>A reverse proxy sits between client and backend servers. Instead of the client directly calling backend services:</p>
+<p className="mt-2 font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded">Client → Nginx → Backend</p>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Security (backend hidden)</li>
+  <li>Load balancing</li>
+  <li>SSL termination</li>
+  <li>Centralized routing</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>4. Default port?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li><strong>HTTP</strong> → 80</li>
+  <li><strong>HTTPS</strong> → 443</li>
+</ul>
+<p className="mt-2">These are the ports Nginx listens on unless configured otherwise.</p>
+</div>
+</details>
+
+<details>
+<summary><strong>5. Config file location?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li><strong>Main config:</strong> <code>/etc/nginx/nginx.conf</code></li>
+  <li><strong>Site configs:</strong> <code>/etc/nginx/conf.d/</code> or <code>/etc/nginx/sites-enabled/</code></li>
+</ul>
+<p className="mt-2">In production, configs are usually modularized for better management.</p>
+</div>
+</details>
+
+### 🟡 Intermediate
+
+<details>
+<summary><strong>6. What is upstream?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p><code>upstream</code> defines a group of backend servers.</p>
+<p className="mt-2 font-semibold">Example:</p>
+<pre className="bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1 overflow-x-auto">
+<code>{`upstream backend {
+    server app1:3000;
+    server app2:3000;
+}`}</code>
+</pre>
+<p className="mt-3 font-semibold">Nginx uses this block to:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Load balance traffic</li>
+  <li>Improve availability</li>
+  <li>Handle failover</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>7. How load balancing works?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>By default, Nginx uses <strong>Round Robin</strong>.</p>
+<p className="mt-3 font-semibold">Other strategies:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li><strong>Least Connections</strong> → sends traffic to least busy server</li>
+  <li><strong>IP Hash</strong> → ensures session stickiness</li>
+</ul>
+<p className="mt-3 font-semibold">It distributes traffic across multiple instances to:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Improve performance</li>
+  <li>Avoid overload</li>
+  <li>Increase fault tolerance</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>8. What is a worker process?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Worker processes handle actual client requests.</p>
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li><strong>Master process</strong> → manages config + workers</li>
+  <li><strong>Worker process</strong> → handles requests</li>
+</ul>
+<p className="mt-3 font-semibold">Each worker:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Is single-threaded</li>
+  <li>Handles multiple connections via event loop</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>9. How to enable HTTPS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p className="font-semibold">Steps:</p>
+<ol className="list-decimal pl-5 mt-1 space-y-2">
+  <li>Get SSL certificate (e.g., Certbot)</li>
+  <li>
+    <span>Configure Nginx:</span>
+    <pre className="bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1 overflow-x-auto">
+<code>{`server {
+    listen 443 ssl;
+    ssl_certificate /path/cert.pem;
+    ssl_certificate_key /path/key.pem;
+}`}</code>
+    </pre>
+  </li>
+  <li>Redirect HTTP → HTTPS</li>
+</ol>
+</div>
+</details>
+
+<details>
+<summary><strong>10. What is gzip?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Gzip compresses responses before sending them to the client. (<code>gzip on;</code>)</p>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Reduces response size</li>
+  <li>Faster load times</li>
+  <li>Saves bandwidth</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>11. Logs location?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li><strong>Access logs</strong> → <code>/var/log/nginx/access.log</code></li>
+  <li><strong>Error logs</strong> → <code>/var/log/nginx/error.log</code></li>
+</ul>
+<p className="mt-3 font-semibold">Used for:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Debugging</li>
+  <li>Monitoring traffic</li>
+  <li>Identifying failures</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>12. Difference: proxy_pass vs rewrite?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li><code>proxy_pass</code> → forwards request to backend server</li>
+  <li><code>rewrite</code> → modifies URL before processing</li>
+</ul>
+<p className="mt-3">👉 <strong>Example:</strong> <code>proxy_pass</code> → routing, <code>rewrite</code> → URL transformation</p>
+</div>
+</details>
+
+### 🔴 Advanced
+
+<details>
+<summary><strong>13. How Nginx handles 10k connections?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p className="font-semibold">Nginx uses:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Event-driven architecture</li>
+  <li>Non-blocking I/O</li>
+  <li>Single-threaded workers handling multiple requests</li>
+</ul>
+<p className="mt-3">Instead of creating threads per request, it uses an event loop, making it extremely efficient under high load.</p>
+</div>
+</details>
+
+<details>
+<summary><strong>14. How to prevent DDoS?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p className="font-semibold">Techniques:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Rate limiting: <code>limit_req_zone $binary_remote_addr zone=limit:10m rate=10r/s;</code></li>
+  <li>Connection limiting</li>
+  <li>IP blocking</li>
+  <li>Using CDN (e.g., Cloudflare)</li>
+</ul>
+<p className="mt-3">Prevents system overload by controlling traffic spikes.</p>
+</div>
+</details>
+
+<details>
+<summary><strong>15. What is the caching mechanism?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Nginx can cache backend responses:</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-2">proxy_cache_path /cache keys_zone=my_cache:10m;</p>
+<p className="mt-3 font-semibold">Flow:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>First request → backend</li>
+  <li>Next requests → served from cache</li>
+</ul>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Reduced backend load</li>
+  <li>Faster responses</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>16. Blue-green deployment using Nginx?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p className="font-semibold">Maintain two environments:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Blue (current)</li>
+  <li>Green (new)</li>
+</ul>
+<p className="mt-3 font-semibold">Switch traffic:</p>
+<pre className="bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1 overflow-x-auto">
+<code>{`upstream backend {
+    server green;
+}`}</code>
+</pre>
+<p className="mt-3 font-semibold">Advantages:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Zero downtime</li>
+  <li>Easy rollback</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>17. How to handle WebSockets?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>WebSockets require connection upgrade:</p>
+<pre className="bg-gray-100 dark:bg-gray-800 p-2 rounded mt-2 overflow-x-auto">
+<code>{`proxy_set_header Upgrade $http_upgrade;
+proxy_set_header Connection "upgrade";`}</code>
+</pre>
+<p className="mt-3">Without this, real-time apps (chat, live updates) won’t work properly.</p>
+</div>
+</details>
+
+<details>
+<summary><strong>18. What is keepalive?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Keeps TCP connection open for multiple requests. (<code>keepalive_timeout 65;</code>)</p>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Reduces connection overhead</li>
+  <li>Improves performance</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>19. How to debug Nginx issues?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p className="font-semibold">Steps:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Check config: <code>nginx -t</code></li>
+  <li>Check logs: <code>access.log</code>, <code>error.log</code></li>
+  <li>Increase log level: <code>error_log /var/log/nginx/error.log debug;</code></li>
+  <li>Validate backend connectivity</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>20. Horizontal scaling strategy?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li>Add multiple backend servers</li>
+  <li>Use Nginx as load balancer</li>
+  <li>In cloud/K8s: Use Ingress Controller, Use Auto Scaling</li>
+</ul>
+<p className="mt-3 font-semibold">Flow:</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1">Users → Nginx → Multiple App Instances</p>
+<p className="mt-3 font-semibold">Ensures:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>High availability</li>
+  <li>Fault tolerance</li>
+  <li>Better performance</li>
+</ul>
+</div>
+</details>
+
+---
+
+## ⚡ Cheat Sheet
+*   **Start**: `systemctl start nginx`
+*   **Reload**: `nginx -s reload`
+*   **Test config**: `nginx -t`
+*   **Logs**: `/var/log/nginx`
+*   **Reverse proxy**: `proxy_pass`
+*   **Load balance**: `upstream`
+*   **SSL**: `certbot`
+
+---
+
+## 🚀 Summary
+Nginx = high-performance web server + proxy.
+Used for scaling, routing, security.
+Event-driven → handles massive traffic.
+Essential for modern backend architecture.
+
+---
+
+## 🔥 Bonus
+
+### ❌ When NOT to Use
+*   Complex API gateway needs → use Kong / Apigee
+*   Heavy dynamic apps → backend server needed
+*   Windows-heavy ecosystem
+
+### 🔁 Comparison
+| Feature | Nginx | Apache |
+|---|---|---|
+| Performance | High | Moderate |
+| Model | Event-driven | Thread-based |
+| Use case | High traffic | Compatibility |
+
+### 🌍 Real-World Use Cases
+*   Serving React/Next.js apps
+*   Reverse proxy for Node.js backend
+*   Load balancing microservices

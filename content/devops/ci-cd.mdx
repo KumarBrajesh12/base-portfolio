@@ -112,28 +112,300 @@ jobs:
 
 ---
 
-## 🎯 Interview Questions
+## 🎯 Top 20 Interview Questions — CI/CD (Detailed Answers)
 
 ### 🟢 Basic
+
 <details>
-<summary><strong>What is the difference between Continuous Delivery and Continuous Deployment?</strong></summary>
+<summary><strong>1. What is CI/CD?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-In **Continuous Delivery**, the code is always ready to be deployed, but the final release to production requires a manual approval/click. In **Continuous Deployment**, every change that passes the pipeline is automatically pushed to production.
+<p>CI/CD stands for Continuous Integration and Continuous Delivery/Deployment.</p>
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li><strong>CI</strong> → Automatically build & test code on every change</li>
+  <li><strong>CD</strong> → Automatically deliver/deploy code to environments</li>
+</ul>
+<p className="mt-3">👉 <strong>Goal:</strong> faster, reliable, and automated releases</p>
+</div>
+</details>
+
+<details>
+<summary><strong>2. What is Continuous Integration (CI)?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>CI is the practice of frequently merging code into a shared repository, followed by:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Automated builds</li>
+  <li>Automated tests</li>
+</ul>
+<p className="mt-3">It helps detect bugs early and ensures code is always in a working state.</p>
+</div>
+</details>
+
+<details>
+<summary><strong>3. What is Continuous Delivery vs Continuous Deployment?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">Type</th>
+      <th className="border-b p-2">Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">Continuous Delivery</td>
+      <td className="p-2 border-b">Code is ready for release (manual approval)</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Continuous Deployment</td>
+      <td className="p-2 border-b">Code is automatically deployed</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3">👉 <strong>Deployment = fully automated, Delivery = manual approval step</strong></p>
+</div>
+</details>
+
+<details>
+<summary><strong>4. Why is CI/CD important?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li>Faster releases</li>
+  <li>Early bug detection</li>
+  <li>Reduced manual errors</li>
+  <li>Better collaboration</li>
+</ul>
+<p className="mt-3">👉 <strong>Essential for modern agile + DevOps workflows</strong></p>
+</div>
+</details>
+
+<details>
+<summary><strong>5. What tools are used in CI/CD?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p className="font-semibold">Common tools:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li><strong>CI:</strong> GitHub Actions, Jenkins, GitLab CI</li>
+  <li><strong>CD:</strong> ArgoCD, Spinnaker</li>
+  <li><strong>Build:</strong> Docker</li>
+  <li><strong>Orchestration:</strong> Kubernetes</li>
+</ul>
 </div>
 </details>
 
 ### 🟡 Intermediate
+
 <details>
-<summary><strong>What is a Canary Release?</strong></summary>
+<summary><strong>6. What is a CI/CD pipeline?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-It is a deployment strategy where you roll out a new feature to a small subset of users (the "canaries") to verify stability before deploying to the entire user base.
+<p>A pipeline is a series of automated steps:</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-2">Code → Build → Test → Deploy</p>
+<p className="mt-3">Each step ensures code quality before moving forward.</p>
+</div>
+</details>
+
+<details>
+<summary><strong>7. What is a build stage?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>The build stage compiles code and creates artifacts.</p>
+<p className="mt-3 font-semibold">Examples:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Build Docker image</li>
+  <li>Compile TypeScript → JavaScript</li>
+</ul>
+<p className="mt-3">👉 <strong>Output is a deployable artifact</strong></p>
+</div>
+</details>
+
+<details>
+<summary><strong>8. What is artifact management?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Artifacts are build outputs (e.g., Docker images, JAR files).</p>
+<p className="mt-3 font-semibold">Stored in:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Docker Registry</li>
+  <li>Artifact repositories</li>
+</ul>
+<p className="mt-3">👉 <strong>Ensures reproducible deployments</strong></p>
+</div>
+</details>
+
+<details>
+<summary><strong>9. What are automated tests in CI?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p className="font-semibold">Types:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Unit tests</li>
+  <li>Integration tests</li>
+  <li>End-to-end tests</li>
+</ul>
+<p className="mt-3">They run automatically in pipeline to validate code quality</p>
+</div>
+</details>
+
+<details>
+<summary><strong>10. What is rollback in CI/CD?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Rollback means reverting to a previous stable version if deployment fails.</p>
+<p className="mt-3 font-semibold">Methods:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Kubernetes rollback</li>
+  <li>Blue-green switching</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>11. What is pipeline as code?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Defining pipelines using code (YAML).</p>
+<p className="mt-3 font-semibold">Example:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>GitHub Actions (<code>.yml</code>)</li>
+  <li>GitLab CI</li>
+</ul>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Version-controlled</li>
+  <li>Reproducible</li>
+  <li>Easy to maintain</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>12. What is environment separation?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p className="font-semibold">Different stages:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Dev</li>
+  <li>Staging</li>
+  <li>Production</li>
+</ul>
+<p className="mt-3 font-semibold">Each environment ensures:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Testing before release</li>
+  <li>Safe deployments</li>
+</ul>
 </div>
 </details>
 
 ### 🔴 Advanced
+
 <details>
-<summary><strong>How do you handle secrets security in a distributed CI/CD system?</strong></summary>
+<summary><strong>13. What is a Blue-Green deployment?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-By using encrypted environment variables (secrets) provided by the CI/CD platform or, for higher security, by integrating an external Secrets Manager (like AWS Secrets Manager or HashiCorp Vault) that provides short-lived dynamic credentials.
+<p className="font-semibold">Two environments:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li><strong>Blue</strong> → current</li>
+  <li><strong>Green</strong> → new</li>
+</ul>
+<p className="mt-3">Traffic switches instantly to green.</p>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Zero downtime</li>
+  <li>Easy rollback</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>14. What is Canary deployment?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Gradually release to a small % of users.</p>
+<p className="mt-3 font-semibold">Example:</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1">10% → 50% → 100%</p>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Risk reduction</li>
+  <li>Real-user testing</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>15. What is GitOps?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>GitOps means using Git as the single source of truth.</p>
+<p className="mt-3 font-semibold">Flow:</p>
+<p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1">Git → CI → CD tool → Kubernetes</p>
+<p className="mt-3 font-semibold">Tools:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>ArgoCD</li>
+  <li>Flux</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>16. What is idempotency in CI/CD?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Running pipeline multiple times gives same result.</p>
+<p className="mt-3 font-semibold">Important because:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Prevents inconsistent deployments</li>
+  <li>Ensures reliability</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>17. How do you secure a CI/CD pipeline?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li>Use secrets management</li>
+  <li>Avoid hardcoding credentials</li>
+  <li>Use IAM roles</li>
+  <li>Scan for vulnerabilities</li>
+</ul>
+<p className="mt-3">👉 <strong>Security is critical in pipelines</strong></p>
+</div>
+</details>
+
+<details>
+<summary><strong>18. What is parallel execution in pipelines?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p>Running multiple jobs simultaneously.</p>
+<p className="mt-3 font-semibold">Example:</p>
+<p className="mt-1">Run tests in parallel</p>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Faster pipeline execution</li>
+  <li>Efficient resource usage</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary><strong>19. How does CI/CD integrate with Kubernetes?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<p className="font-semibold">Pipeline:</p>
+<ul className="list-disc pl-5 mt-1 space-y-2">
+  <li>Build Docker image</li>
+  <li>Push to registry</li>
+  <li>
+    <span>Deploy using:</span>
+    <ul className="list-disc pl-5 mt-1">
+      <li><code>kubectl</code></li>
+      <li>Helm</li>
+      <li>ArgoCD</li>
+    </ul>
+  </li>
+</ul>
+<p className="mt-3">👉 <strong>Enables automated cloud-native deployments</strong></p>
+</div>
+</details>
+
+<details>
+<summary><strong>20. What are common CI/CD failures?</strong></summary>
+<div className="mt-2 text-gray-700 dark:text-gray-300">
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li>Broken builds</li>
+  <li>Failed tests</li>
+  <li>Misconfigured environments</li>
+  <li>Missing secrets</li>
+  <li>Deployment crashes</li>
+</ul>
+<p className="mt-3">👉 <strong>Debug using logs + pipeline steps</strong></p>
 </div>
 </details>

@@ -168,151 +168,409 @@ How the Control Plane manages Worker Nodes and Pods.
 
 ---
 
-## 🎯 Top 20 Interview Questions — Kubernetes
+## 🎯 Top 20 Interview Questions — Kubernetes (Detailed Answers)
 
-### 🟢 Basic (1–5)
+### 🟢 Basic
 
 <details>
 <summary><strong>1. What is Kubernetes?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-An open-source platform for orchestrating, managing, and scaling containerized applications.
+<p>Kubernetes (K8s) is an open-source container orchestration platform used to deploy, manage, and scale containerized applications.</p>
+<p className="mt-2">It automates tasks like load balancing, scaling, self-healing, and rolling deployments, making it ideal for microservices architectures.</p>
 </div>
 </details>
 
 <details>
 <summary><strong>2. What is a Pod?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-The smallest deployable unit in Kubernetes, representing a single instance of a running process.
+<p>A Pod is the smallest deployable unit in Kubernetes.</p>
+<ul className="list-disc pl-5 mt-2 space-y-1">
+  <li>It can contain one or more containers</li>
+  <li>
+    <span>Containers inside a pod share:</span>
+    <ul className="list-disc pl-5 mt-1">
+      <li>Network (same IP)</li>
+      <li>Storage</li>
+    </ul>
+  </li>
+</ul>
+<p className="mt-3">👉 <strong>Typically, 1 container per pod in production.</strong></p>
 </div>
 </details>
 
 <details>
-<summary><strong>3. Node vs. Cluster?</strong></summary>
+<summary><strong>3. Node vs Cluster?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A Node is a single machine (virtual or physical); a Cluster is a group of Nodes working together.
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">Component</th>
+      <th className="border-b p-2">Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">Node</td>
+      <td className="p-2 border-b">A machine (VM/physical) running pods</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Cluster</td>
+      <td className="p-2 border-b">Group of nodes managed by Kubernetes</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3">👉 <strong>Cluster = whole system, Node = individual worker machine</strong></p>
 </div>
 </details>
 
 <details>
 <summary><strong>4. What is a Deployment?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-An object that manages a set of identical Pods, handling scaling and updates automatically.
+<p>A Deployment manages stateless applications.</p>
+<p className="mt-3 font-semibold">It provides:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Replica management</li>
+  <li>Rolling updates</li>
+  <li>Rollbacks</li>
+</ul>
+<p className="mt-3 font-semibold">Example:</p>
+<p className="mt-1">Maintain 3 replicas of your app automatically</p>
 </div>
 </details>
 
 <details>
 <summary><strong>5. What is a Service?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-An abstraction that defines a logical set of Pods and a policy by which to access them (networking).
+<p>A Service provides a stable network endpoint for pods.</p>
+<p className="mt-3 font-semibold">Why needed?</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Pods are dynamic (IP changes)</li>
+  <li>Service gives a fixed IP/DNS</li>
+</ul>
 </div>
 </details>
 
-### 🟡 Intermediate (6–12)
+### 🟡 Intermediate
 
 <details>
 <summary><strong>6. What are the three types of Services?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-ClusterIP (internal), NodePort (external via node static port), and LoadBalancer (external via cloud LB).
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">Type</th>
+      <th className="border-b p-2">Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">ClusterIP</td>
+      <td className="p-2 border-b">Internal communication</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">NodePort</td>
+      <td className="p-2 border-b">Exposes via node IP</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">LoadBalancer</td>
+      <td className="p-2 border-b">External access via cloud LB</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 </div>
 </details>
 
 <details>
 <summary><strong>7. What is a Namespace?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A virtual cluster inside a physical cluster used to logically separate resources.
+<p>Namespace is a logical separation inside a cluster.</p>
+<p className="mt-3 font-semibold">Used for:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Environment separation (dev, prod)</li>
+  <li>Resource isolation</li>
+  <li>Access control</li>
+</ul>
 </div>
 </details>
 
 <details>
-<summary><strong>8. ConfigMap vs. Secret?</strong></summary>
+<summary><strong>8. ConfigMap vs Secret?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-ConfigMaps are for plain configuration; Secrets are for sensitive data (base64 encoded and encrypted at rest).
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">ConfigMap</th>
+      <th className="border-b p-2">Secret</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">Non-sensitive data</td>
+      <td className="p-2 border-b">Sensitive data</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Plain text</td>
+      <td className="p-2 border-b">Base64 encoded</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3 font-semibold">👉 Example:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li><strong>ConfigMap</strong> → API URL</li>
+  <li><strong>Secret</strong> → DB password</li>
+</ul>
 </div>
 </details>
 
 <details>
 <summary><strong>9. How does Kubernetes achieve "Self-Healing"?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-The Control Plane constantly monitors the actual state of Pods. If a Pod crashes or a Node fails, it restarts or reschedules them to match the desired state.
+<p>Kubernetes constantly monitors desired vs actual state.</p>
+<p className="mt-3 font-semibold">If something fails:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Pod crashes → recreated</li>
+  <li>Node fails → pods rescheduled</li>
+  <li>Health check fails → restart</li>
+</ul>
+<p className="mt-3">👉 <strong>Achieved via controllers + probes</strong></p>
 </div>
 </details>
 
 <details>
 <summary><strong>10. What is an Ingress?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A collection of rules that allow inbound connections to reach cluster services (usually HTTP/HTTPS).
+<p>Ingress manages external HTTP/HTTPS routing.</p>
+<p className="mt-3 font-semibold">Example:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li><code>/api</code> → backend</li>
+  <li><code>/</code> → frontend</li>
+</ul>
+<p className="mt-3">Acts like an API gateway using Nginx/Traefik</p>
 </div>
 </details>
 
 <details>
 <summary><strong>11. What is Horizontal Pod Autoscaling (HPA)?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Automatically scaling the number of replicas in a deployment based on CPU or custom metrics.
+<p>HPA automatically scales pods based on metrics like CPU/memory.</p>
+<p className="mt-3 font-semibold">Example:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>High traffic → scale 3 → 10 pods</li>
+  <li>Low traffic → scale down</li>
+</ul>
 </div>
 </details>
 
 <details>
 <summary><strong>12. What is a Rolling Update?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-A strategy for updating an application where Kubernetes replaces Pods one by one without downtime.
+<p className="font-semibold">Gradual update strategy:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Replace pods one by one</li>
+  <li>No downtime</li>
+</ul>
+<p className="mt-3 font-semibold">Benefits:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Zero downtime</li>
+  <li>Safe deployment</li>
+</ul>
 </div>
 </details>
 
-### 🔴 Advanced (13–20)
+### 🔴 Advanced
 
 <details>
-<summary><strong>13. Liveness vs. Readiness Probes?</strong></summary>
+<summary><strong>13. Liveness vs Readiness Probes?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Liveness determines if a container needs to be restarted; Readiness determines if it's ready to receive traffic.
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">Probe</th>
+      <th className="border-b p-2">Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">Liveness</td>
+      <td className="p-2 border-b">Checks if app is alive → restart if fails</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Readiness</td>
+      <td className="p-2 border-b">Checks if app is ready → receive traffic</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3">👉 <strong>Prevents sending traffic to unhealthy pods</strong></p>
 </div>
 </details>
 
 <details>
-<summary><strong>14. How to debug a 'CrashLoopBackOff' error?</strong></summary>
+<summary><strong>14. How to debug a CrashLoopBackOff error?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Check pod logs (`kubectl logs`) and describe the pod (`kubectl describe pod`) to see event history and termination reasons.
+<p className="font-semibold">Steps:</p>
+<ul className="list-disc pl-5 mt-1 space-y-2">
+  <li>Check logs:<br/><code className="font-mono bg-gray-100 dark:bg-gray-800 p-1 rounded mt-1">kubectl logs pod-name</code></li>
+  <li>Describe pod:<br/><code className="font-mono bg-gray-100 dark:bg-gray-800 p-1 rounded mt-1">kubectl describe pod pod-name</code></li>
+  <li>
+    <span>Check:</span>
+    <ul className="list-disc pl-5 mt-1">
+      <li>Environment variables</li>
+      <li>Missing dependencies</li>
+      <li>Port issues</li>
+      <li>Health checks</li>
+    </ul>
+  </li>
+</ul>
+<p className="mt-3">👉 <strong>Most common causes:</strong> bad config, DB connection failure</p>
 </div>
 </details>
 
 <details>
-<summary><strong>15. PV vs. PVC?</strong></summary>
+<summary><strong>15. PV vs PVC?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-PersistentVolume (PV) is the storage resource; PersistentVolumeClaim (PVC) is the request for that storage by a Pod.
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">PV (Persistent Volume)</th>
+      <th className="border-b p-2">PVC (Persistent Volume Claim)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">Actual storage</td>
+      <td className="p-2 border-b">Request for storage</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Admin-defined</td>
+      <td className="p-2 border-b">User-defined</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3">👉 <strong>PVC → requests → PV gets bound</strong></p>
 </div>
 </details>
 
 <details>
 <summary><strong>16. What is RBAC in Kubernetes?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Role-Based Access Control. It defines what actions (get, list, delete) different users or services can take in the cluster.
+<p>RBAC (Role-Based Access Control) controls who can access what.</p>
+<p className="mt-3 font-semibold">Components:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Role / ClusterRole</li>
+  <li>RoleBinding</li>
+</ul>
+<p className="mt-3 font-semibold">Example:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Dev can read pods</li>
+  <li>Admin can delete deployments</li>
+</ul>
 </div>
 </details>
 
 <details>
-<summary><strong>17. Blue-Green vs. Canary Deployments?</strong></summary>
+<summary><strong>17. Blue-Green vs Canary Deployments?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Blue-Green is a full switch between two versions; Canary is a gradual rollout to a small percentage of users first.
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">Strategy</th>
+      <th className="border-b p-2">Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">Blue-Green</td>
+      <td className="p-2 border-b">Switch all traffic to new version</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Canary</td>
+      <td className="p-2 border-b">Gradually shift traffic</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3">👉 <strong>Canary is safer for large-scale systems</strong></p>
 </div>
 </details>
 
 <details>
 <summary><strong>18. How to handle large-scale storage in K8s?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-By using StorageClasses to dynamically provision PVs from cloud providers like AWS EBS or EFS.
+<p className="font-semibold">Use:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Persistent Volumes (PV)</li>
+  <li>Storage Classes</li>
+  <li>
+    <span>External storage:</span>
+    <ul className="list-disc pl-5 mt-1">
+      <li>AWS EBS / S3</li>
+      <li>NFS</li>
+      <li>Distributed storage (Ceph)</li>
+    </ul>
+  </li>
+</ul>
+<p className="mt-3">👉 <strong>For scaling → use dynamic provisioning</strong></p>
 </div>
 </details>
 
 <details>
-<summary><strong>19. Kubernetes vs. Docker Swarm?</strong></summary>
+<summary><strong>19. Kubernetes vs Docker Swarm?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-Docker Swarm is easy to set up but less flexible; Kubernetes is the industry standard for complex, production-grade applications.
+<div className="overflow-x-auto mt-2">
+<table className="w-full text-left border-collapse">
+  <thead>
+    <tr>
+      <th className="border-b p-2">Feature</th>
+      <th className="border-b p-2">Kubernetes</th>
+      <th className="border-b p-2">Swarm</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td className="p-2 border-b">Complexity</td>
+      <td className="p-2 border-b">High</td>
+      <td className="p-2 border-b">Low</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Scalability</td>
+      <td className="p-2 border-b">Advanced</td>
+      <td className="p-2 border-b">Limited</td>
+    </tr>
+    <tr>
+      <td className="p-2 border-b">Ecosystem</td>
+      <td className="p-2 border-b">Huge</td>
+      <td className="p-2 border-b">Small</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p className="mt-3">👉 <strong>Kubernetes is production standard</strong></p>
 </div>
 </details>
 
 <details>
 <summary><strong>20. Why use Kubernetes for Microservices?</strong></summary>
 <div className="mt-2 text-gray-700 dark:text-gray-300">
-It handles the complexity of service discovery, load balancing, health monitoring, and scaling for dozens or hundreds of independent services.
+<p className="font-semibold">Because it provides:</p>
+<ul className="list-disc pl-5 mt-1 space-y-1">
+  <li>Auto-scaling</li>
+  <li>Service discovery</li>
+  <li>Load balancing</li>
+  <li>Fault tolerance</li>
+  <li>Rolling updates</li>
+</ul>
+<p className="mt-3">👉 <strong>Perfect for distributed, scalable systems</strong></p>
 </div>
 </details>
 
