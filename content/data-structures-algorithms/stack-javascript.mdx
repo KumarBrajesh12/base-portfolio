@@ -1,0 +1,430 @@
+---
+title: Stacks in JavaScript
+category: Data Structures & Algorithms
+description: LIFO operations, array vs linked-list stacks, call stack and overflow, parentheses and DFS patterns, monotonic stacks, and interview anchors.
+---
+
+## Introduction
+
+### What is a stack?
+
+A **stack** is a **linear** structure with **LIFO** order: **Last In, First Out**. The newest item is always removed first—like a stack of plates where you only add or remove from the **top**.
+
+```
+        top →  [30]
+               [20]
+               [10]
+```
+
+**Pop order:** 30 → 20 → 10.
+
+---
+
+## Why stacks exist
+
+Stacks model anything that must **finish the inner thing before the outer thing**:
+
+- **Nested** calls and scopes (**call stack**)
+- **Matching** delimiters (`()`, `{}`, `[]`)
+- **Depth-first** traversal (iterative DFS)
+- **Undo** (most recent action first)
+- **Evaluators** and shunting-yard style parsers
+
+---
+
+## Core operations
+
+| Operation | Meaning |
+| --------- | ------- |
+| **push** | Add on top |
+| **pop** | Remove from top |
+| **peek** / **top** | Read top without removing |
+| **isEmpty** | Whether stack has elements |
+| **size** | Number of elements |
+
+### Time complexity (typical)
+
+| Operation | Array `push`/`pop` at end | Linked list at head |
+| --------- | ------------------------- | --------------------- |
+| **push** | **O(1)** amortized | **O(1)** |
+| **pop** | **O(1)** | **O(1)** |
+| **peek** | **O(1)** | **O(1)** |
+| **Search** arbitrary value | **O(n)** | **O(n)** |
+
+---
+
+## Stack using an array
+
+```js
+class ArrayStack {
+  constructor() {
+    this.items = [];
+  }
+
+  push(value) {
+    this.items.push(value);
+  }
+
+  pop() {
+    if (this.isEmpty()) return undefined;
+    return this.items.pop();
+  }
+
+  peek() {
+    if (this.isEmpty()) return undefined;
+    return this.items[this.items.length - 1];
+  }
+
+  isEmpty() {
+    return this.items.length === 0;
+  }
+
+  size() {
+    return this.items.length;
+  }
+}
+```
+
+**Usage:**
+
+```js
+const stack = new ArrayStack();
+stack.push(10);
+stack.push(20);
+stack.push(30);
+console.log(stack.pop()); // 30
+```
+
+**Internal flow:** `[10]` → `[10,20]` → `[10,20,30]` → pop → `[10,20]`.
+
+**Why the end of the array:** `push`/`pop` at the **tail** are **O(1)** amortized in JS. Using **`shift`/`unshift`** at the front would be **O(n)**—do not model a stack from the **front** of a JS array in hot paths.
+
+---
+
+## Call stack and stack overflow
+
+The JS **runtime** uses a **call stack** for function activation.
+
+```js
+function one() {
+  two();
+}
+function two() {
+  three();
+}
+function three() {
+  console.log('Done');
+}
+one();
+```
+
+Frames stack as `one` → `two` → `three`; `three` returns first, then `two`, then `one`.
+
+**Stack overflow:** unbounded recursion or extreme depth → `RangeError: Maximum call stack size exceeded`. Iteration or an **explicit stack** can avoid this for deep linear recursion.
+
+---
+
+## Stack using a linked list
+
+Head of the list acts as **top**: push/prepend and pop from head in **O(1)**.
+
+```js
+class ListNode {
+  constructor(value) {
+    this.value = value;
+    this.next = null;
+  }
+}
+
+class LinkedListStack {
+  constructor() {
+    /** @type {ListNode | null} */
+    this.top = null;
+    this._size = 0;
+  }
+
+  push(value) {
+    const node = new ListNode(value);
+    node.next = this.top;
+    this.top = node;
+    this._size++;
+  }
+
+  pop() {
+    if (!this.top) return undefined;
+    const value = this.top.value;
+    this.top = this.top.next;
+    this._size--;
+    return value;
+  }
+
+  peek() {
+    return this.top ? this.top.value : undefined;
+  }
+
+  isEmpty() {
+    return this.top === null;
+  }
+
+  size() {
+    return this._size;
+  }
+}
+```
+
+### Array vs linked-list stack
+
+| Topic | Array tail stack | Linked list |
+| ----- | ---------------- | ----------- |
+| **Extra memory** | Dense; occasional resize | **Pointer per node** |
+| **Implementation** | Simple | Slightly more code |
+| **Cache** | Often better for small stacks | More allocations |
+| **Growth** | Dynamic array resizing | One node at a time |
+
+For interviews, **array + `push`/`pop`** is usually enough unless the problem forbids arrays.
+
+---
+
+## Monotonic stack
+
+A **monotonic stack** keeps indices (or values) in **strictly increasing** or **decreasing** order, popping while the invariant breaks. Used for **next greater element**, **stock span**, **largest rectangle in histogram**, etc.
+
+### Next greater element
+
+```js
+function nextGreaterElement(arr) {
+  const stack = []; // indices, decreasing stack of values
+  const result = Array(arr.length).fill(-1);
+
+  for (let i = 0; i < arr.length; i++) {
+    while (stack.length && arr[i] > arr[stack[stack.length - 1]]) {
+      const idx = stack.pop();
+      result[idx] = arr[i];
+    }
+    stack.push(i);
+  }
+  return result;
+}
+```
+
+**Typical time:** **O(n)**—each index pushed and popped at most once.
+
+---
+
+## Valid parentheses (classic)
+
+```js
+function isValid(str) {
+  const stack = [];
+  const map = { ')': '(', '}': '{', ']': '[' };
+
+  for (const char of str) {
+    if (char === '(' || char === '{' || char === '[') {
+      stack.push(char);
+    } else {
+      if (stack.length === 0) return false;
+      if (stack.pop() !== map[char]) return false;
+    }
+  }
+  return stack.length === 0;
+}
+```
+
+**Why LIFO:** the **most recent** unmatched opener must match the next closer.
+
+---
+
+## Reverse a string with a stack
+
+```js
+function reverseWithStack(str) {
+  const stack = [...str];
+  const out = [];
+  while (stack.length) out.push(stack.pop());
+  return out.join('');
+}
+```
+
+Using repeated `result += stack.pop()` in a loop is **O(n²)** total copying in many JS engines; **`join`** is preferable for large **n**.
+
+---
+
+## Expression evaluation and postfix
+
+**RPN (postfix)** evaluation uses one stack for operands. **Infix → postfix** (shunting-yard) uses stacks for operators and precedence. Compilers and calculators use similar ideas.
+
+---
+
+## Iterative DFS with an explicit stack
+
+```js
+function dfsIterative(graph, start) {
+  const stack = [start];
+  const visited = new Set();
+
+  while (stack.length) {
+    const node = stack.pop();
+    if (visited.has(node)) continue;
+    visited.add(node);
+    console.log(node);
+
+    const neighbors = graph[node] ?? [];
+    for (let i = neighbors.length - 1; i >= 0; i--) {
+      stack.push(neighbors[i]);
+    }
+  }
+}
+```
+
+Pushing neighbors in **reverse** order approximates the same visit order as recursive DFS that pushes left-to-right children (graph representation dependent).
+
+---
+
+## Undo / redo
+
+**Undo** is often a stack of commands; **redo** can be a second stack: undo pops to redo stack, redo pops back. Real editors may also merge operations and cap history.
+
+---
+
+## Stack vs queue
+
+| | **Stack** | **Queue** |
+| --- | --------- | --------- |
+| Order | **LIFO** | **FIFO** |
+| Typical use | DFS, nesting, undo | BFS layers, fair scheduling |
+| JS array idiom | `push` + `pop` at end | `push` + `shift` (shift is **O(n)**—use **deque** pattern or ring buffer for O(1)) |
+
+---
+
+## When not to use a stack
+
+- You need **FIFO** order → **queue**.  
+- You need **smallest/largest** among dynamic set → **heap**.  
+- You need **random access** → **array** or **map**.
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| `pop()` without `isEmpty` | Check length first |
+| Stack from **front** of array | Use **end** for O(1) |
+| Confusing DFS **stack** with **BFS queue** | BFS = queue |
+
+---
+
+## Best practices
+
+- Guard **pop** and **peek** on empty.  
+- For parentheses / XML-like problems, stack of **expected** closers or **openers** is standard.  
+- Learn **monotonic stack** template when the problem is “next greater / smaller” or “histogram.”
+
+---
+
+## Pattern recognition
+
+Signals: **nested**, **matching pairs**, **reverse order**, **simulate recursion**, **monotone** constraints on a **1D** walk.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Valid parentheses, implement stack APIs, reverse string, **min stack**, remove adjacent duplicates |
+| **Medium** | Daily temperatures, asteroid collision, decode string, RPN eval, simplify path |
+| **Hard** | Largest rectangle in histogram, maximal rectangle, basic calculator variants |
+
+---
+
+## Problem-solving framework
+
+1. Is the required processing order **last-in, first-out**?  
+2. What is stored on the stack—**characters**, **indices**, **states**?  
+3. For each pop, what **invariant** must hold?  
+4. If scanning once with a **monotone** property → consider **monotonic stack**.
+
+---
+
+## Production notes
+
+- **Runtimes** and **debuggers** expose call stack frames.  
+- **Routers** and **path** normalization (`..`, `.`) use stack-like path segments.  
+- **Browser history** is often described as stack-like for linear back/forward; real implementations can be richer.
+
+---
+
+## Diagrams (Mermaid)
+
+**LIFO push/pop:**
+
+<Mermaid chart={`flowchart TB
+  P1["push 10"] --> S1["[10]"]
+  P2["push 20"] --> S2["[10,20]"]
+  P3["push 30"] --> S3["[10,20,30]"]
+  P4["pop → 30"] --> S4["[10,20]"]
+`} />
+
+**Call stack unwinding:**
+
+<Mermaid chart={`flowchart TB
+  G["global"] --> A["one()"]
+  A --> B["two()"]
+  B --> C["three()"]
+  C --> R3["return"]
+  R3 --> R2["return"]
+  R2 --> R1["return"]
+`} />
+
+**Parentheses matching (concept):**
+
+<Mermaid chart={`flowchart LR
+  O["see '('"] --> PU["push '('"]
+  C["see ')'"] --> PO["pop must be '('"]
+`} />
+
+---
+
+## Summary
+
+- A stack enforces **LIFO**; **tail** of a JS array gives **O(1)** `push`/`pop`.  
+- The **call stack** connects recursion to stack depth limits.  
+- **Monotonic stacks** unlock many **O(n)** geometry / “next greater” problems.
+
+### Key takeaways
+
+- **peek** before assumptions; handle **empty**.  
+- Do not use **`shift`** for a stack.  
+- **Monotonic stack** = repeated “pop while not monotone, then push.”
+
+### Recommended next topic
+
+**Queues**, **deque**, or **monotonic stack** drills (daily temperatures, histogram).
+
+### Ten practice prompts
+
+1. Valid parentheses (extend to `<>` if you want HTML-ish). (easy)  
+2. Min stack with **O(1)** `getMin`. (medium)  
+3. Remove outermost parentheses of every primitive group. (medium)  
+4. Decode string `3[a2[c]]`. (medium)  
+5. Exclusive time of functions (stack of intervals). (medium)  
+6. Next greater element II (circular array). (medium)  
+7. Asteroid collision. (medium)  
+8. Largest rectangle in histogram. (hard)  
+9. Longest valid parentheses. (hard)  
+10. Evaluate RPN. (easy)
+
+### Revision notes
+
+- Stack = **DFS** and **nesting**; queue = **BFS** and **fair order**.  
+- Monotonic stack indices: **while** current breaks monotonicity, **resolve** popped index.
+
+### Interviewer expectations
+
+- State **O(1)** amortized for array stack and **why** not `shift`.  
+- For **min stack**, explain auxiliary storage or clever pairing trick.
+
+### Advanced insight
+
+In production JS, **deep synchronous** call chains fill the **call stack**; async work uses other queues—stacks still matter for **parsing**, **path**, and **explicit** graph walks.

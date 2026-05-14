@@ -1,0 +1,541 @@
+---
+title: Strings in JavaScript
+category: Data Structures & Algorithms
+description: Text as indexed character sequences, UTF-16 and Unicode pitfalls, immutability, operation costs, traversal patterns, and common interview techniques in JS.
+---
+
+## Introduction
+
+### What is a string?
+
+A **string** is an **ordered sequence of characters** used for human-readable text: letters, digits, symbols, whitespace, and Unicode symbols (including emoji).
+
+```
+Index:   0   1   2   3   4
+Value:   H   E   L   L   O
+```
+
+### JavaScript example
+
+```js
+const name = 'Brajesh';
+
+console.log(name[0]); // B
+```
+
+**Beginner model:** a string is like a **sentence**: order matters, each position has one character (with an important UTF-16 caveat below).
+
+---
+
+## Why strings exist
+
+Hardware stores bits; programs need **stable text** for:
+
+- User input and UI copy
+- **APIs** (JSON, headers, URLs)
+- **Identifiers** (tokens, keys, paths)
+- Search, validation, and serialization
+
+Strings are the standard abstraction for **text processing** on top of binary storage.
+
+---
+
+## Why strings matter in engineering
+
+Strings appear in:
+
+- Forms, validation, and sanitization
+- **JWT** and other encodings (Base64, hex)
+- **Logging** and tracing
+- **Databases** (VARCHAR, text indexes, LIKE semantics)
+- **Compilers** and parsers
+- **Messaging** and protocols
+
+Most systems spend a large fraction of CPU on **parsing, comparing, and copying** text.
+
+---
+
+## Real-world analogies
+
+| Analogy | String idea |
+| ------- | ----------- |
+| Sentence in a book | Ordered characters; edit one letter, meaning can change |
+| Barcode / SKU | Fixed pattern; small change → different identity |
+| URL | Routing, parsing, and security rules are all string-driven |
+
+---
+
+## Real-world applications
+
+| Area | Examples |
+| ---- | -------- |
+| **Frontend** | Validation, search, formatting, rendering, route paths |
+| **Backend** | Request line, headers, JWT, SQL fragments (with parameterization), logs |
+| **Search** | Tokenization, inverted indexes, fuzzy match |
+| **AI / NLP** | Tokenization, vocab, embeddings as sequences |
+| **Databases** | Text columns, collations, full-text search |
+
+---
+
+## Internal working
+
+### Encoding
+
+Characters are stored as **numeric code units**. Historically **ASCII** mapped English letters and symbols to 7-bit values (for example `A` → 65).
+
+Modern text uses **Unicode**. JavaScript exposes Unicode to you, but the **language string type is UTF-16**.
+
+### JavaScript string reality: immutable primitives
+
+In JS, **strings are immutable**: you cannot change a character in place.
+
+```js
+let str = 'hello';
+str[0] = 'H';
+console.log(str); // still "hello"
+```
+
+**Why engines like immutability:** sharing, hashing, and internal optimizations are simpler when values do not change.
+
+**Tradeoff:** “editing” usually means **building a new string**, which has allocation cost if done naively at scale.
+
+---
+
+## UTF-16, code units, and the emoji pitfall
+
+JS strings are sequences of **16-bit code units**, not always “one user-visible character per index.”
+
+```js
+console.log('🔥'.length); // often 2 (surrogate pair)
+console.log('🔥'[0]);   // half of the emoji, not a full glyph
+```
+
+For **user-perceived characters** (grapheme clusters), international text, or safe string length, use **`Intl.Segmenter`** (modern environments) or dedicated Unicode libraries — not raw `length` / indexing alone.
+
+**`for...of`** iterates Unicode **code points** (still not full grapheme clusters in all cases, but better than raw index loops for many emoji):
+
+```js
+for (const ch of '🔥A') {
+  console.log(ch);
+}
+```
+
+---
+
+## Common operations and complexity
+
+Assume **n** = current string length (and **m** for a second string or pattern when relevant).
+
+| Operation | Typical complexity | Notes |
+| --------- | ------------------ | ----- |
+| Index access `s[i]` | **O(1)** | One UTF-16 code unit, not one grapheme |
+| Length `s.length` | **O(1)** | Number of UTF-16 code units |
+| Traverse whole string | **O(n)** | |
+| `includes` / `indexOf` (single pass) | **O(n)** | Substring search can be **O(n×m)** naive in worst case; engines use better algorithms in practice |
+| `slice` / `substring` | **O(k)** output | **k** = length of result; must copy |
+| Concat `a + b` | **O(n + m)** | New string of combined length |
+| Compare `===` / `<` | **O(min(n,m))** in principle | Stops at first differing code unit |
+| `split` | **O(n)** typical | Plus output array size |
+| `join` | **O(total chars)** | |
+| Sort chars `split().sort().join()` | **O(n log n)** | Sort dominates |
+
+---
+
+## Accessing characters and length
+
+```js
+const str = 'JavaScript';
+console.log(str[4]); // S — UTF-16 code unit at index 4
+
+console.log(str.length); // number of UTF-16 code units
+```
+
+For BMP characters, index lines up with “one character.” For supplementary characters (many emoji), prefer **`for...of`** or segment APIs when correctness matters.
+
+---
+
+## Concatenation and performance
+
+Naive repeated concatenation in a loop creates **many intermediate strings**; total work can approach **O(n²)** over the loop for length growing to **n**.
+
+```js
+// Bad at large n: quadratic total copying
+let result = '';
+for (let i = 0; i < 10_000; i++) {
+  result += 'a';
+}
+```
+
+**Better:** accumulate in an **array** and **`join`** once — **O(n)** for characters (plus one final allocation).
+
+```js
+const parts = [];
+for (let i = 0; i < 10_000; i++) {
+  parts.push('a');
+}
+const result = parts.join('');
+```
+
+For very large builds, **`Array.push` + `join`** or streaming APIs / buffers may still be preferable to millions of tiny allocations.
+
+---
+
+## Common string methods
+
+| Method | Purpose |
+| ------ | ------- |
+| `slice(start, end?)` | Substring by indices (can use negative end) |
+| `substring(start, end?)` | Similar; no negative indices |
+| `includes`, `startsWith`, `endsWith` | Membership / prefix / suffix |
+| `split(sep)` | Tokenize into array |
+| `join(sep)` | Build string from array |
+| `replace` / `replaceAll` | Substitution (regex or string) |
+| `trim` / `trimStart` / `trimEnd` | Whitespace |
+| `toLowerCase` / `toUpperCase` | Case mapping (locale rules apply for some Unicode) |
+
+### `slice`
+
+```js
+const str = 'JavaScript';
+console.log(str.slice(0, 4)); // "Java"
+```
+
+### `split` and `join`
+
+```js
+console.log('a,b,c'.split(',')); // ["a", "b", "c"]
+
+console.log(['H', 'e', 'l', 'l', 'o'].join('')); // "Hello"
+```
+
+---
+
+## Traversal
+
+```js
+const str = 'CODE';
+
+for (let i = 0; i < str.length; i++) {
+  console.log(str[i]);
+}
+// O(n) over code units
+
+for (const ch of str) {
+  console.log(ch);
+}
+// O(n) over code points (better for many non-BMP characters)
+```
+
+---
+
+## Searching
+
+```js
+'JavaScript'.includes('Script'); // true
+'hello'.indexOf('e'); // 1
+```
+
+**Interview tip:** `indexOf` inside a loop over windows is a common accidental **O(n²)** or worse pattern unless you tighten the inner work.
+
+---
+
+## Common DSA patterns on strings
+
+| Pattern | Typical signals |
+| ------- | ---------------- |
+| **Two pointers** | Palindrome, reverse, compare ends |
+| **Sliding window** | Contiguous substring with a constraint (distinct chars, sum, etc.) |
+| **Frequency map** | Anagrams, permutations, “same multiset” |
+| **Trie** | Prefix dictionary, autocomplete (later topic) |
+| **DP** | Edit distance, interleaving, regex DP (hard) |
+
+---
+
+## Palindrome check (two pointers)
+
+```js
+function isPalindrome(str) {
+  let left = 0;
+  let right = str.length - 1;
+
+  while (left < right) {
+    if (str[left] !== str[right]) return false;
+    left++;
+    right--;
+  }
+  return true;
+}
+```
+
+**Time:** **O(n)** code units. **Space:** **O(1)** extra.
+
+---
+
+## Frequency counting
+
+```js
+function frequency(str) {
+  const map = new Map();
+  for (const ch of str) {
+    map.set(ch, (map.get(ch) ?? 0) + 1);
+  }
+  return map;
+}
+```
+
+`Map` avoids prototype pollution from arbitrary keys; plain `{}` is fine if keys are known-safe.
+
+---
+
+## Anagram check (two approaches)
+
+**Sort (simple, extra space for arrays):**
+
+```js
+function isAnagramSort(a, b) {
+  if (a.length !== b.length) return false;
+  const sortedA = [...a].sort().join('');
+  const sortedB = [...b].sort().join('');
+  return sortedA === sortedB;
+}
+```
+
+**Time:** **O(n log n)** from sort.
+
+**Count (linear):**
+
+```js
+function isAnagramCount(a, b) {
+  if (a.length !== b.length) return false;
+  const counts = new Map();
+  for (const ch of a) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  for (const ch of b) {
+    const c = (counts.get(ch) ?? 0) - 1;
+    if (c < 0) return false;
+    counts.set(ch, c);
+  }
+  return true;
+}
+```
+
+**Time:** **O(n)**. Prefer this in interviews when alphabet size is manageable.
+
+---
+
+## Memory behavior
+
+```js
+let str = 'abc';
+str += 'd'; // new string; str points to new value
+```
+
+Small literal deduplication (**interning-like** behavior) is engine-dependent; do not rely on it for correctness — use explicit equality checks.
+
+---
+
+## Regular expressions
+
+```js
+const email = 'test@gmail.com';
+const regex = /\S+@\S+\.\S+/;
+console.log(regex.test(email)); // true
+```
+
+Regex can be **linear** or **exponential** (catastrophic backtracking) depending on pattern and engine. For production, prefer **simple parsers**, **libraries**, or **linear-time** algorithms when possible.
+
+---
+
+## Advanced algorithms (roadmap)
+
+| Topic | Role |
+| ----- | ---- |
+| **KMP**, **Z** | Linear-time pattern matching ideas |
+| **Rabin–Karp** | Rolling hash for multi-pattern search |
+| **Trie** | Prefix sets |
+| **Suffix structures** | Heavy text indexing (systems / competitive) |
+
+You will revisit these in the dedicated advanced-string phase.
+
+---
+
+## Sliding window (signature idea)
+
+Many substring problems ask: “longest/shortest window where **property P** holds.” Maintain **left** and **right**, update a **counter** or **set** in **O(1)** amortized per step → **O(n)** over the string.
+
+Classic example name: **longest substring without repeating characters** (practice with `Map` or array of last index for bounded alphabet).
+
+---
+
+## Complexity cheat sheet (quick)
+
+| Task | Bound |
+| ---- | ----- |
+| Full scan | **O(n)** |
+| Build string of length **n** wisely | **O(n)** |
+| Naive repeated `+=` in loop | often **O(n²)** total |
+| Sort characters | **O(n log n)** |
+| Equality / compare | **O(min(n,m))** typical |
+
+---
+
+## String vs array (in JS)
+
+| Topic | String | Array |
+| ----- | ------ | ----- |
+| Mutable | **No** (operations return new strings) | **Yes** (in place) |
+| Random access by index | **O(1)** code unit | **O(1)** element |
+| Efficient middle edits | **Poor** (rebuild) | **Shift** still **O(n)**; structures vary |
+| Typical DSA role | Pattern, window, encoding | Buffer, stack, DP table |
+
+Often you **convert** with `split` / `[...str]` / `Array.from` for mutability, then **`join`** back.
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| Huge loops with `result += s` | Buffer with array + `join`, or other builder |
+| Using `length` / `[i]` for emoji “characters” | `for...of`, `Intl.Segmenter`, or libraries |
+| `O(n)` `includes` inside an `O(n)` loop | Restructure to **window** or **hash** |
+| Normalizing case for i18n | `toLocaleLowerCase` when locale matters |
+| Regex for everything | Risk of backtracking; profile and simplify |
+
+---
+
+## Best practices
+
+- For **large** builds: **array + `join`**, not repeated `+=`.
+- For **case-insensitive** compare: normalize once; watch **locale**.
+- For **Unicode**: test emoji and combining marks; do not assume `length === char count`.
+- For **security**: never build SQL with raw concatenation; use parameters.
+
+---
+
+## Production notes
+
+- Search, logging, and JSON parsing are **string-heavy**; asymptotics and **allocation rate** both matter.
+- Autocomplete and indexes use tries, **finite automata**, or **inverted indexes** — not raw repeated scans.
+- At scale, **streaming** parsers beat loading whole multi-gig strings.
+
+---
+
+## Pattern recognition
+
+Clues in the statement:
+
+- **Substring**, **prefix/suffix**, **window**, **anagram**, **permutation**, **palindrome**, **encoding**
+
+→ think **two pointers**, **sliding window**, **frequency**, **DP** (harder variants).
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Valid palindrome, reverse string, first unique character, length of last word, detect capital |
+| **Medium** | Longest substring without repeating, group anagrams, string compression, longest palindromic substring, decode string |
+| **Hard** | Minimum window substring, regex / wildcard DP, edit distance, text justification |
+
+---
+
+## Problem-solving framework
+
+1. **Clarify alphabet:** ASCII only? Unicode? case sensitivity?
+2. **Brute force** bound (often **O(n²)** or **O(n³)** for substring enumeration).
+3. **Target:** can you do **O(n)** or **O(n log n)** with window, map, or preprocessing?
+4. **Verify:** empty string, length 1, all same char, Unicode samples.
+
+---
+
+## Diagrams (Mermaid)
+
+**Immutable reassignment** (attempting `str[0]` does not mutate):
+
+<Mermaid chart={`flowchart LR
+  S1["str points to 'hello'"]
+  A["str[0] = 'H' ignored"]
+  S2["str still 'hello'"]
+  S1 --> A --> S2
+`} />
+
+**Naive concat in a loop** (many temporary strings):
+
+<Mermaid chart={`flowchart TB
+  R0["''"]
+  R1["'' + 'a'"]
+  R2["'a' + 'a'"]
+  R3["..."]
+  R0 --> R1 --> R2 --> R3
+  note1["Each += may allocate a new string"]
+`} />
+
+**Two pointers on a palindrome** (symmetric checks):
+
+<Mermaid chart={`flowchart LR
+  L["left = 0"]
+  R["right = n-1"]
+  M{"same code unit?"}
+  L --> M
+  R --> M
+  M -->|yes| N["move inward"]
+  M -->|no| F["not palindrome"]
+  N --> M
+`} />
+
+---
+
+## Summary
+
+- JS strings are **immutable UTF-16** sequences; `length` and `[i]` are **code units**, not always “characters.”
+- **Concatenation** and **substring** methods allocate; repeated **`+=`** can be **quadratic** overall.
+- Most interview string tasks reduce to **scanning** with **windows**, **maps**, or **two pointers**.
+
+### Key takeaways
+
+- Prefer **`for...of`** or segment APIs when Unicode correctness matters.
+- **Frequency maps** beat sorting for anagrams when you want **O(n)**.
+- **Sliding window** is the default mental model for many substring constraints.
+
+### Recommended next topic
+
+**Prefix sum** or **sliding window** (dedicated) — natural follow-ups to array + string foundations.
+
+### Pattern tips
+
+- “**Longest/shortest** contiguous …” → **sliding window**.
+- “**Same multiset** of chars” → **count** or **sort** (trade time for simplicity).
+- “**Match pattern** with wildcards / edits” → often **DP** (advanced).
+
+### Ten practice prompts
+
+1. Reverse words in a string. (medium)  
+2. Check valid anagram with **O(n)** counts. (easy)  
+3. First non-repeating character. (easy)  
+4. Compress string `aaabbc` → `a3b2c` (with run-length rules). (medium)  
+5. Longest palindrome by **building** from pairs of chars. (medium)  
+6. Implement `strStr` (index of substring) naive then discuss KMP later. (easy / hard)  
+7. Valid parentheses string with only `(` `)` — (stack; string as input). (easy)  
+8. Roman to integer and integer to Roman. (medium)  
+9. Multiply two **numeric strings** without BigInt. (hard)  
+10. Count substrings with **exactly k** distinct characters (window + two-pointer trick). (hard)
+
+### Revision notes
+
+- Immutability → new strings on “edit.”  
+- UTF-16 → `emoji.length` surprises.  
+- `split`/`join` bridge **string ↔ array**.  
+- Window problems: **invariant** on counts inside `[left, right]`.
+
+### Interviewer expectations
+
+- State **n**, encoding assumptions, and **time/space**.  
+- Mention **Unicode** when the problem involves user text or emoji.  
+- Avoid **hidden quadratic** nested searches.
+
+### Advanced industry insights
+
+- Search and observability pipelines are sensitive to **allocations** and **regex** cost.  
+- International **sorting** and **comparison** need **locale** awareness (`Intl`).  
+- For binary protocols, **typed arrays** and **buffers** replace string hacks.

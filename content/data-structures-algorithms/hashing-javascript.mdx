@@ -1,0 +1,450 @@
+---
+title: Hashing in JavaScript
+category: Data Structures & Algorithms
+description: Hash tables for fast lookup, collisions and load factor, Map and Set in ES6, classic patterns (frequency, two sum, dedup), and how DSA hashing differs from cryptography.
+---
+
+## Introduction
+
+### What is hashing?
+
+**Hashing** is a way to implement **associative storage**: map a **key** to a **value** (or membership) so **insert**, **delete**, and **lookup** are typically very fast—**O(1)** **average** time in the usual RAM model.
+
+At a high level:
+
+1. A **hash function** maps a key to an integer (**hash code**).
+2. That integer is reduced to an **index** in a backing **array of buckets**.
+3. The bucket stores the entry (or a pointer to a chain of entries).
+
+### Beginner explanation
+
+Think of a **locker bank**: you do not open every locker to find yours. You compute (or are given) a **number** that sends you to **one** locker. Hash tables do the same in software: **key → slot**, with engineering to handle **collisions** when two keys land in the same slot.
+
+### Simple definition
+
+Hash tables support **fast** associative operations—usually **O(1)** **average**—by trading **extra memory** and **hash computation** for avoiding full scans.
+
+---
+
+## Why hashing exists
+
+Without a structure for membership or “value by key,” you often pay **O(n)** to scan an array or list.
+
+With a hash table, **expected** time for lookup drops to **O(1)** when:
+
+- the hash function spreads keys evenly, and
+- collisions stay rare (load factor kept reasonable).
+
+**Worst case** can still degrade to **O(n)** if every key collides (pathological hash or attacker-chosen keys); interviewers care that you know **average vs worst**.
+
+---
+
+## Real-world analogies
+
+| Analogy | Idea |
+| ------- | ---- |
+| **Dictionary / index** | Jump by key instead of reading linearly |
+| **Product SKU → shelf** | Stable key maps to a storage location |
+| **DNS and caches** | Fast **name → record** resolution uses **caches** and distributed indexes; not identical to one in-memory hash table, but the **lookup table** mental model fits |
+
+---
+
+## Real-world applications
+
+| Domain | Examples |
+| ------ | -------- |
+| **Frontend** | Memoization caches, deduping IDs, keyed UI lists |
+| **Backend** | Session stores, JWT **claims maps**, rate-limit counters, request dedup |
+| **Databases** | **Hash indexes** for equality predicates |
+| **Distributed systems** | **Sharding** keys, **consistent hashing** for partitions, distributed caches |
+| **AI / ML** | Embedding tables, vocabulary → id maps (often specialized stores at scale) |
+
+---
+
+## Core idea
+
+```
+Key  --hash-->  hash code  --mod-->  bucket index  -->  value(s)
+```
+
+**JavaScript note:** plain objects `{ }` are **map-like** for string/symbol keys, but engines (e.g. V8) use **hidden classes**, **inline caches**, and sometimes **dictionary mode**—not “a textbook open-addressing table” in every case. For algorithmic **interview code**, **`Map`** and **`Set`** are the clearest **hash-table** APIs.
+
+```js
+const user = { name: 'Brajesh', age: 25 };
+console.log(user.name); // engine-specific internal representation; logically key → value
+```
+
+---
+
+## Hash functions
+
+A **hash function** maps data of arbitrary size to a bounded integer (often then taken **mod** bucket count).
+
+### Good properties (ideal)
+
+| Property | Meaning |
+| -------- | ------- |
+| **Fast** | Cheap per key in the hot path |
+| **Deterministic** | Same key → same hash (for one program run / stable impl) |
+| **Uniform** | Spreads keys across buckets to cut collisions |
+| **Low collision rate** | Few distinct keys share the same slot |
+
+Real engines use sophisticated string hashing and **seeded** or **randomized** strategies in some languages to resist **hash-flooding** attacks.
+
+---
+
+## Collisions
+
+**Collision:** two distinct keys produce the same bucket index.
+
+```
+hash("abc") → bucket 5
+hash("xyz") → bucket 5   // collision
+```
+
+### Handling strategies
+
+1. **Separate chaining** — each bucket is a **list** (or tree) of entries sharing that index.  
+2. **Open addressing** — probe other slots (**linear**, **quadratic**, **double hashing**) until empty.
+
+Interview complexity:
+
+- **Average:** **O(1)** per op with a good table and load factor.  
+- **Worst:** **O(n)** if all keys collide into one chain.
+
+---
+
+## JavaScript: `Object`, `Map`, and `Set`
+
+### Plain objects
+
+```js
+const user = { name: 'Brajesh', city: 'Indore' };
+console.log(user.city);
+```
+
+**Caveats:** prototype chain (`toString`, etc.), only string/symbol keys (non-symbols coerced to string), no guaranteed insertion order for **all** historical cases (modern engines preserve string key insertion order for ordinary use—still prefer **`Map`** when keys are dynamic or non-string).
+
+### `Map` (preferred for many DSA patterns)
+
+```js
+const map = new Map();
+map.set('name', 'Brajesh');
+console.log(map.get('name'));
+map.set(1, 'numeric key'); // any value type as key (objects by reference)
+console.log(map.size);
+```
+
+| Topic | `Object` | `Map` |
+| ----- | -------- | ----- |
+| Key types | string / symbol | **any** (including `0`, objects) |
+| Size | manual / `Object.keys` cost | **`map.size` O(1)** |
+| Frequent add/delete | OK | **often better** for hot maps |
+| JSON | native serialization | serialize yourself |
+
+### `Set` (unique values)
+
+```js
+const set = new Set();
+set.add(10);
+set.add(20);
+set.add(10);
+console.log(set); // Set(2) { 10, 20 }
+```
+
+**`Set` lookup** `has` is **average O(1)**—ideal for **existence** and **dedup**.
+
+---
+
+## Time complexity (typical interview model)
+
+| Operation | Average | Worst (many collisions) |
+| --------- | ------- | ------------------------ |
+| Insert / set | **O(1)** | **O(n)** |
+| Lookup / get / has | **O(1)** | **O(n)** |
+| Delete | **O(1)** | **O(n)** |
+
+---
+
+## Load factor and rehashing
+
+**Load factor** \(\lambda = \frac{\text{items}}{\text{buckets}}\).
+
+- **High** \(\lambda\) → more collisions → slower chains / longer probes.  
+- Implementations **grow** the bucket array and **rehash** entries when \(\lambda\) crosses a threshold (**amortized** resizing cost).
+
+---
+
+## Space complexity
+
+Hash tables use **O(n)** extra space for **n** stored keys (plus empty slots). You trade **memory** for **expected constant-time** lookups.
+
+---
+
+## Frequency counter pattern
+
+```js
+function frequency(arr) {
+  const map = new Map();
+  for (const num of arr) {
+    map.set(num, (map.get(num) ?? 0) + 1);
+  }
+  return map;
+}
+```
+
+Use **`Map`** when keys might be **non-strings** or you want clean iteration without `hasOwnProperty` checks.
+
+---
+
+## Duplicate detection
+
+**Brute force:** compare all pairs → **O(n²)**.
+
+**`Set`:**
+
+```js
+function hasDuplicate(arr) {
+  const seen = new Set();
+  for (const num of arr) {
+    if (seen.has(num)) return true;
+    seen.add(num);
+  }
+  return false;
+}
+```
+
+**Time:** **O(n)** average. **Space:** **O(n)**.
+
+---
+
+## Two Sum (classic `Map`)
+
+```js
+function twoSum(nums, target) {
+  const map = new Map(); // value -> index
+
+  for (let i = 0; i < nums.length; i++) {
+    const complement = target - nums[i];
+    if (map.has(complement)) {
+      return [map.get(complement), i];
+    }
+    map.set(nums[i], i);
+  }
+  return [];
+}
+```
+
+**Why it works:** one pass; for each `nums[i]`, you need **whether** `target - nums[i]` appeared **before**—the map stores **past** values in **O(1)** average time.
+
+---
+
+## Internal memory (conceptual)
+
+Backing **array of buckets**; each bucket holds **one entry** (open addressing) or **a list/tree** (chaining). Hash function picks the bucket; collision logic resolves sharing.
+
+---
+
+## Memoization (DP / recursion)
+
+```js
+function createFib() {
+  const cache = new Map();
+
+  function fib(n) {
+    if (cache.has(n)) return cache.get(n);
+    if (n <= 1) return n;
+    const v = fib(n - 1) + fib(n - 2);
+    cache.set(n, v);
+    return v;
+  }
+  return fib;
+}
+
+const fib = createFib();
+console.log(fib(10)); // 55
+```
+
+The map is a **memo**: subproblem → result. Same **key → value** idea as a hash table.
+
+---
+
+## Hashing + prefix sum (preview)
+
+Problems like **“subarray sum equals k”** use a **prefix sum** together with a **`Map` from prefix → count** to turn a range question into **O(n)** lookups. You will deepen this in the prefix-sum / hashing topics.
+
+---
+
+## Longest consecutive sequence (idea)
+
+Sort gives **O(n log n)**. With a **`Set`** of all numbers, for each **start of a streak** (only when `num - 1` is missing), walk **num+1, num+2, …** in **O(1)** expected per step → **O(n)** total **average** time with a good `Set` implementation model.
+
+---
+
+## Distributed systems (context)
+
+**Consistent hashing** maps keys to a **ring** of nodes to reduce reshuffling when nodes are added/removed. It is related to **partitioning** and **caches** (Redis Cluster, Dynamo-style systems), but the **math and data structures** differ from one in-process `Map`.
+
+---
+
+## Security: DSA hashing vs cryptographic hashing
+
+| | **DSA / data-structure hashing** | **Cryptographic hashing** (SHA-256, bcrypt, …) |
+| --- | --- | --- |
+| **Goal** | Fast bucket placement | **Preimage/collision resistance**, slow passwords |
+| **Threat model** | benign or performance | **adversarial** |
+| **Examples** | `Map`, hash indexes | integrity, passwords, signatures |
+
+Do not use **fast** string hash functions for **password storage**.
+
+---
+
+## Hash table vs array
+
+| | Array | Hash table (`Map` / `Set`) |
+| --- | --- | --- |
+| Access by **integer index** | **O(1)** | N/A (unless key is index) |
+| **Search by value / arbitrary key** | **O(n)** | **O(1)** average |
+| **Order** | positional | **not** sorted by value (unless extra structure) |
+| **Memory** | often tighter for dense ints | extra buckets + metadata |
+
+---
+
+## Common pitfalls
+
+| Pitfall | Mitigation |
+| ------- | ---------- |
+| `{}` prototype pollution / inherited keys | Use **`Map`**, `Object.create(null)`, or `hasOwn` |
+| Assuming **worst** is **O(1)** | State **average** vs **worst** |
+| Using hash when **order** or **range queries** are required | Consider **sort + binary search** or **tree map** |
+| **Unbounded** memo keys | memory blowup; prune state |
+| `Map` with **object keys** by mistake | keys are compared by **reference**, not deep equality |
+
+---
+
+## Best practices (JS interviews)
+
+- Prefer **`Map`** for dynamic or non-string keys and for **clear** semantics.  
+- Prefer **`Set`** for **uniqueness** and **O(1)** membership.  
+- State **average O(1)** and mention **collision** / **rehash** when discussing worst case.  
+- Many **O(n²)** “search again in the rest of the array” patterns drop to **O(n)** with one extra **`Map`/`Set`**.
+
+---
+
+## Pattern recognition
+
+Signals: **frequency**, **duplicates**, **pair with complement**, **“seen before”**, **anagram multiset**, **first occurrence**, **index by value**.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Contains duplicate, valid anagram, two sum, array intersection, happy number |
+| **Medium** | Group anagrams, longest consecutive sequence, subarray sum equals k, top K frequent, find all anagrams in string |
+| **Hard** | Minimum window substring, LFU cache, design Twitter-style feed (mixed), sliding window median |
+
+---
+
+## Problem-solving framework
+
+1. Is there **repeated lookup** or **membership** inside a loop?  
+2. Can you **encode state** as a string/number key (prefix sum, window signature)?  
+3. Pick **`Map`** (key → value/count/index) vs **`Set`** (presence only).  
+4. Analyze **average** vs **worst**; watch **space** tradeoff.
+
+---
+
+## Diagrams (Mermaid)
+
+**Logical flow: key to value**
+
+<Mermaid chart={`flowchart LR
+  K["Key"]
+  H["Hash function"]
+  I["Bucket index"]
+  V["Value / chain"]
+  K --> H --> I --> V
+`} />
+
+**Separate chaining (collision)**
+
+<Mermaid chart={`flowchart TB
+  B0["bucket 0"]
+  B1["bucket 1"]
+  B5["bucket 5"]
+  B1 --> E1["(name, Brajesh)"]
+  B5 --> C["chain"]
+  C --> E2["(abc, ...)"]
+  C --> E3["(xyz, ...)"]
+`} />
+
+**Two Sum with a `Map` (one pass)**
+
+<Mermaid chart={`flowchart TD
+  S["Scan i from 0..n-1"]
+  C["need = target - nums[i]"]
+  Q{"map.has(need)?"}
+  Y["return stored index and i"]
+  N["map.set(nums[i], i)"]
+  S --> C --> Q
+  Q -->|yes| Y
+  Q -->|no| N
+  N --> S
+`} />
+
+---
+
+## Summary
+
+- **Hashing** implements **key → address** so typical ops are **O(1)** **average**.  
+- **Collisions** and **high load** explain **worst-case O(n)**.  
+- In JS, **`Map`** and **`Set`** are your default **hash-table** tools for interviews.
+
+### Key takeaways
+
+- Average **O(1)** lookup; worst **O(n)** if everything collides.  
+- **`Map`** for associative data; **`Set`** for uniqueness.  
+- **Frequency** and **complement lookup** are the two most common patterns.
+
+### Recommended next topic
+
+**HashMap / HashSet** design details, **collision handling** deep dive, or **rolling hash**—depending on your roadmap order after this overview.
+
+### Pattern tips
+
+- “Count occurrences” → **`Map`**.  
+- “Seen before?” → **`Set`** or **`Map`**.  
+- “Index of partner value” → **`Map` value → index**.
+
+### Ten practice prompts
+
+1. First repeated character in a string. (easy)  
+2. Two sum with **sorted** array (two pointers vs hash). (easy / medium)  
+3. Isomorphic strings (`Map` + `Set` of pairs). (medium)  
+4. Longest substring with **at most k** distinct characters. (medium)  
+5. Subarray sum equals **k** (prefix + `Map`). (medium)  
+6. Group strings that are anagrams. (medium)  
+7. Design `RandomizedSet` with `Map` + array. (hard)  
+8. Smallest substring containing all chars of **t**. (hard)  
+9. Count pairs with difference **k**. (medium)  
+10. Four sum (extension of two sum; careful dedup). (hard)
+
+### Revision notes
+
+- **Average ≠ worst** for hash tables.  
+- **`Map`** keys: `NaN` is fine; object keys use **reference** identity.  
+- **Rehash** when table grows; **amortized** analysis explains occasional spikes.
+
+### Interviewer expectations
+
+- Name **collision** strategies at a high level.  
+- Compare **`Object` vs `Map`** when keys are dynamic.  
+- Give **space** for the extra structure.
+
+### Advanced industry insights
+
+- **Hash flooding** motivates **randomized** or **balanced** bucket structures in language runtimes and databases.  
+- **Consistent hashing** reduces data movement when the **cluster topology** changes.  
+- **Crypto hashes** are a different product: never substitute `Map`’s hash for **password security**.

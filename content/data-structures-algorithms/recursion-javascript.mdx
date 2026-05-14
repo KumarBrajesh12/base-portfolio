@@ -1,0 +1,410 @@
+---
+title: Recursion in JavaScript
+category: Data Structures & Algorithms
+description: Base cases, call stack and stack overflow, recursion vs iteration, tail calls in JS, memoization, divide-and-conquer, and common interview patterns.
+---
+
+## Introduction
+
+### What is recursion?
+
+**Recursion** is when a **function calls itself** (directly or indirectly) to solve **smaller instances** of the same problem until a **base case** stops the chain.
+
+### Beginner explanation
+
+Like **nested** structure: each layer looks like the whole, only smaller—folders in folders, trees of nodes, a countdown that stops at zero. The runtime unwinds answers **after** the deepest call returns.
+
+### Minimal example
+
+```js
+function countDown(n) {
+  if (n === 0) return; // base case
+  console.log(n);
+  countDown(n - 1); // recursive case: smaller n
+}
+
+countDown(5);
+// 5 4 3 2 1
+```
+
+---
+
+## Why recursion exists
+
+Some problems are **naturally self-similar**:
+
+- **Trees** and nested JSON
+- **Divide and conquer** (merge sort, binary search)
+- **Graph DFS** (same template on `node` then neighbors)
+- **Backtracking** (choose → recurse → undo)
+
+Loops can implement the same logic, but recursion often **matches the problem’s shape**, which reduces bugs when the invariant is “solve child, then combine.”
+
+---
+
+## Real-world analogies
+
+| Analogy | Recursive idea |
+| ------- | -------------- |
+| **File tree** | Directory contains files and **subdirectories**—same structure at every level |
+| **Family tree** | Person → parents → grandparents, same pattern |
+| **Nested dolls** | Open outer until you reach the **base** (smallest doll) |
+
+---
+
+## Real-world applications
+
+| Domain | Examples |
+| ------ | -------- |
+| **Frontend** | Nested menus/comments, recursive component trees, walking virtual DOM-like trees |
+| **Backend** | Directory walks, dependency graphs (often with **cycle** guards), recursive parsers |
+| **Databases** | Recursive CTEs for hierarchies |
+| **AI / games** | Minimax-style search, tree policies (often with depth limits) |
+| **OS** | Process trees, filesystem traversal |
+
+---
+
+## Core components
+
+| Part | Role |
+| ---- | ---- |
+| **Base case** | Stops recursion; smallest input you answer **directly** |
+| **Recursive case** | Reduces toward the base; **must** change arguments so you eventually hit the base |
+
+```js
+if (n === 0) return; // base
+countDown(n - 1); // progress: n → n-1
+```
+
+---
+
+## Call stack and unwinding
+
+Each call creates a **stack frame** (locals, return address). **Deepest** call returns first; callers resume.
+
+**`countDown(3)`** conceptual flow:
+
+- Enter `countDown(3)` → log → call `countDown(2)`
+- Enter `countDown(2)` → … until `countDown(0)` returns immediately
+- Control returns up the chain
+
+### Stack overflow
+
+If the base case is missing or never reached:
+
+```txt
+RangeError: Maximum call stack size exceeded
+```
+
+**Practical limit:** deep recursion (thousands to tens of thousands depending on engine and frame size) can crash even with a correct base case—use **iteration**, **trampolining**, or **chunking** for very deep linear chains.
+
+---
+
+## Factorial
+
+**Definition:** \(n! = n \times (n-1) \times \cdots \times 1\), with \(0! = 1\).
+
+```js
+function factorial(n) {
+  if (n === 0) return 1; // base
+  return n * factorial(n - 1);
+}
+
+console.log(factorial(5)); // 120
+```
+
+**Time:** **O(n)** calls. **Space:** **O(n)** call stack depth (unless optimized away—which JS usually does not for this form).
+
+---
+
+## Fibonacci: naive vs memoized
+
+### Naive (overlapping subproblems)
+
+```js
+function fibonacci(n) {
+  if (n <= 1) return n;
+  return fibonacci(n - 1) + fibonacci(n - 2);
+}
+```
+
+**Time:** exponential in \(n\) (very roughly **O(2ⁿ)** shorthand)—the same `fib(k)` recomputes many times.
+
+### Memoization (`Map`)
+
+```js
+function fibonacciMemo(n, memo = new Map()) {
+  if (memo.has(n)) return memo.get(n);
+  if (n <= 1) return n;
+  memo.set(n, fibonacciMemo(n - 1, memo) + fibonacciMemo(n - 2, memo));
+  return memo.get(n);
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(n)** for memo + **O(n)** stack depth (can be reduced to **O(1)** space with bottom-up iteration).
+
+---
+
+## Direct vs indirect recursion
+
+**Direct:** `f` calls `f`.
+
+**Indirect:** `f` calls `g`, `g` calls `f` (must still progress toward a base case in the combined behavior).
+
+```js
+function a(n) {
+  if (n <= 0) return;
+  b(n - 1);
+}
+function b(n) {
+  if (n <= 0) return;
+  a(n - 1);
+}
+```
+
+---
+
+## Tail recursion and JavaScript
+
+**Tail call:** recursive call is in **tail position** (last thing before return)—example accumulates in an argument:
+
+```js
+function sumToN(n, acc = 0) {
+  if (n === 0) return acc;
+  return sumToN(n - 1, acc + n);
+}
+```
+
+**ECMAScript** defines **proper tail calls** in strict mode for some tail positions, but **major engines (including V8 in Chrome/Node) do not implement TCO** for general user code. Treat tail form as **clarity**, not a stack guarantee: **deep** tail recursion can still **overflow** in practice.
+
+---
+
+## Recursive thinking strategy
+
+1. **Trust** the recursive call on **smaller** input (inductive step).  
+2. **Combine** its result with the current step.  
+3. **Prove** you move toward the **base** (decrement `n`, split smaller arrays, walk to child/null).
+
+**Factorial:** assume `factorial(n-1)` is correct → return `n * factorial(n-1)`.
+
+---
+
+## Binary search (recursive)
+
+```js
+function binarySearch(arr, target, left = 0, right = arr.length - 1) {
+  if (left > right) return -1;
+
+  const mid = Math.floor((left + right) / 2);
+  if (arr[mid] === target) return mid;
+  if (arr[mid] < target) return binarySearch(arr, target, mid + 1, right);
+  return binarySearch(arr, target, left, mid - 1);
+}
+```
+
+**Time:** **O(log n)**. **Space:** **O(log n)** stack frames vs **O(1)** for the usual iterative version—interviews accept either if you state space tradeoff.
+
+---
+
+## DFS on a binary tree (template)
+
+```js
+function dfs(node) {
+  if (!node) return;
+
+  console.log(node.value); // preorder position
+  dfs(node.left);
+  dfs(node.right);
+}
+```
+
+Same pattern generalizes to **graphs** with a **`visited`** set to avoid infinite revisits.
+
+---
+
+## Recursion vs iteration
+
+| Topic | Recursion | Iteration |
+| ----- | --------- | ----------- |
+| **Clarity** | Often matches tree/graph definitions | Can be more verbose |
+| **Space** | Implicit **stack** **O(depth)** | Often **O(1)** extra for depth if you use explicit stack |
+| **Performance** | Call overhead; risk overflow | Usually safer at large depth |
+| **Trees / DFS** | Very natural | Use explicit stack to simulate |
+
+---
+
+## Space complexity (recursion)
+
+Each frame holds locals and return linkage. **Maximum depth** dominates auxiliary stack space:
+
+| Shape | Stack depth |
+| ----- | ----------- |
+| Linear chain like `factorial(n)` | **O(n)** |
+| Balanced binary recursion (e.g. merge sort halves) | **O(log n)** |
+
+**Memoization** adds **O(number of distinct states)** heap space for the cache.
+
+---
+
+## Divide and conquer
+
+**Pattern:** split → recurse on parts → **merge** results.
+
+Examples: **merge sort**, **quick sort** (partition step), **binary search** (one-sided recurse).
+
+---
+
+## Backtracking and DP
+
+- **Backtracking** = recursion + **undo** (restore state after exploring a branch).  
+- **DP** = recursion + **memoization** or tabulation when subproblems **overlap**.
+
+---
+
+## Common mistakes
+
+| Mistake | Consequence |
+| ------- | ------------- |
+| No / unreachable base case | Infinite recursion → stack overflow |
+| Subproblem does not shrink | Never terminates |
+| Ignoring depth | Correct logic but **RangeError** on big n |
+| Naive Fibonacci at large n | Timeout / stack |
+
+---
+
+## Best practices
+
+- State the **base case** first; make progress **obvious**.  
+- For overlapping subproblems, add **`Map` memo** or switch to **tabulation**.  
+- For **very deep** linear recursion in JS, prefer **loop** or **explicit stack**.  
+- In interviews, mention **time, space, and stack depth**.
+
+---
+
+## When not to use recursion (in JS)
+
+- Required depth might exceed **safe stack** (long chains, adversarial graphs without safeguards).  
+- Hot loops where call overhead matters (micro-optimizations; rare in interviews).  
+- Team style forbids deep recursion—use iterative with explicit stack.
+
+---
+
+## Pattern recognition
+
+Signals: **tree**, **nested structure**, **split in half**, **generate all** combinatorial objects, **explore** graph with backtrack.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Factorial, Fibonacci (with memo), reverse string, sum of digits, power |
+| **Medium** | Generate parentheses, subsets, permutations, combination sum, tree DFS templates |
+| **Hard** | N-Queens, Sudoku solver, word search II, expression operators, regex matching |
+
+---
+
+## Problem-solving framework
+
+1. What is the **smaller** instance?  
+2. What is the **base**?  
+3. What is the **recurrence** (relation between `f(n)` and `f(n-1)`, or left/right children)?  
+4. Draw a **small** recursion tree for \(n=3\).  
+5. If the tree **repeats** subproblems → **memo** or **DP table**.
+
+---
+
+## Complexity cheat sheet
+
+| Algorithm | Time | Recursion stack (typical) |
+| --------- | ---- | ------------------------- |
+| Factorial / linear chain | **O(n)** | **O(n)** |
+| Binary search | **O(log n)** | **O(log n)** |
+| Naive Fibonacci | exponential | **O(n)** depth |
+| Memo Fibonacci | **O(n)** | **O(n)** |
+| Merge sort | **O(n log n)** | **O(log n)** |
+
+---
+
+## Diagrams (Mermaid)
+
+**Linear recursion unwind (`countDown`):**
+
+<Mermaid chart={`flowchart TD
+  C3["countDown(3)"] --> C2["countDown(2)"]
+  C2 --> C1["countDown(1)"]
+  C1 --> C0["countDown(0) base"]
+  C0 --> R1["return to 1"]
+  R1 --> R2["return to 2"]
+  R2 --> R3["return to 3"]
+`} />
+
+**Factorial dependency (who waits on whom):**
+
+<Mermaid chart={`flowchart TB
+  F5["factorial(5)"] --> F4["factorial(4)"]
+  F4 --> F3["factorial(3)"]
+  F3 --> F2["factorial(2)"]
+  F2 --> F1["factorial(1)"]
+  F1 --> F0["factorial(0) → 1"]
+`} />
+
+**Naive Fibonacci overlap (same node computed many times):**
+
+<Mermaid chart={`flowchart TB
+  FB5["fib(5)"] --> FB4["fib(4)"]
+  FB5 --> FB3a["fib(3)"]
+  FB4 --> FB3b["fib(3)"]
+  FB4 --> FB2a["fib(2)"]
+  FB3a --> FB2b["fib(2)"]
+  FB3a --> FB1a["fib(1)"]
+  FB5 --> note1["Overlapping: fib(3), fib(2) recomputed — use memo"]
+`} />
+
+---
+
+## Summary
+
+- Recursion = **self-call** + **base case** + **progress** toward base.  
+- The **call stack** is real memory; depth is part of **space** complexity.  
+- **Memoization** turns exponential overlap into **polynomial** work when subproblem count is bounded.
+
+### Key takeaways
+
+- Always **prove termination**.  
+- State **stack depth** for recursive solutions in JS.  
+- **Tail form** does not imply **no stack** in mainstream JS engines.
+
+### Recommended next topic
+
+**Backtracking basics** or **DP / memoization** tabulation—natural follow-ups once recursion is solid.
+
+### Ten practice prompts
+
+1. Sum 1..n recursively and iteratively; compare stack. (easy)  
+2. Reverse linked list recursively. (easy)  
+3. Maximum depth of binary tree. (easy)  
+4. Climbing stairs (Fibonacci-style; memo vs tabulation). (easy)  
+5. Generate all subsets (backtracking). (medium)  
+6. Generate valid parentheses. (medium)  
+7. Same tree? (recursive structural compare). (easy)  
+8. Invert binary tree. (easy)  
+9. Flatten nested list iterator (recursion + explicit iterator). (medium)  
+10. Decode string `3[a2[c]]` style (recursion / stack). (hard)
+
+### Revision notes
+
+- **Base case** + **smaller argument** + **combine**.  
+- **Depth** = stack space for naive recursion.  
+- **Memo:** `if (memo.has(state)) return memo.get(state)`.
+
+### Interviewer expectations
+
+- Recurrence in words, then code.  
+- Complexity including **stack**.  
+- Know when to offer **iterative** alternative.
+
+### Production insight
+
+Recursive **UI** (trees) is common; recursive **I/O** on huge directory trees often uses **iterative BFS/DFS** or **work queues** to control depth and cancellation.

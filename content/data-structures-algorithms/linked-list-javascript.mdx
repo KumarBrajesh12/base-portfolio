@@ -1,0 +1,464 @@
+---
+title: Linked Lists in JavaScript
+category: Data Structures & Algorithms
+description: Singly, doubly, and circular lists in JS, pointer discipline, fast/slow patterns, reversal, complexity vs arrays, and LRU-style production usage.
+---
+
+## Introduction
+
+### What is a linked list?
+
+A **linked list** is a **linear** collection of **nodes**. Each **node** stores:
+
+- **Data** (payload)
+- A **reference** to the **next** node (and optionally **previous**)
+
+Nodes can live **anywhere** in the heap; order comes from **links**, not from contiguous indices like an array.
+
+**Beginner model:** a treasure hunt—each clue points to where the next clue lives.
+
+```
+[data | next] → [data | next] → [data | null]
+```
+
+In JavaScript, “pointers” are **object references**.
+
+---
+
+## Node structure
+
+| Field | Role |
+| ----- | ---- |
+| `value` | Payload |
+| `next` | Reference to next node (or `null`) |
+
+```js
+class ListNode {
+  constructor(value) {
+    this.value = value;
+    this.next = null;
+  }
+}
+```
+
+### Manual chain
+
+```js
+const first = new ListNode(10);
+const second = new ListNode(20);
+const third = new ListNode(30);
+
+first.next = second;
+second.next = third;
+// 10 → 20 → 30 → null
+```
+
+---
+
+## Why linked lists exist
+
+**Arrays** (especially dense, index-based) excel at **O(1)** random access and cache-friendly scans.
+
+**Linked lists** excel when you need **frequent** insert/delete **at known positions** (typically **head** or with a **cursor** / **tail** pointer) without shifting elements—**no mass reindexing**.
+
+Tradeoff: **no O(1) index access**; finding the *i*-th element requires **O(i)** traversal.
+
+---
+
+## Types of linked lists
+
+| Type | Description |
+| ---- | ----------- |
+| **Singly** | `next` only |
+| **Doubly** | `next` and `prev` |
+| **Circular** | tail links back to **head** (or sentinel) |
+
+---
+
+## 1. Singly linked list — minimal implementation
+
+```js
+class SinglyLinkedList {
+  constructor() {
+    this.head = null;
+    /** @type {ListNode | null} */
+    this.tail = null;
+    this.size = 0;
+  }
+
+  /** O(1) with tail pointer */
+  insertAtHead(value) {
+    const node = new ListNode(value);
+    node.next = this.head;
+    this.head = node;
+    if (!this.tail) this.tail = node;
+    this.size++;
+  }
+
+  /** O(1) amortized with tail; O(n) if you walk from head each time */
+  insertAtTail(value) {
+    const node = new ListNode(value);
+    if (!this.head) {
+      this.head = this.tail = node;
+    } else {
+      this.tail.next = node;
+      this.tail = node;
+    }
+    this.size++;
+  }
+
+  /** O(1) — only head delete shown */
+  deleteHead() {
+    if (!this.head) return;
+    this.head = this.head.next;
+    if (!this.head) this.tail = null;
+    this.size--;
+  }
+
+  /** O(n) — first node whose value matches */
+  deleteValue(value) {
+    if (!this.head) return;
+
+    if (this.head.value === value) {
+      this.deleteHead();
+      return;
+    }
+
+    let cur = this.head;
+    while (cur.next && cur.next.value !== value) {
+      cur = cur.next;
+    }
+    if (cur.next) {
+      if (cur.next === this.tail) this.tail = cur;
+      cur.next = cur.next.next;
+      this.size--;
+    }
+  }
+
+  /** O(n) */
+  toArray() {
+    const out = [];
+    let cur = this.head;
+    while (cur) {
+      out.push(cur.value);
+      cur = cur.next;
+    }
+    return out;
+  }
+}
+```
+
+**Tail pointer:** without `this.tail`, **append** is **O(n)** because you must walk to the last node. With `tail`, append is **O(1)**.
+
+---
+
+## 2. Doubly linked list — node shape
+
+```js
+class DoublyNode {
+  constructor(value) {
+    this.value = value;
+    this.next = null;
+    this.prev = null;
+  }
+}
+```
+
+**Use case:** **O(1)** removal of a **known** node (LRU eviction), navigation backward (browser history style).
+
+```
+null ← 10 ⇄ 20 ⇄ 30 → null
+```
+
+---
+
+## 3. Circular linked list
+
+Last node’s `next` points back to **head** (or a **sentinel**). Useful for **round-robin** iteration: start anywhere and stop when you wrap.
+
+**Interview note:** many problems use **cycle detection** (Floyd) even on lists that are *not* supposed to be circular—bugs create accidental cycles.
+
+---
+
+## Core operations (singly, typical)
+
+| Operation | Without extra pointer | With `tail` |
+| --------- | -------------------- | ----------- |
+| Insert at **head** | **O(1)** | **O(1)** |
+| Insert at **tail** | **O(n)** | **O(1)** |
+| Delete **head** | **O(1)** | **O(1)** (update `tail` if list becomes empty) |
+| **Search** / access *i*-th | **O(n)** | **O(n)** |
+
+There is **no** `list[i]` in **O(1)** for a textbook linked list.
+
+---
+
+## Traversal
+
+```js
+function printList(head) {
+  let cur = head;
+  while (cur) {
+    console.log(cur.value);
+    cur = cur.next;
+  }
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(1)** for iterative traversal.
+
+---
+
+## Fast and slow pointers
+
+| Problem | Technique |
+| ------- | --------- |
+| **Cycle** detection | Floyd’s tortoise and hare |
+| **Middle** node | advance `fast` two steps per `slow` one |
+| **k**th from end | two pointers **k** apart |
+
+### Middle node
+
+```js
+function middleNode(head) {
+  let slow = head;
+  let fast = head;
+
+  while (fast && fast.next) {
+    slow = slow.next;
+    fast = fast.next.next;
+  }
+  return slow; // second middle if even length (LeetCode convention)
+}
+```
+
+### Cycle detection
+
+```js
+function hasCycle(head) {
+  let slow = head;
+  let fast = head;
+
+  while (fast && fast.next) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow === fast) return true;
+  }
+  return false;
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(1)** vs **O(n)** for a `Set` of visited nodes.
+
+---
+
+## Reverse a linked list
+
+### Iterative (classic)
+
+```js
+function reverseList(head) {
+  let prev = null;
+  let cur = head;
+
+  while (cur) {
+    const next = cur.next;
+    cur.next = prev;
+    prev = cur;
+    cur = next;
+  }
+  return prev; // new head
+}
+```
+
+### Recursive
+
+```js
+function reverseListRecursive(head) {
+  if (!head || !head.next) return head;
+
+  const newHead = reverseListRecursive(head.next);
+  head.next.next = head;
+  head.next = null;
+  return newHead;
+}
+```
+
+**Iterative space:** **O(1)** extra. **Recursive space:** **O(n)** stack.
+
+---
+
+## Linked list vs array (JavaScript)
+
+| Topic | `Array` | Linked list |
+| ----- | ------- | ------------- |
+| Random access by index | **O(1)** | **O(n)** walk |
+| Insert/remove at **front** | **`unshift`/`shift` O(n)** | **O(1)** if you have `head` |
+| Insert at **end** | **`push` O(1)** amortized | **O(1)** with `tail`, else **O(n)** |
+| **Cache** behavior | Usually better for scans | Worse (scattered nodes) |
+| **Memory** | Dense; may over-allocate growth | **Extra** reference(s) per node |
+
+JS **arrays** are **not** pure C-style fixed buffers, but they still give **O(1)** indexing; linked lists trade that for **link-based** edits.
+
+---
+
+## Dummy (sentinel) node
+
+```js
+const dummy = new ListNode(0);
+dummy.next = head;
+// ... operate behind dummy ...
+return dummy.next;
+```
+
+Removes special cases for **empty list** or **deleting head** in merge/delete problems.
+
+---
+
+## Memory and cache
+
+Arrays are typically **contiguous** → better **spatial locality**. Linked lists hop through heap objects → more **cache misses** and **GC** pressure for huge lists.
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| Losing `next` before reassignment | `const next = cur.next` **first** |
+| Infinite loop on cycle | Floyd or `visited` set |
+| Stale `tail` after deletes | Maintain `tail` invariants or drop `tail` |
+| Off-by-one in two-pointer window | define “middle” for even length up front |
+
+---
+
+## Best practices
+
+1. Draw **before/after** for three nodes around the edit.  
+2. Store **`next`** before rewiring.  
+3. Return **new head** when head can change.  
+4. Prefer **dummy** for merge/interleave problems.
+
+---
+
+## Production engineering
+
+- **LRU cache:** **`Map`** (key → node) + **doubly linked list** for **O(1)** get/put/evict (order by recency).  
+- **OS / runtimes:** scheduler queues, free lists (conceptually list-like).  
+- **Browsers:** history is often modeled as a **doubly linked** sequence of entries (plus navigation pointers).
+
+Avoid claiming the **React Fiber** tree “is a linked list” in one sentence—it is a **tree** with **child/sibling/return** links; list patterns still help read the mental model.
+
+---
+
+## When not to use a linked list
+
+- Hot path needs **random access by index**.  
+- Very large **n** and **cache** efficiency dominates.  
+- JS **array** end-push patterns already meet needs with simpler code.
+
+---
+
+## Pattern recognition
+
+Signals: **node manipulation**, **cycle**, **middle**, **reverse**, **merge sorted lists**, **intersection**, **remove Nth from end**.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Reverse list, middle node, remove duplicates sorted, merge two sorted lists, delete node (given access only to that node) |
+| **Medium** | Detect cycle, reorder list, remove Nth from end, add two numbers, partition |
+| **Hard** | Merge k sorted lists, reverse in k-group, copy list with random pointer, LFU cache, flatten multilevel doubly list |
+
+---
+
+## Problem-solving framework
+
+1. Sketch nodes and **all** pointers (`head`, `prev`, `next`).  
+2. Identify **base** cases: empty, single node.  
+3. Perform rewires in **safe order** (`next` saved first).  
+4. **Dry run** on 2–3 nodes.  
+5. State **time/space**; compare iterative vs recursive stack.
+
+---
+
+## Diagrams (Mermaid)
+
+**Singly linked structure:**
+
+<Mermaid chart={`flowchart LR
+  N1["10 | next"] --> N2["20 | next"]
+  N2 --> N3["30 | null"]
+`} />
+
+**Reverse three pointers (`prev`, `cur`, `next`):**
+
+<Mermaid chart={`flowchart TB
+  subgraph step["One step of iterative reverse"]
+    P["prev"]
+    C["cur"]
+    N["next = cur.next"]
+    C -->|"cur.next = prev"| P
+    N -->|"advance"| C
+  end
+`} />
+
+**Floyd cycle detection (conceptual):**
+
+<Mermaid chart={`flowchart LR
+  H["head"]
+  S["slow: 1 step"]
+  F["fast: 2 steps"]
+  H --> S
+  S --> F
+  F -->|"if meet"| X["cycle"]
+`} />
+
+---
+
+## Summary
+
+- Linked lists encode order with **references**, not indices.  
+- **Head** (and often **tail**) pointers define **O(1)** endpoints for inserts/deletes.  
+- **Fast/slow** pointers solve **cycle** and **middle** problems in **O(1)** space.
+
+### Key takeaways
+
+- **Access by index** is **O(n)**.  
+- **Dummy node** simplifies merges and deletes.  
+- **Reverse** and **cycle** are must-drills.
+
+### Recommended next topic
+
+**Fast & slow pointer** deep dive and classic variants, or **LRU cache** implementation tying **HashMap + DLL**.
+
+### Ten practice prompts
+
+1. Reverse linked list (iterative + recursive). (easy)  
+2. Return middle node; handle even length. (easy)  
+3. Detect cycle + return cycle start node. (medium)  
+4. Remove Nth node from end in one pass. (medium)  
+5. Merge two sorted lists. (easy)  
+6. Intersection of two lists (by reference). (easy)  
+7. Palindrome linked list (O(1) space variant). (medium)  
+8. Odd-even linked list reorder. (medium)  
+9. Reverse nodes in k-group. (hard)  
+10. Copy list with random pointer. (hard)
+
+### Revision notes
+
+- Save **`next`** before breaking links.  
+- **`tail`** makes append **O(1)**.  
+- Floyd: **meeting** does not give cycle start until **second phase** (learn the full template).
+
+### Interviewer expectations
+
+- Correct **pointer order**, explicit **new head**, **edge cases**.  
+- Compare **O(1)** space Floyd vs **O(n)** `Set`.
+
+### Advanced insight
+
+At scale in **JS**, huge linked structures may **GC-thrash**; production systems often prefer **packed arrays** or **typed** ring buffers unless you need **true O(1)** splice at interior nodes with **handles** to nodes (LRU DLL pattern).

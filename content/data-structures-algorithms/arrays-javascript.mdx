@@ -1,0 +1,517 @@
+---
+title: Arrays in JavaScript
+category: Data Structures & Algorithms
+description: Sequential storage, indexing, JS array internals at a high level, operation complexities, traversal, copying, common methods, 2D arrays, patterns, and interview anchors.
+---
+
+## Introduction
+
+### What is an array?
+
+An **array** is a **linear** data structure: a sequence of slots, each holding one value (or reference), identified by an **integer index** starting at **0** in JavaScript.
+
+```
+Index:   0   1   2   3
+Value:  10  20  30  40
+```
+
+### JavaScript example
+
+```js
+const numbers = [10, 20, 30, 40];
+
+console.log(numbers[2]); // 30
+```
+
+**Beginner mental model:** a row of lockers — each locker has a number (index) and holds one item; you can open locker `i` directly without walking through all previous lockers.
+
+---
+
+## Why arrays exist
+
+Arrays bundle **many related values** under one name, keep **order**, and support **direct access** by index.
+
+**Without an array** — many separate bindings (does not scale):
+
+```js
+const student1 = 'Aman';
+const student2 = 'Rahul';
+const student3 = 'Priya';
+```
+
+**With an array** — one structure, easy iteration and APIs:
+
+```js
+const students = ['Aman', 'Rahul', 'Priya'];
+```
+
+---
+
+## Why arrays matter in DSA
+
+Arrays underpin or appear in:
+
+- **Strings** (as character sequences in many languages; in JS, strings are immutable sequences with their own API)
+- **Stacks** and **queues** (often `Array` or deque abstractions)
+- **Heaps** and **priority queues** (backing store)
+- **Matrices** and grids (2D arrays)
+- **Adjacency lists** for graphs
+- **DP tables** and memoization maps (values often arrays)
+
+Most interview problems either **are** array problems or reduce to array manipulation.
+
+---
+
+## Real-world analogies
+
+| Analogy | Array idea |
+| ------- | ---------- |
+| Movie theater seats | Fixed numbering; seat `i` maps to one guest |
+| Books on a shelf | Order matters; “nth book” is direct addressing |
+| Spreadsheet row | Ordered cells; column index is like field access |
+
+---
+
+## Real-world applications
+
+| Domain | Role of arrays |
+| ------ | ---------------- |
+| **Frontend** | List rendering (`map`), virtualized windows, storing API rows, diffable trees backed by ordered children |
+| **Backend** | Batching jobs, buffers, ordered middleware pipelines, JSON arrays |
+| **Databases** | Result **sets** are often exposed as arrays in application code |
+| **Games** | Grids, entity lists, ring buffers for input |
+| **AI / ML** | Vectors, tensors as nested arrays (production often uses typed tensors; concept is the same) |
+
+---
+
+## Internal working (conceptual)
+
+### Contiguous memory (classical model)
+
+In low-level languages, a fixed array often lives in one contiguous block so index `i` is at **base + i × elementSize**. That enables **O(1)** address calculation and good **CPU cache** behavior when scanning in order.
+
+### JavaScript array reality
+
+**JavaScript arrays are not C-style fixed buffers.** Engines (for example **V8**) treat them as **specialized objects** that can be:
+
+- Packed dense sequences of numbers or objects
+- “Holey” sparse arrays with missing indices
+- Occasionally backed by more dictionary-like storage when keys are non-integer or the shape is weird
+
+For DSA and interviews, you still reason about **API complexity** below; for micro-optimizations, prefer **dense numeric arrays** and predictable shapes. **Typed arrays** (`Uint8Array`, etc.) behave closer to compact binary buffers.
+
+### Dynamic resizing
+
+```js
+const arr = [1, 2];
+arr.push(3);
+console.log(arr); // [1, 2, 3]
+```
+
+The runtime grows storage as needed (often **amortized O(1)** for `push`, like a dynamic array).
+
+---
+
+## Common operations and complexity
+
+Interview-time model for **typical** dense `Array` usage:
+
+| Operation | Typical time | Notes |
+| --------- | ------------- | ----- |
+| Access `arr[i]` | **O(1)** | |
+| Update `arr[i] = x` | **O(1)** | |
+| `push` / `pop` at end | **O(1)** amortized | May trigger rare resize |
+| `shift` / `unshift` | **O(n)** | Reindexes remaining elements |
+| Linear search | **O(n)** | |
+| Binary search | **O(log n)** | Requires **sorted** order or monotonic predicate |
+| Insert/delete **middle** by index | **O(n)** | Elements after the gap move |
+
+**Formula (classical contiguous array):**  
+`address = base + index × sizeOfElement`
+
+---
+
+## Accessing and updating
+
+```js
+const fruits = ['Apple', 'Banana', 'Orange'];
+console.log(fruits[1]); // Banana — O(1) index read
+
+const arr = [10, 20, 30];
+arr[1] = 99;
+console.log(arr); // [10, 99, 30] — O(1) index write
+```
+
+Out-of-range access yields **`undefined`** (no error unless you rely on strict modes of other behaviors):
+
+```js
+const a = [1, 2, 3];
+console.log(a[10]); // undefined
+```
+
+---
+
+## Insertion and deletion
+
+### `push` — end insert
+
+```js
+const arr = [1, 2];
+arr.push(3);
+```
+
+**Typical:** **O(1)** amortized.
+
+### `pop` — end remove
+
+```js
+const arr = [1, 2, 3];
+arr.pop(); // removes last
+```
+
+**Typical:** **O(1)**.
+
+### `unshift` — front insert
+
+```js
+const arr = [2, 3];
+arr.unshift(1);
+```
+
+**O(n)** — every existing element moves to a higher index.
+
+### `shift` — front remove
+
+```js
+const arr = [1, 2, 3];
+arr.shift();
+```
+
+**O(n)** — remaining elements slide down.
+
+**Why interviewers care:** hot paths that repeatedly `shift` from a large queue implemented as a plain `Array` become **quadratic** if each `shift` is **O(n)**.
+
+---
+
+## Traversal
+
+**Traversal** = visit each element once (read or update).
+
+```js
+const arr = [10, 20, 30];
+
+for (let i = 0; i < arr.length; i++) {
+  console.log(arr[i]);
+}
+
+// Often clearer when index not needed:
+for (const value of arr) {
+  console.log(value);
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(1)** extra if you do not allocate another structure.
+
+---
+
+## Searching
+
+### Linear search
+
+```js
+function search(arr, target) {
+  for (let i = 0; i < arr.length; i++) {
+    if (arr[i] === target) return i;
+  }
+  return -1;
+}
+```
+
+**Worst / average:** **O(n)**. **Best:** **O(1)** if the target is always first (rarely assumed unless specified).
+
+### Binary search
+
+Requires **sorted** values (or a **monotonic** predicate on an integer domain). **O(log n)** comparisons.
+
+You will cover binary search in depth in the searching phase; on arrays it is the standard way to exploit order.
+
+---
+
+## Memory behavior: references, mutability, copies
+
+### Reference semantics
+
+```js
+const arr1 = [1, 2, 3];
+const arr2 = arr1;
+arr2.push(4);
+console.log(arr1); // [1, 2, 3, 4]
+```
+
+`arr1` and `arr2` reference the **same** array object. `const` only prevents **rebinding** `arr1` to a new array; it does not freeze the array’s contents.
+
+### Mutability
+
+```js
+const arr = [1, 2];
+arr.push(3); // mutates in place
+```
+
+Arrays are **mutable** by default. Immutability comes from **discipline** or libraries (Immer, immutable data structures).
+
+### Shallow vs deep copy
+
+**Shallow** — new outer array, nested objects **shared**:
+
+```js
+const row = [{ v: 1 }, { v: 2 }];
+const shallow = [...row];
+shallow[0].v = 99;
+console.log(row[0].v); // 99 — nested object aliased
+```
+
+**Deep** copy is needed when nested structures must be fully independent (structuredClone, libraries, or manual recursion with care).
+
+---
+
+## Common array methods (ES6+)
+
+| Method | Role | Complexity notes |
+| ------ | ---- | ----------------- |
+| `push` / `pop` | Stack at end | End: **O(1)** amortized |
+| `unshift` / `shift` | Queue at front (naive) | **O(n)** |
+| `slice` | Non-mutating subrange copy | **O(k)** for `k` elements |
+| `splice` | Insert/delete in middle | **O(n)** typical |
+| `map` / `filter` | New array output | **O(n)** time, **O(n)** extra space for result |
+| `reduce` | Fold to one value | **O(n)** |
+| `find` / `findIndex` | Linear search | **O(n)** |
+| `includes` / `indexOf` | Linear (unless sorted + custom) | **O(n)** |
+
+`map` / `filter` improve readability but **allocate**; in tight loops, a single `for` loop may reduce churn.
+
+---
+
+## `map`, `filter`, `reduce`
+
+```js
+const nums = [1, 2, 3];
+
+const doubled = nums.map((n) => n * 2);
+console.log(doubled); // [2, 4, 6]
+
+const evens = nums.filter((n) => n % 2 === 0);
+console.log(evens); // [2]
+
+const sum = nums.reduce((acc, n) => acc + n, 0);
+console.log(sum); // 6
+```
+
+---
+
+## Multidimensional arrays (matrices)
+
+```js
+const matrix = [
+  [1, 2],
+  [3, 4],
+];
+
+console.log(matrix[1][0]); // 3
+```
+
+**Use cases:** grids, image pixels, DP states, graph adjacency matrices (when **dense**).
+
+**Complexity:** visiting all cells is **O(rows × cols)**.
+
+---
+
+## Complexity cheat sheet (quick)
+
+| Operation | Typical |
+| --------- | ------- |
+| Index read/write | **O(1)** |
+| Scan / linear search | **O(n)** |
+| Insert/delete **front** | **O(n)** |
+| Insert/delete **end** | **O(1)** amortized |
+| Insert/delete **middle** | **O(n)** |
+
+---
+
+## Common mistakes
+
+| Mistake | Why it hurts |
+| ------- | ------------- |
+| Heavy use of `shift` on large data | Each call can be **O(n)** |
+| Silent mutation of shared arrays | Bugs across modules / React state |
+| Off-by-one in loops | `0..length-1` vs `1..length` |
+| Nested loops on same array without need | Risk **O(n²)** |
+| Assuming `includes` is cheap in a loop | Becomes **O(n²)** if used inside another **O(n)** scan |
+
+---
+
+## Best practices
+
+- Prefer **end** operations (`push`/`pop`) for stack-like behavior; for queues at scale use a **deque** pattern or **ring buffer** instead of repeated `shift`.
+- When immutability matters, **copy** intentionally (`slice`, spread, `toSpliced` in modern JS where appropriate).
+- For numeric bulk data (graphics, WASM interop), consider **typed arrays**.
+- State **what n is** when you describe complexity (length? total cells in matrix?).
+
+---
+
+## Advanced engineering notes
+
+- **Cache locality:** scanning `arr[i]` in increasing `i` is friendly to CPU caches; pointer-chasing linked lists is usually worse in practice for pure iteration.
+- **When arrays are a poor fit:** frequent **middle** inserts/deletes where you cannot accept **O(n)** shifting — consider **linked structures**, **trees**, or **hash maps** depending on access pattern.
+- **GC pressure:** many small intermediate arrays from chained `map`/`filter` can increase allocation rates in hot paths.
+
+---
+
+## Array vs linked list (high level)
+
+| Topic | Array (typical JS `Array`) | Linked list |
+| ----- | -------------------------- | ----------- |
+| Random access by index | **O(1)** | **O(n)** to walk |
+| Insert/delete at index | **O(n)** shift | **O(1)** if you already hold the node pointer; **finding** the position is still often **O(n)** |
+| Sequential iteration | Fast, cache-friendly | More pointer hops |
+| Memory overhead | Low per element (dense) | Extra pointers per node |
+
+Choose based on whether you need **index access** or **cheap splicing** at known positions.
+
+---
+
+## Pattern recognition
+
+If the statement mentions:
+
+- **Contiguous** segment, **subarray**, **substring**
+- **Indices**, **two ends**, **sorted** array
+- **Frequency** of values in a static array
+
+you are probably in **array + hash** or **two pointers / sliding window / prefix sum** territory.
+
+| Pattern | When it appears |
+| ------- | ---------------- |
+| Two pointers | Sorted array, pair sums, palindromes |
+| Sliding window | Contiguous constraint over stream or string |
+| Prefix sum | Static array, many range sum queries |
+| Kadane’s | Maximum (or variant) subarray sum |
+| Binary search | Sorted order or monotonic answer space |
+
+---
+
+## Interview question anchors
+
+| Difficulty | Examples (LeetCode-style names) |
+| ---------- | -------------------------------- |
+| **Easy** | Two Sum, Best Time to Buy and Sell Stock, Remove Duplicates from Sorted Array, Maximum Subarray, Merge Sorted Array |
+| **Medium** | Product of Array Except Self, Rotate Array, 3Sum, Container With Most Water, Spiral Matrix |
+| **Hard** | Trapping Rain Water, Median of Two Sorted Arrays, Sliding Window Maximum, First Missing Positive, Largest Rectangle in Histogram |
+
+Use each as a **pattern drill**, not a memorized solution.
+
+---
+
+## Problem-solving framework
+
+1. **Constraints:** size limits, sorted?, duplicates?, modify in-place?
+2. **Brute force:** often **O(n²)** or **O(n³)** — write it mentally first.
+3. **Target complexity:** can we get **O(n)** or **O(n log n)** with sorting / hash map / two pointers?
+4. **Verify:** empty array, single element, all equal, negatives, overflow-safe accumulation if relevant.
+
+---
+
+## Diagrams (Mermaid)
+
+**Index → slot** (logical view):
+
+<Mermaid chart={`flowchart LR
+  I0["index 0"] --> V0["10"]
+  I1["index 1"] --> V1["20"]
+  I2["index 2"] --> V2["30"]
+  I3["index 3"] --> V3["40"]
+`} />
+
+**Why `shift` is O(n)** (elements move to lower indices):
+
+<Mermaid chart={`flowchart LR
+  subgraph before["Before shift"]
+    A1["0: a"]
+    B1["1: b"]
+    C1["2: c"]
+  end
+  subgraph after["After shift"]
+    A2["0: b"]
+    B2["1: c"]
+    C2["2: empty / undefined"]
+  end
+  before --> after
+`} />
+
+**Shared reference** (two variables, one array object):
+
+<Mermaid chart={`flowchart TB
+  V["variables"]
+  V --> R1["arr1"]
+  V --> R2["arr2"]
+  O["one array object in memory"]
+  R1 --> O
+  R2 --> O
+`} />
+
+---
+
+## Summary
+
+- Arrays give **ordered** storage and **O(1)** **index** access in the usual model.
+- In JS, they are **dynamic** and engine-optimized; method-level complexity still drives interview reasoning.
+- **Front** insert/remove is expensive (**O(n)**); **end** operations are cheap amortized.
+- Reference aliasing and **shallow** copies cause subtle bugs if ignored.
+
+### Important takeaways
+
+- Default complexity story: **random access O(1)**, **scan O(n)**.
+- Avoid **shift**-heavy queues on huge `Array`s without a structural fix.
+- Many problems are **array + invariant** (two pointers, window, prefix).
+- **Mutations** show up through all aliases; copy when isolation is required.
+
+### Recommended next topic
+
+**Dynamic arrays** (amortized analysis, resizing) or **string basics** — depending on your roadmap order after “Arrays.”
+
+### Pattern tips
+
+- Sorted + search space → **binary search** family.
+- Subarray with a budget → **sliding window** or **prefix sum**.
+- “Count occurrences while scanning once” → **hash map** or **frequency array** if bounded range.
+
+### Ten practice prompts
+
+1. Reverse array in-place. (easy)  
+2. Find max element (single pass). (easy)  
+3. Remove all instances of value `k` in-place; return new length. (easy)  
+4. Merge two sorted arrays into one sorted array. (easy)  
+5. Rotate array to the right by `k` steps. (medium)  
+6. Implement `minStack` using arrays (two stacks pattern). (medium)  
+7. Product of array except self without division. (medium)  
+8. Subarray sum equals `k` (prefix sum + map). (medium)  
+9. Trap rain water (two pointers or stack). (hard)  
+10. Build adjacency list from edge list `[[u,v], ...]`. (easy, graph prep)
+
+### Revision notes
+
+- `const` ≠ immutable array contents.  
+- `[...arr]` clones **one** level.  
+- `push`/`pop` at tail; `unshift`/`shift` at head cost **O(n)**.  
+- Always ask: **sorted?** **in-place?** **stable duplicates?**
+
+### Interviewer expectations
+
+- Correct **complexity** for your chosen operations.  
+- Mention **tradeoffs** (extra array vs in-place; sort vs hash).  
+- Handle **edge cases**: empty, length 1, duplicates, integer overflow in sums.
+
+### Advanced industry insights
+
+- Real services combine **asymptotics** with **allocation rate** and **cache** behavior.  
+- For **high-throughput** JS, fewer intermediate arrays often beat prettier chained transforms.  
+- For **numeric** pipelines, typed arrays and WASM buffers align better with engines and neighbors (GPU, audio).

@@ -1,0 +1,497 @@
+---
+title: Time Complexity & Big O Notation
+category: Data Structures & Algorithms
+description: How runtime grows with input size, common complexity classes, best/average/worst case, space complexity, rules for analysis, and JavaScript operation costs.
+---
+
+## Introduction
+
+### What is time complexity?
+
+**Time complexity** describes how the **number of fundamental operations** an algorithm performs grows as the **input size** (usually denoted **n**) increases.
+
+It does **not** measure:
+
+- Wall-clock seconds
+- CPU clock speed or core count
+- Constant hardware differences
+
+It **does** measure:
+
+- **Asymptotic growth** of work versus input size
+- Which algorithm will dominate as \(n\) becomes large
+- Where scalability risks appear before you ship
+
+### Beginner explanation
+
+Compare two search ideas on a sorted list:
+
+- **Method A** — scan from left to right until you find the target or exhaust the list.
+- **Method B** — binary search: compare to the middle, discard half the range, repeat.
+
+For tiny inputs both feel instant. For millions of elements, the difference is enormous. Time complexity is the language we use to **predict** that gap **without** benchmarking every machine.
+
+---
+
+## Why time complexity exists
+
+Modern systems routinely face:
+
+- High concurrency and large fan-out
+- Huge tables, logs, and indexes
+- Real-time and streaming budgets
+
+Inefficient core loops show up as:
+
+- Slow APIs and tail latency
+- Higher CPU and memory bills
+- Timeouts and retries that amplify load
+
+**Example:** linear scan on 10 records is trivial; the same pattern on 10,000,000 keys without an index is a production incident waiting to happen.
+
+---
+
+## Why interviewers ask about complexity
+
+| Signal | What they want to see |
+| ------ | --------------------- |
+| Performance | You can bound the work your solution does |
+| Optimization | You can improve brute force with a target complexity in mind |
+| Tradeoffs | You can compare two correct approaches by cost and constraints |
+| Scale | You reason about behavior as \(n\) grows, not only sample tests |
+
+---
+
+## Real-world analogy
+
+**Finding a book**
+
+| Approach | Idea | Typical bound |
+| -------- | ---- | ------------- |
+| Random / unordered scan | Check many shelves linearly | **O(n)** |
+| Sorted + divide | Halve the search space each step | **O(log n)** |
+| Direct catalog number | Jump straight when key is known | **O(1)** amortized typical |
+
+---
+
+## What does “n” mean?
+
+**n = input size** in the unit that drives cost for that problem.
+
+| Problem type | n often means |
+| ------------ | ------------- |
+| Array / list algorithms | Number of elements |
+| Strings | Number of characters |
+| Graphs | Nodes and/or edges (state which) |
+| Matrices | Rows, columns, or total cells \(r \times c\) |
+| Sorting | Number of items to order |
+
+Always state **what n is** when you give a bound.
+
+---
+
+## Time vs space
+
+| Type | Measures |
+| ---- | -------- |
+| **Time complexity** | How operation count grows with input size |
+| **Space complexity** | How extra memory usage grows (including recursion stack) |
+
+Both matter in interviews and in systems with tight memory or GC pressure.
+
+---
+
+## Big O notation
+
+### Definition
+
+**Big O** describes an **upper bound** on how runtime grows with \(n\) (worst-case or upper envelope, depending how you state the analysis). We care about **dominant terms** as \(n \to \infty\), hiding constants.
+
+### Common complexity classes
+
+| Big O | Name | Intuition |
+| ----- | ---- | --------- |
+| **O(1)** | Constant | Work does not grow with n |
+| **O(log n)** | Logarithmic | Problem size shrinks by a constant factor each step |
+| **O(n)** | Linear | Single pass over the input |
+| **O(n log n)** | Linearithmic | Common for efficient comparison sorts and divide-and-conquer |
+| **O(n²)** | Quadratic | Often nested loops over the same input |
+| **O(2ⁿ)** | Exponential | Branching doubles work per unit increase (rough picture) |
+| **O(n!)** | Factorial | Enumerating all permutations naively |
+
+---
+
+## O(1) — constant time
+
+**Definition:** the number of operations we count is **bounded by a constant** with respect to \(n\) (not that the literal runtime is identical every run).
+
+```js
+const arr = [10, 20, 30];
+console.log(arr[1]);
+```
+
+Indexed array access is **O(1)** in typical engine models for ordinary arrays.
+
+| n | Order of work for this access |
+| -: | ----------------------------: |
+| 10 | 1 |
+| 1,000 | 1 |
+| 1,000,000 | 1 |
+
+---
+
+## O(log n) — logarithmic time
+
+**Definition:** each step **reduces** the remaining problem by a constant factor (often half).
+
+### Binary search (sorted array)
+
+```js
+function binarySearch(arr, target) {
+  let left = 0;
+  let right = arr.length - 1;
+
+  while (left <= right) {
+    const mid = Math.floor((left + right) / 2);
+
+    if (arr[mid] === target) return mid;
+    if (arr[mid] < target) left = mid + 1;
+    else right = mid - 1;
+  }
+
+  return -1;
+}
+```
+
+**Why it is fast:** each comparison eliminates about half of the index range, so the number of iterations is **O(log n)** (base of the log does not matter in Big O).
+
+**Dry run idea:** \(n = 1024\) → at most about **10** halving steps (\(\log_2 1024 = 10\)).
+
+---
+
+## O(n) — linear time
+
+**Definition:** work grows **proportionally** with \(n\).
+
+```js
+function printArray(arr) {
+  for (const item of arr) {
+    console.log(item);
+  }
+}
+```
+
+| n | Iterations |
+| -: | ---------: |
+| 10 | 10 |
+| 100 | 100 |
+| 1,000 | 1,000 |
+
+---
+
+## O(n log n) — linearithmic time
+
+**Common sources:** efficient comparison sorts (merge sort, heap sort), many divide-and-conquer routines, sorting phase + linear scan patterns.
+
+**Intuition:** **O(log n)** levels of splitting or heap operations, each level touching **O(n)** elements → **O(n log n)**.
+
+---
+
+## O(n²) — quadratic time
+
+**Definition:** often **nested loops** where both dimensions scale with \(n\).
+
+```js
+function printPairs(arr) {
+  for (let i = 0; i < arr.length; i++) {
+    for (let j = 0; j < arr.length; j++) {
+      console.log(arr[i], arr[j]);
+    }
+  }
+}
+```
+
+| n | Pair iterations |
+| -: | ----------------: |
+| 10 | 100 |
+| 100 | 10,000 |
+| 1,000 | 1,000,000 |
+
+---
+
+## O(2ⁿ) — exponential time
+
+**Common sources:** brute-force combinatorics, naive recursion with massive **overlapping** subproblems (unless memoized).
+
+```js
+function fibonacci(n) {
+  if (n <= 1) return n;
+  return fibonacci(n - 1) + fibonacci(n - 2);
+}
+```
+
+This naive Fibonacci recomputes the same subproblems many times; the recursion tree grows **exponentially** in \(n\) (often described as **O(2ⁿ)** in interview shorthand; a tighter bound is related to the golden ratio, but the lesson is the same: **avoid repeated work**).
+
+---
+
+## O(n!) — factorial time
+
+**Common sources:** brute-force **permutations**, naive traveling-salesman-style enumeration.
+
+Impractical except for tiny \(n\); real systems use pruning, DP, approximation, or heuristics.
+
+---
+
+## Best, average, and worst case
+
+These are **scenarios** over inputs of size \(n\), not alternate notations.
+
+| Case | Meaning |
+| ---- | ------- |
+| **Best case** | Cheapest scenario for a fixed algorithm (often not representative) |
+| **Average case** | Expected cost under a defined input distribution (harder to formalize) |
+| **Worst case** | Maximum cost over valid inputs of size \(n\) (common interview default) |
+
+### Linear search
+
+```js
+function search(arr, target) {
+  for (let i = 0; i < arr.length; i++) {
+    if (arr[i] === target) return i;
+  }
+  return -1;
+}
+```
+
+| Case | Time (typical statement) |
+| ---- | ------------------------ |
+| Best | **O(1)** — target at first index |
+| Average / worst | **O(n)** — scan most or all of the array |
+
+---
+
+## Big Omega (Ω) and Big Theta (Θ)
+
+Precise interview language:
+
+| Notation | Meaning |
+| -------- | ------- |
+| **O** | **Upper bound** — growth is **at most** this fast (asymptotically) |
+| **Ω** | **Lower bound** — growth is **at least** this fast |
+| **Θ** | **Tight bound** — same growth **up to constants** when lower and upper bounds match |
+
+**Common pitfall:** Ω is **not** “best case” by definition; it is a **lower bound** on a function. In practice people connect “best case running time” to a lower bound **for that scenario**, but keep the definitions separate.
+
+**Theta example:** if an algorithm is **Θ(n log n)** in the worst case, both **O(n log n)** and **Ω(n log n)** hold for that worst-case function.
+
+---
+
+## Space complexity
+
+**Definition:** how **auxiliary** memory scales with \(n\) (beyond storing the input itself, unless the problem asks you to count output).
+
+```js
+function createArray(n) {
+  const result = [];
+  for (let i = 0; i < n; i++) {
+    result.push(i);
+  }
+  return result;
+}
+```
+
+| Resource | Bound |
+| -------- | ----- |
+| Time | **O(n)** |
+| Space (output array) | **O(n)** |
+
+**Auxiliary space:** extra space **excluding** the input unless the spec counts it — for example **O(1)** extra for an in-place sort versus **O(n)** for a copy-based merge.
+
+---
+
+## Rules for simplifying bounds
+
+1. **Drop constant factors:** \(O(2n) = O(n)\).
+2. **Drop lower-order terms:** \(O(n^2 + n) = O(n^2)\).
+3. **Multiple inputs:** if you have arrays of lengths **a** and **b**, two sequential loops give **O(a + b)**, not a vague “O(n)” unless you define \(n = a + b\).
+
+### Sequential loops example
+
+```js
+function example(arr) {
+  for (let i = 0; i < arr.length; i++) {
+    console.log(arr[i]);
+  }
+  for (let j = 0; j < arr.length; j++) {
+    console.log(arr[j]);
+  }
+}
+```
+
+Two passes: **O(n) + O(n) = O(n)**.
+
+---
+
+## Complexity in JavaScript
+
+Engine details vary, but these **models** are what interviews expect:
+
+| Operation | Typical complexity |
+| --------- | ----------------- |
+| `arr[i]` access | **O(1)** |
+| `push` / `pop` at end | **O(1)** amortized |
+| `shift` / `unshift` | **O(n)** (must move indices) |
+| `splice` in middle | **O(n)** |
+| `Object` / `Map` / `Set` lookup (average) | **O(1)** |
+| `Array.prototype.sort` | **O(n log n)** typical comparison sort |
+
+Always ask: does this API **copy** or **move** the whole array?
+
+---
+
+## Why this matters in production
+
+At scale, “small” inefficiencies compound: hot loops, N+1 queries, accidental quadratic UI renders, and GC from extra allocations. Complexity analysis is the first filter for **what can possibly** meet an SLO.
+
+**Search engines** do not run naive **O(n²)** scoring over the whole web for every query; they use **indexes**, **inverted lists**, **sharding**, and **approximate** structures so work is sublinear or linear in **candidates**, not the entire corpus.
+
+---
+
+## Interview expectations
+
+- State **what n is** and whether you mean **worst**, **average**, or **amortized** cost.
+- Give **O** for the solution you implement; mention **Ω/Θ** when the bound is tight.
+- Compare **time vs space** tradeoffs (hash map vs sort, extra array vs in-place).
+- Catch **hidden quadratic** work (nested loops, repeated `includes` inside a loop, etc.).
+
+---
+
+## Optimization mindset
+
+Ask in order:
+
+1. Is there a **better bound** for this problem (information-theoretic or known lower bounds)?
+2. Can I **avoid repeated work** (memoization, two pointers, hash map)?
+3. Can I **pay once** to preprocess (sort, prefix sum) and answer many queries faster?
+
+---
+
+## Quick cheat sheet
+
+| Bound | Verdict (typical interview framing) |
+| ----- | ------------------------------------- |
+| **O(1)** | Excellent when work is truly constant |
+| **O(log n)** | Very strong |
+| **O(n)** | Often optimal for single-pass problems |
+| **O(n log n)** | Common target for sorting-based solutions |
+| **O(n²)** | Accept only when \(n\) is small or no better structure is known |
+| **O(2ⁿ), O(n!)** | Almost always needs pruning / DP / better structure |
+
+---
+
+## Common mistakes
+
+| Mistake | Reality |
+| ------- | ------- |
+| Benchmarking once and calling it “O” | Complexity is about **growth**, not one machine |
+| Ignoring nested loops | Often **O(n²)** or worse |
+| Assuming recursion is free | Each frame uses stack; overlapping calls can explode time |
+| Forgetting memory | **Space** limits and GC matter in JS services |
+| Using one “n” for two unrelated sizes | Use **n, m** or **O(n + m)** explicitly |
+
+---
+
+## Diagrams (Mermaid)
+
+**Ordering of common growth rates** (slowest-growing work at the top for large \(n\)):
+
+<Mermaid chart={`flowchart TB
+  subgraph fast["Usually preferred at large n"]
+    A["O(1)"]
+    B["O(log n)"]
+    C["O(n)"]
+    D["O(n log n)"]
+  end
+  subgraph slow["Becomes expensive quickly"]
+    E["O(n²)"]
+    F["O(2ⁿ)"]
+    G["O(n!)"]
+  end
+  A --> B --> C --> D --> E --> F --> G
+`} />
+
+**Binary search:** each step halves the search interval.
+
+<Mermaid chart={`flowchart LR
+  S["Range size n"] --> H1["Compare mid"]
+  H1 --> H2["Discard ~half"]
+  H2 --> S2["New range ~ n/2"]
+  S2 --> H1
+`} />
+
+**Sequential vs nested loops:**
+
+<Mermaid chart={`flowchart TB
+  subgraph linear["O(n) — two sequential loops"]
+    L1["loop over n"]
+    L2["loop over n"]
+    L1 --> L2
+  end
+  subgraph quad["O(n²) — nested loops"]
+    Q1["outer i: 0..n-1"]
+    Q2["inner j: 0..n-1"]
+    Q1 --> Q2
+  end
+`} />
+
+---
+
+## Summary
+
+- Time complexity predicts **how work scales** with input size, independent of raw hardware.
+- **Big O** is the usual **upper bound** language; **Ω** and **Θ** make statements about **lower** and **tight** bounds.
+- Nested loops, recursion without memoization, and hidden scans inside loops are the usual sources of **bad surprises**.
+
+### Key interview takeaways
+
+- Define **n** (or **n, m**); default to **worst case** unless told otherwise.
+- **Nested** loops on the same input → suspect **O(n²)**.
+- **Hashing** often trades space for **O(1)** average lookups.
+- **Binary search** needs **order** (sorted array, or monotonic predicate on an integer domain).
+- Optimize by **targeting a better complexity class**, not micro-optimizations first.
+
+### Recommended next topic
+
+**Space complexity** (deeper treatment) and **Big O, Omega, Theta** as a dedicated drill — or **recursion basics** if you want implementation practice right after theory.
+
+### Pattern recognition tips
+
+- “Sorted array, find…” → think **binary search** variants.
+- “Two nested scans of everything” → **O(n²)**; ask if sorting or hashing breaks it.
+- “Many repeated subproblems” → **memoization / DP** to remove exponential overlap.
+
+### Ten practice prompts
+
+1. Given `n`, print 1..n — state time and space. (easy)
+2. Sum array — single loop analysis. (easy)
+3. Determine if array has duplicates: brute **O(n²)** vs `Set` **O(n)**. (easy)
+4. Binary search first index where `arr[i] >= target`. (medium)
+5. Nested loop pair sum — bound and when it is acceptable. (easy)
+6. Merge two sorted arrays — time and auxiliary space. (easy)
+7. Count inversions naive **O(n²)** vs merge-sort **O(n log n)** (preview). (hard)
+8. Recursive Fibonacci — time bound; then fix with memo **O(n)**. (medium)
+9. Two-sum sorted vs unsorted variants — **O(n)** vs **O(n log n)**. (medium)
+10. Analyze `arr.sort` + linear scan — overall bound. (easy)
+
+### Revision notes
+
+- **O** drops constants and lower-order terms.
+- **Worst case** is the default story unless the problem specifies otherwise.
+- **Amortized** matters for structures like dynamic arrays (`push`).
+- In JS, **`shift`** is dangerous at scale.
+
+### Advanced industry insights
+
+- **Tail latency** cares about **p99**, not only asymptotics — but asymptotics tells you which code paths cannot survive growth.
+- **Cache and allocation** effects can dominate at moderate \(n\); still, **quadratic** algorithms rarely “get fast enough” with hardware alone.
+- **Distributed** systems add **network** and **coordination** costs; local Big-O remains the core of per-node algorithm design.

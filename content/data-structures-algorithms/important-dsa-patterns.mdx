@@ -1,0 +1,444 @@
+---
+title: Important DSA Patterns & Real-World Usage
+category: Data Structures & Algorithms
+description: Reusable interview patterns—two pointers, sliding window, graphs, DP, heaps—and how the same ideas show up in production systems.
+---
+
+## What are DSA patterns?
+
+**Patterns** are **reusable solution shapes**: invariant + loop + data structure, not a memorized answer to one LeetCode number.
+
+You learn:
+
+- **Recognition signals** in the statement
+- **Typical complexity** targets
+- **When the pattern breaks** (constraints, edge cases)
+
+That scales better than flashcards alone—though **drill** still builds speed.
+
+---
+
+## Why patterns matter
+
+Most interview problems are **twists** on a **small catalog** of ideas.
+
+| Problem phrasing | Often really is |
+| ---------------- | -------------- |
+| Longest substring with a constraint | **Sliding window** |
+| Pair sum in **sorted** array | **Two pointers** |
+| Shortest steps on unweighted graph | **BFS** |
+| Prerequisites / build order | **Topological sort** |
+
+Patterns also name **engineering habits**: batching, indexing, incremental aggregation—the same logic appears in services and data pipelines.
+
+---
+
+## Pattern catalog (quick reference)
+
+| Pattern | Primary use |
+| ------- | ----------- |
+| **Two pointers** | Sorted arrays, pairs, palindromes, partition |
+| **Sliding window** | Contiguous subarray/substring constraints |
+| **Fast & slow pointers** | Cycles, middle of list, kth from end |
+| **Prefix sum** | Static range sums, subarray sum = k |
+| **Binary search** | Sorted search, “minimize/maximize answer” monotonic search |
+| **Hashing** (`Map` / `Set`) | Frequency, dedup, complement lookup |
+| **Recursion** | Trees, divide & conquer, clean problem decomposition |
+| **Backtracking** | Combinations/permutations with pruning |
+| **Dynamic programming** | Overlapping subproblems + optimal substructure |
+| **Greedy** | Exchange proofs, intervals, scheduling |
+| **BFS** | Shortest path (unweighted), level order |
+| **DFS** | Connectivity, exhaustive paths, backtracking base |
+| **Heap / priority queue** | Top-K, scheduling, merge K streams |
+| **Monotonic stack/queue** | Next greater, histogram, window min/max |
+| **Trie** | Prefix dictionary, autocomplete |
+| **Union–Find (DSU)** | Dynamic connectivity, Kruskal-style edges |
+| **Segment / Fenwick tree** | Many range queries/updates (competitive + some systems) |
+| **Topological sort** | DAG dependencies, build pipelines |
+
+---
+
+## 1. Two pointers
+
+**Core idea:** two indices move through a sequence—often from both ends or in parallel—using **sorted order** or a **monotone** property to skip work.
+
+**When:** sorted array, pair sum, palindrome check, merge partitions, some linked-list problems.
+
+```js
+function hasPairSorted(arr, target) {
+  let left = 0;
+  let right = arr.length - 1;
+
+  while (left < right) {
+    const sum = arr[left] + arr[right];
+    if (sum === target) return true;
+    if (sum < target) left++;
+    else right--;
+  }
+  return false;
+}
+```
+
+**Complexity:** usually **O(n)** time, **O(1)** extra space.
+
+**Production angle:** two-sided merging of **sorted runs** (merge steps in external sort), **join-like** scans on ordered streams.
+
+**Signals:** “sorted,” “pair,” “opposite ends,” “non-decreasing.”
+
+---
+
+## 2. Sliding window
+
+**Core idea:** maintain statistics for a **contiguous** segment that grows/shrinks in **O(1)** amortized steps per index move.
+
+**When:** substring/subarray with frequency cap, max sum of length k, “at most K distinct.”
+
+```js
+function maxSumSubarrayOfLengthK(arr, k) {
+  let windowSum = 0;
+  for (let i = 0; i < k; i++) windowSum += arr[i];
+  let max = windowSum;
+
+  for (let i = k; i < arr.length; i++) {
+    windowSum += arr[i] - arr[i - k];
+    max = Math.max(max, windowSum);
+  }
+  return max;
+}
+```
+
+**Complexity:** **O(n)** time, **O(1)** or **O(alphabet)** space depending on the counter.
+
+**Production angle:** **rolling metrics** (latency windows, error rates), **rate limits** (token bucket / fixed window), **stream aggregations**.
+
+**Signals:** “contiguous,” “substring,” “longest/shortest window such that…”
+
+---
+
+## 3. Fast & slow pointers
+
+**Core idea:** two pointers advance at different speeds on a **linked** structure.
+
+**When:** cycle detection, find middle, intersection of lists.
+
+```js
+function hasCycle(head) {
+  let slow = head;
+  let fast = head;
+
+  while (fast && fast.next) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow === fast) return true;
+  }
+  return false;
+}
+```
+
+**Complexity:** **O(n)** time, **O(1)** space (vs cycle detection with `Set`).
+
+**Production angle:** **state-space** cycle detection (model checkers, some protocol loops), **polluted iterator** debugging—same “meet or loop” intuition.
+
+**Signals:** “cycle,” “circular,” “without extra space.”
+
+---
+
+## 4. Prefix sum
+
+**Core idea:** `prefix[i] = sum(arr[0..i])`; range sum `i..j` is `prefix[j] - prefix[i-1]`.
+
+**When:** many **range sum** queries on a **static** array; combine with **hash map** for “subarray sum = k.”
+
+```js
+function buildPrefixSum(arr) {
+  if (arr.length === 0) return [];
+  const prefix = [arr[0]];
+  for (let i = 1; i < arr.length; i++) {
+    prefix[i] = prefix[i - 1] + arr[i];
+  }
+  return prefix;
+}
+```
+
+**Complexity:** build **O(n)**; each query **O(1)** with stored prefix.
+
+**Production angle:** **pre-aggregated** time series (cumulative users, cumulative revenue), **integral images** in imaging (2D prefix).
+
+**Signals:** “sum from i to j many times,” “subarray sum.”
+
+---
+
+## 5. Binary search
+
+**Core idea:** discard half of the search space each step—on **sorted arrays** or on a **monotonic predicate** over an integer domain (binary search on answer).
+
+```js
+function binarySearch(arr, target) {
+  let left = 0;
+  let right = arr.length - 1;
+
+  while (left <= right) {
+    const mid = Math.floor((left + right) / 2);
+    if (arr[mid] === target) return mid;
+    if (arr[mid] < target) left = mid + 1;
+    else right = mid - 1;
+  }
+  return -1;
+}
+```
+
+**Complexity:** **O(log n)** for array length n.
+
+**Production angle:** **B-tree** page search, **sorted** index seek, **lower_bound** style APIs in stdlibs and databases.
+
+**Signals:** “sorted,” “first position where…,” “minimize k such that feasible(k).”
+
+---
+
+## 6. Hashing
+
+**Core idea:** pay **space** for **expected O(1)** lookup—frequency, dedup, complement, window counts with bounded keys.
+
+**Production angle:** **caches**, **session stores**, **indexes** (hash partitions), **dedup** in pipelines.
+
+**Signals:** “frequency,” “duplicate,” “seen before,” “O(1) lookup.”
+
+*(See [Hashing in JavaScript](/data-structures-algorithms/hashing-javascript) in this learning base.)*
+
+---
+
+## 7. Recursion
+
+**Core idea:** self-similar subproblems with clear **base case** and **progress** toward it.
+
+**When:** trees, divide & conquer, clean structure for backtracking/DP templates.
+
+**Production angle:** directory walks, AST traversals, recursive descent parsers.
+
+**Signals:** “nested,” “tree,” “split in half.”
+
+---
+
+## 8. Backtracking
+
+**Core idea:** **choose** → **recurse** → **undo**; prune when constraints fail early.
+
+**When:** permutations, subsets, Sudoku/N-Queens-style search.
+
+**Production angle:** configuration solvers, test generation, game move search (with pruning).
+
+**Signals:** “all combinations,” “generate,” “constraint satisfaction.”
+
+---
+
+## 9. Dynamic programming
+
+**Core idea:** reuse answers to **overlapping subproblems**; memoization or tabulation.
+
+**When:** optimization with recurrence, sequence alignment, knapsack-style choices.
+
+**Production angle:** **alignment** in bioinformatics tooling, **packing** and **scheduling** OR tools, some **ML** DP (e.g. CTC-style alignment)—usually behind libraries, same idea.
+
+**Signals:** “min/max cost,” “try two choices,” brute recursion explodes.
+
+---
+
+## 10. Greedy
+
+**Core idea:** local choice that stays compatible with a **global** optimum—only when a **proof** (often exchange argument) exists.
+
+**When:** interval scheduling, some Huffman-like constructions, fractional knapsack.
+
+**Production angle:** **schedulers**, **packing heuristics**, **cache eviction** approximations (not always optimal greedy).
+
+**Signals:** “intervals,” “deadlines,” “pick best now if proof works.”
+
+---
+
+## 11. BFS
+
+**Core idea:** queue; explores **layer by layer**; shortest path in **unweighted** graphs.
+
+**Production angle:** **social degrees**, **crawl** frontier expansion, **level-order** messaging.
+
+**Signals:** “minimum steps,” “shortest path,” “unweighted.”
+
+---
+
+## 12. DFS
+
+**Core idea:** stack (explicit or recursion); go deep, backtrack.
+
+**Production angle:** **web crawls**, **dependency** walks, **connected components**.
+
+**Signals:** “all paths,” “connectivity,” “detect cycle in directed graph” (with colors).
+
+---
+
+## 13. Heap / priority queue
+
+**Core idea:** min/max at root; **O(log n)** push/pop.
+
+**When:** top-K, merge K sorted lists, scheduling by priority.
+
+**Production angle:** **job queues**, **streaming top-N**, **OS** ready queues (conceptually).
+
+**Signals:** “largest K,” “smallest K,” “next event time.”
+
+---
+
+## 14. Monotonic stack / deque
+
+**Core idea:** discard elements that can **never** be the answer for future positions—next greater element, largest rectangle in histogram, sliding window min.
+
+**Production angle:** **time-series** “rolling max” optimizations, **stack machines** in compilers (different but related stack discipline).
+
+**Signals:** “next greater,” “span,” “window min/max in O(n).”
+
+---
+
+## 15. Trie
+
+**Core idea:** prefix tree; shared prefixes, path = string.
+
+**Production angle:** **autocomplete**, **routers** (IP longest prefix), **spell check** dictionaries.
+
+**Signals:** “prefix,” “starts with,” many strings shared prefix.
+
+---
+
+## 16. Union–Find (DSU)
+
+**Core idea:** disjoint sets with near-constant **union** and **find** (path compression + union by rank).
+
+**Production angle:** **Kruskal** MST, **percolation**, dynamic connectivity in **network** tooling.
+
+**Signals:** “connected components,” “merge groups,” “cycle in undirected graph adding edges.”
+
+---
+
+## 17. Segment tree / Fenwick tree
+
+**Core idea:** balanced tree or BIT over indices for **range query/update** faster than naive **O(n)** per query.
+
+**Production angle:** **competitive programming** classics; in industry, **databases** and **column stores** use different structures (LSM, B-trees)—same **“range fast”** motivation, different implementations.
+
+**Signals:** “many point updates and range sums/mins on static indices.”
+
+---
+
+## 18. Topological sort
+
+**Core idea:** linear order of DAG respecting all edges **u → v** (u before v).
+
+**Production angle:** **package managers**, **build graphs**, **task DAGs** in CI, **module init** order.
+
+**Signals:** “prerequisites,” “dependencies,” “valid course schedule.”
+
+---
+
+## Pattern selection cheat sheet
+
+| You see… | Try first |
+| -------- | --------- |
+| Sorted + pair / partition | **Two pointers** |
+| Contiguous constraint on array/string | **Sliding window** |
+| Many range sums on static data | **Prefix sum** (+ map if needed) |
+| Sorted or monotone feasibility | **Binary search** |
+| Duplicate / frequency / complement | **Hashing** |
+| Min steps on unweighted graph | **BFS** |
+| Exhaustive paths / components | **DFS** |
+| Top / Kth by value | **Heap** |
+| Prefix dictionary | **Trie** |
+| Dynamic groups / connectivity | **Union–Find** |
+| DAG order | **Topological sort** |
+
+---
+
+## Diagrams (Mermaid)
+
+**High-level “where to look first”:**
+
+<Mermaid chart={`flowchart TD
+  Q["What is the core object?"]
+  Q --> A["Array / string contiguous"]
+  Q --> G["Graph / dependencies"]
+  Q --> T["Tree structure"]
+  A --> A1["Sorted?"] 
+  A1 -->|yes pair| TP["Two pointers"]
+  A1 -->|yes search| BS["Binary search"]
+  A1 -->|constraint window| SW["Sliding window"]
+  A1 -->|many range sums| PS["Prefix sum"]
+  A --> A2["Need O(1) lookup?"]
+  A2 -->|yes| H["Hash map / set"]
+  G -->|shortest unweighted| BFS["BFS"]
+  G -->|order constraints| TOPO["Topological sort"]
+  T --> DFSR["DFS / recursion"]
+`} />
+
+**Sliding window (fixed k):**
+
+<Mermaid chart={`flowchart LR
+  subgraph w1["window i..i+k-1"]
+    W1a["sum computed"]
+  end
+  subgraph w2["slide one step"]
+    W2a["add arr[i+k]"]
+    W2b["subtract arr[i]"]
+  end
+  w1 --> w2
+`} />
+
+**Topological order (DAG):**
+
+<Mermaid chart={`flowchart LR
+  A["task A"] --> B["task B"]
+  A --> C["task C"]
+  B --> D["task D"]
+  C --> D
+`} />
+
+---
+
+## Summary
+
+- Patterns are **recognition + invariant + complexity target**, not magic names.
+- The **same** pattern appears in interviews and in **batching, indexing, and graph workflows**—with different constant factors and failure modes.
+- Always validate: **constraints**, **empty input**, **correct n** for complexity.
+
+### Key takeaways
+
+- Start from **data shape** (linear sorted? graph? tree?) and **required operation** (pair, window, shortest path, order).
+- **Hash** for lookups; **two pointers** for sorted linear structure; **BFS** for unweighted shortest path.
+- **Production** favors **proven libraries** and **observability**—patterns still guide what is even plausible at scale.
+
+### Recommended next topic
+
+Pick one pattern to go deep: **sliding window** + **hash** variants, or **binary search on answer**, or **graph templates (BFS/DFS)**—whichever matches your weakest recognition signal.
+
+### Ten mixed drills
+
+1. Three sum (sort + two pointers, dedup). (medium)  
+2. Minimum size subarray sum ≥ target. (medium)  
+3. Find duplicate number (Floyd or binary search on value range). (medium/hard)  
+4. Course schedule II (topo sort). (medium)  
+5. Merge intervals (sort + sweep). (medium)  
+6. K closest points to origin (heap or quickselect). (medium)  
+7. Daily temperatures (monotonic stack). (medium)  
+8. Number of islands (DFS/BFS on grid). (medium)  
+9. Word search II (trie + backtracking). (hard)  
+10. Split array largest sum (binary search on answer). (hard)
+
+### Revision notes
+
+- **Two pointers** need **monotone** structure.  
+- **Sliding window** needs **O(1)** update of the window statistic.  
+- **BFS** = shortest path in **unweighted** graphs; weighted → Dijkstra (later).
+
+### Interviewer expectations
+
+- Name the **pattern**, state **time/space**, and give **one** counterexample where the pattern fails.
+
+### Advanced industry insight
+
+Patterns are **not** licenses to skip measurement: **tail latency**, **memory**, and **correctness under concurrency** still decide whether a textbook solution ships.
