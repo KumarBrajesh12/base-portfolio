@@ -95,7 +95,7 @@ export default function Header({ onMenuClick }: { onMenuClick: () => void }) {
             >
               <div className="px-4 py-3 border-b border-[#272727] mb-2 text-left">
                 <div className="font-bold text-white text-sm">{PORTFOLIO_INFO.name}</div>
-                <div className="text-[10px] text-gray-500 uppercase tracking-widest mt-0.5">Full Stack Developer</div>
+                <div className="text-[10px] text-gray-500 uppercase tracking-widest mt-0.5">Software engineer · Full-stack · AWS</div>
               </div>
               <button
                 onClick={() => { router.push('/portfolio'); setShowProfileMenu(false); }}
