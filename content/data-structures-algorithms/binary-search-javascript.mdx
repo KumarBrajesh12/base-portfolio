@@ -1,0 +1,365 @@
+---
+title: Binary Search in JavaScript
+category: Data Structures & Algorithms
+description: Sorted and monotonic search spaces, iterative and recursive binary search, lower bound, search on answer, rotated arrays, and boundary pitfalls in JS.
+---
+
+## Introduction
+
+### What is binary search?
+
+**Binary search** finds a target (or a boundary) in **sorted** data—or in any space where a **monotonic** predicate lets you discard half the candidates each step. Instead of scanning every element (**O(n)**), you compare to the **middle** and keep only the **left** or **right** half.
+
+### Beginner model
+
+Looking up a word in a **dictionary**: you open near the middle, see if your word is earlier or later, and repeat on half the book—not from page one.
+
+### Core loop
+
+1. Pick **mid** in `[left, right]`.  
+2. Compare / test predicate.  
+3. Discard half the range.  
+4. Repeat until found or range is empty.
+
+**Why it is fast:** each step cuts the remaining candidates roughly in half → **O(log n)** comparisons for **n** elements.
+
+---
+
+## Preconditions
+
+| Requirement | Why |
+| ----------- | --- |
+| **Sorted** array (or sortable order) | You can infer “all smaller on left, all larger on right” |
+| **Random access** | Need **O(1)** index to middle (arrays yes; plain linked lists no) |
+
+**Broader rule:** binary search also applies when you are not searching array **values**, but **answers** in a range where `feasible(x)` flips from false to true (or the reverse)—**binary search on answer**.
+
+---
+
+## Walkthrough
+
+Array: `[1, 3, 5, 7, 9, 11, 13]`, target **9**
+
+| Step | Range | mid | Action |
+| ---- | ----- | --- | ------ |
+| 1 | `[1…13]` | 7 | 9 > 7 → search right |
+| 2 | `[9,11,13]` | 11 | 9 < 11 → search left |
+| 3 | `[9]` | 9 | **Found** at index 4 |
+
+---
+
+## Iterative binary search (exact match)
+
+```js
+function binarySearch(arr, target) {
+  let left = 0;
+  let right = arr.length - 1;
+
+  while (left <= right) {
+    const mid = left + Math.floor((right - left) / 2);
+
+    if (arr[mid] === target) return mid;
+    if (arr[mid] < target) left = mid + 1;
+    else right = mid - 1;
+  }
+
+  return -1;
+}
+```
+
+```js
+const arr = [1, 3, 5, 7, 9];
+console.log(binarySearch(arr, 7)); // 3
+```
+
+### Complexity
+
+| Case | Time |
+| ---- | ---- |
+| Best | **O(1)** (hit middle first) |
+| Average / worst | **O(log n)** |
+
+| Version | Extra space |
+| ------- | ----------- |
+| Iterative | **O(1)** |
+| Recursive | **O(log n)** stack |
+
+---
+
+## Recursive binary search
+
+```js
+function binarySearchRecursive(arr, target, left = 0, right = arr.length - 1) {
+  if (left > right) return -1;
+
+  const mid = left + Math.floor((right - left) / 2);
+
+  if (arr[mid] === target) return mid;
+  if (arr[mid] < target) {
+    return binarySearchRecursive(arr, target, mid + 1, right);
+  }
+  return binarySearchRecursive(arr, target, left, mid - 1);
+}
+```
+
+Same **O(log n)** time; recursion depth is **O(log n)**.
+
+---
+
+## Mid calculation in JavaScript
+
+```js
+// Prefer this — avoids overflow in languages with fixed int sizes;
+// in JS numbers are doubles, but the idiom is still good habit:
+const mid = left + Math.floor((right - left) / 2);
+
+// Avoid relying on (left + right) / 2 alone in interview explanations
+```
+
+---
+
+## Lower bound (first index where `arr[i] >= target`)
+
+Useful for **insert position**, “first true” in a boolean array, and many variants.
+
+```js
+function lowerBound(arr, target) {
+  let left = 0;
+  let right = arr.length; // half-open [left, right)
+
+  while (left < right) {
+    const mid = left + Math.floor((right - left) / 2);
+    if (arr[mid] < target) left = mid + 1;
+    else right = mid;
+  }
+
+  return left; // first index >= target, or arr.length if none
+}
+```
+
+**Note:** `right = arr.length` and loop `left < right` differ from classic `right = length - 1` and `left <= right`—learn one style and stay consistent.
+
+---
+
+## Binary search on answer
+
+Search an **integer range** (speed, capacity, days) where:
+
+```txt
+false false false true true true
+```
+
+`feasible(x)` is monotonic. Find the **minimum x** that works (or maximum, depending on problem).
+
+```js
+function minFeasible(low, high, feasible) {
+  let left = low;
+  let right = high;
+  let answer = high;
+
+  while (left <= right) {
+    const mid = left + Math.floor((right - left) / 2);
+    if (feasible(mid)) {
+      answer = mid;
+      right = mid - 1; // minimize: try smaller feasible
+    } else {
+      left = mid + 1;
+    }
+  }
+
+  return answer;
+}
+```
+
+**Examples:** Koko eating bananas (speed), capacity to ship packages, aggressive cows (distance), minimize maximum in split array.
+
+---
+
+## Search in rotated sorted array
+
+Array was sorted then **rotated**: e.g. `[4, 5, 6, 7, 0, 1, 2]`. One half is always sorted—decide which half contains the target.
+
+```js
+function searchRotated(arr, target) {
+  let left = 0;
+  let right = arr.length - 1;
+
+  while (left <= right) {
+    const mid = left + Math.floor((right - left) / 2);
+    if (arr[mid] === target) return mid;
+
+    if (arr[left] <= arr[mid]) {
+      // left half sorted
+      if (target >= arr[left] && target < arr[mid]) right = mid - 1;
+      else left = mid + 1;
+    } else {
+      // right half sorted
+      if (target > arr[mid] && target <= arr[right]) left = mid + 1;
+      else right = mid - 1;
+    }
+  }
+
+  return -1;
+}
+```
+
+**Time:** **O(log n)**. **Space:** **O(1)**.
+
+---
+
+## Divide and conquer
+
+Binary search is the canonical **divide and conquer** search: one decision splits the problem into one subproblem of half the size (unlike merge sort, which splits into two).
+
+---
+
+## Binary search vs linear search
+
+| | Linear | Binary |
+| --- | ------ | ------ |
+| Time | **O(n)** | **O(log n)** |
+| Needs sorted data | No | Yes (or monotonic predicate) |
+| Large **n** | Slow | Fast |
+| Linked list | OK to walk | Poor (no O(1) mid) |
+
+---
+
+## Real-world applications
+
+| Area | Use |
+| ---- | --- |
+| **Databases** | B-tree / index pages (multi-way, same “discard half” idea) |
+| **Git** | `git bisect` on commit history |
+| **UI** | Binary search on sorted IDs in virtualized lists |
+| **Systems** | Threshold tuning when cost is monotonic in parameter |
+
+---
+
+## Common mistakes
+
+| Mistake | Consequence |
+| ------- | ----------- |
+| **Unsorted** input | Wrong index or wrong answer |
+| `left` / `right` update off-by-one | Infinite loop or missed match |
+| Mixing **closed** `[left, right]` with **half-open** styles | Boundary bugs |
+| Using binary search when predicate is **not** monotonic | Incorrect “feasible” answers |
+
+---
+
+## Best practices
+
+1. State the **invariant** (“all indices `< left` are too small”, etc.).  
+2. Pick **one** boundary convention and stick to it.  
+3. After writing, test: **empty**, **one element**, **target at ends**, **not found**.  
+4. For “minimize maximum” / “maximize minimum”, confirm **monotonicity** before coding.
+
+---
+
+## Pattern recognition
+
+Signals: **sorted array**, **O(log n) required**, **first/last position**, **rotated sorted**, **minimize x such that feasible(x)**, **peak element**, **square root**.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Binary search, search insert position, first bad version, sqrt(x), guess number |
+| **Medium** | Find peak element, search rotated array, find min in rotated array, Koko eating bananas, ship packages |
+| **Hard** | Median of two sorted arrays, split array largest sum, aggressive cows |
+
+---
+
+## Problem-solving framework
+
+1. Sorted **values** or **monotonic** feasibility?  
+2. Search **index** or search **answer** in a range?  
+3. Exact match, **lower bound**, or **upper bound**?  
+4. Write loop, then verify **boundary** cases on paper.
+
+---
+
+## Diagrams (Mermaid)
+
+**Halving search space:**
+
+<Mermaid chart={`flowchart TB
+  N["n elements"]
+  H1["~ n/2"]
+  H2["~ n/4"]
+  H3["~ n/8"]
+  N --> H1 --> H2 --> H3
+`} />
+
+**Iterative decision tree (concept):**
+
+<Mermaid chart={`flowchart TD
+  M["mid = arr[mid]"]
+  EQ{"arr[mid] === target?"}
+  LT{"arr[mid] < target?"}
+  L["left = mid + 1"]
+  R["right = mid - 1"]
+  OK["return mid"]
+  M --> EQ
+  EQ -->|yes| OK
+  EQ -->|no| LT
+  LT -->|yes| L
+  LT -->|no| R
+`} />
+
+**Search on answer (monotonic feasible):**
+
+<Mermaid chart={`flowchart LR
+  F["feasible: F F F T T T"]
+  BS["binary search for first T"]
+  F --> BS
+`} />
+
+---
+
+## Summary
+
+- Binary search needs **order** or a **monotonic** test—not just “an array.”  
+- **O(log n)** time, **O(1)** space iterative.  
+- **Lower bound** and **search on answer** are the highest-value variants after the classic template.
+
+### Key takeaways
+
+- `left <= right` vs `left < right` — know your invariant.  
+- `mid = left + floor((right - left) / 2)`.  
+- Rotated array: **one sorted half** per step.  
+- **Answer space** binary search needs a proof of monotonicity.
+
+### Recommended next topic
+
+**Binary search variations** (upper bound, peak, 2D matrix) or **two pointers** on sorted arrays.
+
+### Ten practice prompts
+
+1. Binary search (iterative + recursive). (easy)  
+2. Search insert position (`lowerBound`). (easy)  
+3. First bad version. (easy)  
+4. Sqrt(x) via binary search on answer. (easy)  
+5. Find peak element. (medium)  
+6. Search in rotated sorted array. (medium)  
+7. Find minimum in rotated sorted array. (medium)  
+8. Koko eating bananas. (medium)  
+9. Median of two sorted arrays. (hard)  
+10. Aggressive cows / minimize max distance. (hard)
+
+### Revision notes
+
+- Sorted → classic BS; monotonic predicate → BS on answer.  
+- Off-by-one kills more interviews than wrong mid formula.  
+- `lowerBound` returns **insertion point** for `target`.
+
+### Interviewer expectations
+
+- State **O(log n)** and why halving works.  
+- Walk through **one** not-found case.  
+- For answer-space BS, define `feasible(x)` clearly.
+
+### Advanced insight
+
+Database indexes are not a single flat sorted array—they are **trees** with high fanout—but each node lookup still uses the same “narrow the range” idea for **O(log n)** page access.

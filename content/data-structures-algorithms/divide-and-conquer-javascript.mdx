@@ -1,0 +1,414 @@
+---
+title: Divide and Conquer in JavaScript
+category: Data Structures & Algorithms
+description: Divide, conquer, combine; binary search, merge sort and quick sort, recurrences and Master Theorem, D&C vs DP, and classic interview patterns in JavaScript.
+---
+
+## Introduction
+
+### What is divide and conquer?
+
+**Divide and conquer** solves a problem by:
+
+1. **Divide** — split it into smaller subproblems of the same type  
+2. **Conquer** — solve each subproblem recursively (or down to a base case)  
+3. **Combine** — merge sub-results into the final answer  
+
+Core mantra: **break → solve → combine**.
+
+### Beginner model
+
+Finding a word in a **dictionary**: open the **middle**, go left or right, repeat. Each step throws away half the book—same idea as binary search and many recursive algorithms.
+
+### Core structure
+
+```
+Problem
+   ↓ divide
+Subproblems (smaller)
+   ↓ conquer (recurse)
+Partial solutions
+   ↓ combine
+Final answer
+```
+
+---
+
+## Why divide and conquer exists
+
+| Benefit | Example |
+| ------- | ------- |
+| **Smaller instances** | Sort half-sized arrays instead of one huge sort |
+| **Faster asymptotics** | **O(log n)** search, **O(n log n)** sort |
+| **Parallelism** | Independent subproblems on different cores / machines |
+
+---
+
+## Real-world applications
+
+| Domain | Use |
+| ------ | --- |
+| **Search** | Indexed lookup, partitioned indexes |
+| **Distributed systems** | MapReduce: split data, process, merge |
+| **Maps / games** | Quadtrees, spatial subdivision |
+| **Databases** | Partitioned query execution |
+| **ML at scale** | Data-parallel training shards |
+
+---
+
+## Three steps (always name them in interviews)
+
+| Step | Meaning |
+| ---- | ------- |
+| **Divide** | Split input (half array, half range, left/right subtree) |
+| **Conquer** | Recurse on pieces until base case |
+| **Combine** | Merge sorted halves, sum counts, take max of children |
+
+If **combine** is **O(n)** and you split in **two** halves, you often get **O(n log n)** total.
+
+---
+
+## Binary search (simplest D&C)
+
+**Problem:** find `target` in a **sorted** array.
+
+Each step keeps only **half** the range.
+
+```js
+function binarySearch(arr, target) {
+  let left = 0;
+  let right = arr.length - 1;
+
+  while (left <= right) {
+    const mid = left + Math.floor((right - left) / 2);
+
+    if (arr[mid] === target) return mid;
+    if (arr[mid] < target) left = mid + 1;
+    else right = mid - 1;
+  }
+
+  return -1;
+}
+```
+
+**Time:** **O(log n)**. **Space:** **O(1)** iterative.
+
+**Recursive** form is the pure D&C template (same complexity; **O(log n)** call stack):
+
+```js
+function binarySearchRec(arr, target, left = 0, right = arr.length - 1) {
+  if (left > right) return -1;
+
+  const mid = left + Math.floor((right - left) / 2);
+  if (arr[mid] === target) return mid;
+  if (arr[mid] < target) {
+    return binarySearchRec(arr, target, mid + 1, right);
+  }
+  return binarySearchRec(arr, target, left, mid - 1);
+}
+```
+
+Deep dive: [Binary Search in JavaScript](/data-structures-algorithms/binary-search-javascript).
+
+---
+
+## Merge sort
+
+**Idea:** split until length 1 (trivially sorted), **merge** two sorted halves.
+
+```js
+function mergeSort(arr) {
+  if (arr.length <= 1) return arr;
+
+  const mid = Math.floor(arr.length / 2);
+  const left = mergeSort(arr.slice(0, mid));
+  const right = mergeSort(arr.slice(mid));
+
+  return merge(left, right);
+}
+
+function merge(left, right) {
+  const result = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < left.length && j < right.length) {
+    if (left[i] <= right[j]) {
+      result.push(left[i++]);
+    } else {
+      result.push(right[j++]);
+    }
+  }
+
+  return result.concat(left.slice(i), right.slice(j));
+}
+```
+
+**Walkthrough:** `[8,3,5,1]` → `[8,3]|[5,1]` → singles → `[3,8]|[1,5]` → `[1,3,5,8]`.
+
+**Recurrence:** `T(n) = 2T(n/2) + O(n)` → **O(n log n)** time.
+
+**Space:** **O(n)** for merged output; naive `slice` recursion also uses extra arrays per level in JS—production sorts often use **in-place** indices instead of copying.
+
+**Stable:** equal elements keep relative order (`<=` in merge).
+
+---
+
+## Quick sort
+
+**Idea:** pick a **pivot**, **partition** into ≤ pivot and > pivot, recurse.
+
+```js
+function quickSort(arr) {
+  if (arr.length <= 1) return arr;
+
+  const pivot = arr[arr.length - 1];
+  const left = [];
+  const right = [];
+
+  for (let i = 0; i < arr.length - 1; i++) {
+    if (arr[i] < pivot) left.push(arr[i]);
+    else right.push(arr[i]); // equal goes right in this teaching version
+  }
+
+  return [...quickSort(left), pivot, ...quickSort(right)];
+}
+```
+
+| Case | Time |
+| ---- | ---- |
+| **Average** | **O(n log n)** |
+| **Worst** | **O(n²)** (bad pivot, e.g. sorted array + last pivot) |
+
+**Interview upgrades:** **random pivot** or **median-of-three**; **in-place** Lomuto/Hoare partition for **O(log n)** stack space.
+
+**Unstable:** equal keys may reorder.
+
+### Quickselect (kth largest)
+
+Same partition idea; recurse only the side that contains the **k**th index → **O(n)** average, **O(n²)** worst. Used for **Kth Largest Element**.
+
+---
+
+## Count inversions (merge sort application)
+
+While merging, when you take from the **right** half before the left is exhausted, every remaining left element forms an inversion with that right element. Count during **merge** → **O(n log n)** total.
+
+---
+
+## Recurrence relations
+
+General form:
+
+```txt
+T(n) = a · T(n/b) + f(n)
+```
+
+| Symbol | Meaning |
+| ------ | ------- |
+| **a** | number of subproblems |
+| **n/b** | size of each subproblem |
+| **f(n)** | divide + combine cost |
+
+**Merge sort:** `a = 2`, `b = 2`, `f(n) = O(n)` → **O(n log n)**.
+
+**Binary search:** `a = 1`, `b = 2`, `f(n) = O(1)` → **O(log n)**.
+
+---
+
+## Master Theorem (sketch)
+
+For `T(n) = aT(n/b) + O(n^d)` with `a ≥ 1`, `b > 1`:
+
+| Condition | Result |
+| --------- | ------ |
+| `a > b^d` | **O(n^(log_b a))** |
+| `a = b^d` | **O(n^d log n)** |
+| `a < b^d` | **O(n^d)** |
+
+Merge sort: `a=2`, `b=2`, `d=1` → `2 = 2^1` → **O(n log n)**.
+
+You rarely compute logs in interviews—recognize **two halves + linear merge** → **n log n**.
+
+---
+
+## Advanced divide and conquer (awareness)
+
+| Problem | Idea |
+| ------- | ---- |
+| **Closest pair of points** | Sort by x, split, check strip across middle — **O(n log n)** |
+| **Strassen multiplication** | 7 recursive multiplies on block matrices — **O(n^2.81)** vs **O(n³)** |
+| **Trees** | Centroid decomposition, segment trees — recursive structure on graphs |
+
+---
+
+## Divide and conquer vs dynamic programming
+
+| | **Divide & conquer** | **Dynamic programming** |
+| --- | -------------------- | ------------------------ |
+| Subproblems | Usually **disjoint** (left/right half) | **Overlapping** (same fib(n) many times) |
+| Store results? | Often **no** table needed | **Yes** (memo / tabulation) |
+| Examples | Merge sort, binary search | Fibonacci, knapsack, LCS |
+
+See [Dynamic Programming in JavaScript](/data-structures-algorithms/dynamic-programming-javascript).
+
+**Rule of thumb:** if subproblems **do not share** state across branches, D&C; if they **repeat**, DP.
+
+---
+
+## Merge sort vs quick sort
+
+| | **Merge sort** | **Quick sort** |
+| --- | -------------- | -------------- |
+| **Worst time** | **O(n log n)** | **O(n²)** |
+| **Extra space** | **O(n)** typical | **O(log n)** stack in-place |
+| **Stable** | Yes | No (usual) |
+| **Cache / in-place** | More copies | Often faster in practice |
+| **Linked list** | Natural merge | Less common |
+
+---
+
+## Parallel computing and MapReduce
+
+Subproblems that do **not** depend on each other until **combine** map well to:
+
+- **multicore** CPUs  
+- **MapReduce**: map (process chunk) → shuffle → reduce (merge)
+
+Same paradigm as merge sort’s “sort halves on two workers, then merge.”
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| Missing **base case** | `length <= 1` or `left > right` |
+| Wrong **partition** (quick sort) | Test with duplicates and sorted input |
+| **Stack overflow** | Deep recursion on huge **n** — prefer iterative or tail-friendly structure |
+| Bad **pivot** | Randomize or median-of-three |
+| Treating **overlapping** subproblems as D&C only | Add memo (DP) |
+
+Recursion basics: [Recursion in JavaScript](/data-structures-algorithms/recursion-javascript).
+
+---
+
+## Pattern recognition
+
+Signals: **sorted search**, **sorting**, **split in half**, **count in range** with merge, **independent halves**, **geometry** strip problems, **kth** by partition.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Binary search, peak element, search insert position, sqrt(x), majority element (Boyer–Moore is different paradigm) |
+| **Medium** | Merge sort, quick sort, kth largest, count inversions, search rotated sorted array |
+| **Hard** | Closest pair, skyline, median of two sorted arrays, merge k sorted lists, reverse pairs |
+
+---
+
+## Complexity cheat sheet
+
+| Algorithm | Time | Extra space |
+| --------- | ---- | ----------- |
+| Binary search | **O(log n)** | **O(1)** iterative |
+| Merge sort | **O(n log n)** | **O(n)** |
+| Quick sort (avg) | **O(n log n)** | **O(log n)** stack |
+| Quick sort (worst) | **O(n²)** | **O(n)** stack worst |
+| Closest pair | **O(n log n)** | **O(n)** |
+
+---
+
+## Problem-solving framework
+
+| Step | Question |
+| ---- | -------- |
+| 1 | Can the input be **split** into similar smaller pieces? |
+| 2 | What is the **base case**? |
+| 3 | How do you **combine** answers? What does that cost? |
+| 4 | Write **T(n)** and state **time / space** (including recursion depth) |
+
+---
+
+## Diagrams (Mermaid)
+
+**Divide and conquer flow:**
+
+<Mermaid chart={`flowchart TD
+  P["Problem size n"]
+  D["Divide into parts"]
+  C["Conquer recursively"]
+  M["Combine"]
+  P --> D --> C --> M
+`} />
+
+**Binary search halving:**
+
+<Mermaid chart={`flowchart LR
+  A["range n"]
+  B["mid compare"]
+  C["keep half"]
+  A --> B --> C
+  C --> B
+`} />
+
+**Merge sort tree:**
+
+<Mermaid chart={`flowchart TB
+  R["8 3 5 1"]
+  L["8 3 | 5 1"]
+  S["8 | 3 | 5 | 1"]
+  M["3 8 | 1 5"]
+  F["1 3 5 8"]
+  R --> L --> S --> M --> F
+`} />
+
+---
+
+## Summary
+
+- **Divide and conquer** splits work, solves recursively, and **combines**—binary search and merge sort are the canonical templates.  
+- **Recurrences** explain **O(log n)** vs **O(n log n)**.  
+- **Quick sort** is fast on average but needs a good **pivot**; **merge sort** guarantees **O(n log n)**.
+
+### Key takeaways
+
+- Always state **divide**, **conquer**, **combine** and the **base case**.  
+- **Merge sort** = `2T(n/2) + O(n)`; **binary search** = `T(n/2) + O(1)`.  
+- **D&C ≠ DP** when subproblems **overlap**.  
+- In JS, mind **array copying** (`slice`) vs in-place index recursion.
+
+### Recommended next topic
+
+[Binary Search in JavaScript](/data-structures-algorithms/binary-search-javascript) (variants) or **count inversions** / **quickselect** implementation drill.
+
+### Ten practice prompts
+
+1. Binary search (iterative + recursive). (easy)  
+2. Implement merge sort and stable merge. (medium)  
+3. Quick sort with random pivot. (medium)  
+4. Kth largest element (quickselect). (medium)  
+5. Count inversions in an array. (medium)  
+6. Search in rotated sorted array. (medium)  
+7. Pow(x, n) with divide and conquer. (medium)  
+8. Merge k sorted lists (heap + merge pattern). (hard)  
+9. Closest pair of points (conceptual). (hard)  
+10. Median of two sorted arrays. (hard)
+
+### Revision notes
+
+- Merge: use `<=` for **stability**.  
+- Mid: `left + Math.floor((right - left) / 2)` avoids overflow in other languages.  
+- Quick sort worst case: sorted + bad pivot.
+
+### Interviewer expectations
+
+- Recurrence or informal “log n levels × n work per level.”  
+- Compare merge vs quick (stability, worst case, space).  
+- When to add **memo** (overlap).
+
+### Advanced insight
+
+**Karatsuba** multiplication and **FFT** are divide-and-conquer with clever **combine** steps that beat the naive merge cost—same paradigm, harder algebra.

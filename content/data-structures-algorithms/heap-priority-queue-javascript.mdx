@@ -1,0 +1,448 @@
+---
+title: Heap & Priority Queue in JavaScript
+category: Data Structures & Algorithms
+description: Min/max heaps, array representation, heapify up/down, priority queues, top-K patterns, heap sort, and graph algorithm uses in JavaScript.
+---
+
+## Introduction
+
+### What is a heap?
+
+A **heap** is a **complete binary tree** with a **heap property**:
+
+- **Min-heap:** every parent ≤ its children → **smallest** at the **root**.
+- **Max-heap:** every parent ≥ its children → **largest** at the **root**.
+
+A **priority queue** is the **abstract ADT** (enqueue by priority, dequeue highest/lowest priority). A **binary heap** is the usual **O(log n)** implementation.
+
+### Beginner model
+
+**Emergency triage:** the most critical patient is seen first—not strictly “first arrived.” The root always holds the **extreme** value you care about (min or max).
+
+---
+
+## Heap vs priority queue
+
+| Concept | Meaning |
+| ------- | ------- |
+| **Priority queue** | Behavior: insert with priority, extract best |
+| **Heap** | Concrete tree/array structure implementing that behavior |
+
+---
+
+## Min-heap and max-heap
+
+**Min-heap (example):**
+
+```
+         1
+       /   \
+      3     5
+     / \
+    7   9
+```
+
+Root **1** is the minimum.
+
+**Max-heap (example):**
+
+```
+         20
+       /    \
+      15     10
+     /  \
+    5    8
+```
+
+Root **20** is the maximum.
+
+---
+
+## Why heaps exist
+
+| Task | Unsorted array | Heap |
+| ---- | ---------------- | ---- |
+| Find min/max | **O(n)** scan | **O(1)** at root |
+| Insert + keep heap | **O(n)** if resort | **O(log n)** |
+| Remove min/max | **O(n)** | **O(log n)** |
+
+Repeated “give me the best remaining item” is the sweet spot.
+
+---
+
+## Real-world applications
+
+| Domain | Use |
+| ------ | --- |
+| **OS / schedulers** | Highest-priority runnable task |
+| **Dijkstra / Prim / A\*** | Extract minimum-distance / minimum-edge node |
+| **Streaming analytics** | Top-K trending counts |
+| **Event simulation** | Next event by timestamp (priority queue) |
+
+---
+
+## Complete binary tree + array storage
+
+Heaps are **complete**: levels fill left to right; only the last level may be incomplete.
+
+**No pointer nodes required**—store level-order in an array:
+
+```
+Tree:          10
+             /    \
+           20      30
+          /  \
+        40    50
+
+Array: [10, 20, 30, 40, 50]
+```
+
+### Index formulas (0-based)
+
+For index **i**:
+
+| Relation | Index |
+| -------- | ----- |
+| Parent | `Math.floor((i - 1) / 2)` |
+| Left child | `2 * i + 1` |
+| Right child | `2 * i + 2` |
+
+---
+
+## Min-heap implementation
+
+```js
+class MinHeap {
+  constructor() {
+    this.heap = [];
+  }
+
+  getParent(i) {
+    return Math.floor((i - 1) / 2);
+  }
+
+  getLeft(i) {
+    return 2 * i + 1;
+  }
+
+  getRight(i) {
+    return 2 * i + 2;
+  }
+
+  swap(i, j) {
+    [this.heap[i], this.heap[j]] = [this.heap[j], this.heap[i]];
+  }
+
+  peek() {
+    return this.heap[0];
+  }
+
+  size() {
+    return this.heap.length;
+  }
+
+  insert(value) {
+    this.heap.push(value);
+    this.heapifyUp(this.heap.length - 1);
+  }
+
+  heapifyUp(index) {
+    while (index > 0) {
+      const parent = this.getParent(index);
+      if (this.heap[index] >= this.heap[parent]) break;
+      this.swap(index, parent);
+      index = parent;
+    }
+  }
+
+  extractMin() {
+    if (this.heap.length === 0) return undefined;
+    if (this.heap.length === 1) return this.heap.pop();
+
+    const min = this.heap[0];
+    this.heap[0] = this.heap.pop();
+    this.heapifyDown(0);
+    return min;
+  }
+
+  heapifyDown(index) {
+    const n = this.heap.length;
+
+    while (true) {
+      const left = this.getLeft(index);
+      const right = this.getRight(index);
+      let smallest = index;
+
+      if (left < n && this.heap[left] < this.heap[smallest]) {
+        smallest = left;
+      }
+      if (right < n && this.heap[right] < this.heap[smallest]) {
+        smallest = right;
+      }
+      if (smallest === index) break;
+
+      this.swap(index, smallest);
+      index = smallest;
+    }
+  }
+}
+```
+
+### Insert dry run
+
+Start `[10, 20, 30]`, insert **5**:
+
+1. Push → `[10, 20, 30, 5]`  
+2. **Heapify up:** 5 bubbles past 20, then past 10 → `[5, 10, 30, 20]` (one valid min-heap arrangement)
+
+---
+
+## Max-heap
+
+Same code with comparisons reversed (`>=` when bubbling up, track **largest** child when bubbling down), or store values negated in a min-heap.
+
+---
+
+## Complexity
+
+| Operation | Time |
+| --------- | ---- |
+| **Peek** min/max | **O(1)** |
+| **Insert** | **O(log n)** |
+| **Extract** min/max | **O(log n)** |
+| **Build heap** from array (heapify all parents) | **O(n)** |
+
+Height of complete tree with **n** nodes is **O(log n)** → each heapify path is **O(log n)**.
+
+---
+
+## Heap sort (sketch)
+
+1. **Build max-heap** from array.  
+2. Repeatedly swap root with end, shrink heap, **heapify down** at root.
+
+**Time:** **O(n log n)** worst case. **In-place** possible. **Not stable** (equal elements may reorder).
+
+---
+
+## Top-K pattern
+
+| Goal | Heap trick |
+| ---- | ---------- |
+| **Kth largest** in stream/array | **Min-heap** of size **k** — root is kth largest when done |
+| **Kth smallest** | **Max-heap** of size **k** |
+| **Top K frequent** | Min-heap of size k on counts, or bucket sort when range allows |
+| **Merge K sorted lists** | Min-heap of (value, listId, index) |
+
+### Kth largest — min-heap of size k
+
+```js
+class MinHeap {
+  // ... use implementation above, or:
+}
+
+function kthLargest(nums, k) {
+  const heap = new MinHeap();
+
+  for (const num of nums) {
+    heap.insert(num);
+    if (heap.size() > k) heap.extractMin();
+  }
+
+  return heap.peek();
+}
+```
+
+**Time:** **O(n log k)**. **Space:** **O(k)**. Sorting all elements is **O(n log n)** and uses more memory—fine for small **n**, heap wins when **k ≪ n**.
+
+**Naive (interview baseline, then optimize):**
+
+```js
+function kthLargestSort(nums, k) {
+  nums.sort((a, b) => b - a);
+  return nums[k - 1];
+}
+```
+
+---
+
+## Priority queue (correct vs naive)
+
+**Wrong for production** — resort on every enqueue:
+
+```js
+// O(n log n) per enqueue — avoid
+class NaivePriorityQueue {
+  constructor() {
+    this.items = [];
+  }
+  enqueue(value, priority) {
+    this.items.push({ value, priority });
+    this.items.sort((a, b) => a.priority - b.priority);
+  }
+  dequeue() {
+    return this.items.shift()?.value;
+  }
+}
+```
+
+**Right approach:** store `{ value, priority }` in a **min-heap** ordered by `priority` (tie-break by insertion order if you need stability). Each enqueue/dequeue stays **O(log n)**.
+
+```js
+class PriorityQueue {
+  constructor() {
+    this.heap = new MinHeapByPriority(); // compare on .priority field
+  }
+  enqueue(value, priority) {
+    this.heap.insert({ value, priority });
+  }
+  dequeue() {
+    return this.heap.extractMin()?.value;
+  }
+}
+```
+
+Implement `MinHeapByPriority` by comparing `a.priority` vs `b.priority` in `heapifyUp` / `heapifyDown`.
+
+---
+
+## Heaps in graph algorithms
+
+- **Dijkstra:** min-heap on distance for “next closest unvisited” node.  
+- **Prim’s MST:** min-heap on edge weight.  
+- **A\***: priority on **f = g + h**.
+
+All need **extract-min** (or decrease-key with advanced heaps).
+
+---
+
+## Heap vs BST vs sorted array
+
+| | **Heap** | **BST** | **Sorted array** |
+| --- | -------- | ------- | ------------------ |
+| Min/max | **O(1)** peek | **O(log n)** | **O(1)** at ends |
+| Insert | **O(log n)** | **O(log n)** avg | **O(n)** |
+| Arbitrary search | **O(n)** | **O(log n)** | **O(log n)** |
+| Full ordering | **Partial** (heap property only) | **Full inorder** | **Full** |
+
+Use a **heap** when you only need the **extreme** or **top-K**, not full sorted traversal.
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| Treat heap like BST | No inorder = sorted |
+| Wrong index formulas | Double-check `2i+1` / `2i+2` |
+| Skip **heapifyDown** after pop | Root violates heap property |
+| Sort on every insert | Use **heapify** |
+| Wrong heap size for top-K | Size **k** min-heap for kth **largest** |
+
+---
+
+## Pattern recognition
+
+Signals: **top K**, **kth largest/smallest**, **merge K lists**, **schedule by priority**, **next smallest** in a stream, **median from stream** (two heaps).
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Kth largest, last stone weight, relative ranks, sort characters by frequency |
+| **Medium** | Top K frequent, task scheduler, merge k sorted lists, k closest points, find median from data stream |
+| **Hard** | Sliding window median, IPO, minimum refueling stops, trapping rain water II |
+
+---
+
+## Problem-solving framework
+
+1. Need **only** the best element repeatedly? → **heap**.  
+2. **Kth** or **top K**? → heap of size **k** (pick min vs max heap).  
+3. **Merge** sorted streams? → heap of heads.  
+4. Confirm **O(log n)** insert/extract vs **O(n log n)** full sort.
+
+---
+
+## Diagrams (Mermaid)
+
+**Min-heap property (parent ≤ children):**
+
+<Mermaid chart={`flowchart TB
+  R["root: smallest"]
+  A["child ≥ parent"]
+  B["child ≥ parent"]
+  R --> A
+  R --> B
+`} />
+
+**Array index mapping:**
+
+<Mermaid chart={`flowchart LR
+  I["index i"]
+  P["parent: floor((i-1)/2)"]
+  L["left: 2i+1"]
+  R2["right: 2i+2"]
+  I --> P
+  I --> L
+  I --> R2
+`} />
+
+**Extract-min: swap root with last, heapify down:**
+
+<Mermaid chart={`flowchart TD
+  A["save heap[0]"]
+  B["move last to root, pop last"]
+  C["heapifyDown(0)"]
+  A --> B --> C
+`} />
+
+---
+
+## Summary
+
+- A **binary heap** is a **complete tree** in an **array** with **heap order**.  
+- **Peek** is **O(1)**; **insert** and **extract** are **O(log n)**.  
+- **Top-K** and **priority scheduling** are the dominant interview patterns.
+
+### Key takeaways
+
+- **Min-heap** for kth **largest** (maintain **k** elements).  
+- **Max-heap** for kth **smallest**.  
+- Never confuse **partial** heap order with **fully sorted** data.  
+- **Build-heap** is **O(n)**—useful for heap sort and batch construction.
+
+### Recommended next topic
+
+**Dijkstra’s algorithm** or **merge K sorted lists** as heap drills.
+
+### Ten practice prompts
+
+1. Implement `MinHeap` with insert and `extractMin`. (medium)  
+2. Kth largest element (heap of size k). (medium)  
+3. Last stone weight (max-heap). (easy)  
+4. Top K frequent elements. (medium)  
+5. Merge k sorted lists. (hard)  
+6. K closest points to origin. (medium)  
+7. Task scheduler (heap + counts). (medium)  
+8. Find median from data stream (two heaps). (hard)  
+9. Relative ranks (heap or sort). (easy)  
+10. Sort an array with heap sort. (medium)
+
+### Revision notes
+
+- 0-based parent: `(i - 1) >> 1` or `floor((i-1)/2)`.  
+- After `extract`, always **heapifyDown(0)**.  
+- Top-K largest → **min** heap size **k**.
+
+### Interviewer expectations
+
+- Write **heapifyUp/Down** or explain index math.  
+- Compare **O(n log k)** vs **O(n log n)** sort.  
+- State when **BST** beats heap (search by key).
+
+### Advanced insight
+
+**Fibonacci heaps** improve theoretical Dijkstra bounds; in practice **binary heaps** in arrays (or pairing heaps in some runtimes) dominate interview and production simplicity.

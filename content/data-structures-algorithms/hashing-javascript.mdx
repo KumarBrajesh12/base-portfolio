@@ -102,15 +102,54 @@ hash("abc") → bucket 5
 hash("xyz") → bucket 5   // collision
 ```
 
+### Example hash and collision
+
+A toy hash for integers: **H(x) = x % 10** (bucket count 10).
+
+| Key | H(x) |
+| --- | ---- |
+| 25 | 5 |
+| 23 | 3 |
+| 33 | 3 |
+
+**23** and **33** both land in bucket **3** — a **collision**.
+
 ### Handling strategies
 
 1. **Separate chaining** — each bucket is a **list** (or tree) of entries sharing that index.  
-2. **Open addressing** — probe other slots (**linear**, **quadratic**, **double hashing**) until empty.
+2. **Open addressing** — probe other slots until an empty slot is found.
+
+| Open addressing | Probe sequence (conceptual) |
+| --------------- | --------------------------- |
+| **Linear probing** | `i`, `i+1`, `i+2`, … |
+| **Quadratic probing** | `i`, `i+1²`, `i+2²`, … |
+| **Double hashing** | second hash function picks step size |
+
+**Linear probing:** bucket 3 full → try 4 → try 5.
 
 Interview complexity:
 
-- **Average:** **O(1)** per op with a good table and load factor.  
-- **Worst:** **O(n)** if all keys collide into one chain.
+| Operation | Average | Worst (many collisions) |
+| --------- | ------- | ------------------------ |
+| Insert / search / delete | **O(1)** | **O(n)** |
+
+### Separate chaining (sketch)
+
+```js
+const table = Array.from({ length: 10 }, () => []);
+
+function insertChaining(key, value) {
+  const index = key % 10;
+  table[index].push({ key, value });
+}
+
+function getChaining(key) {
+  const index = key % 10;
+  return table[index].find((entry) => entry.key === key)?.value;
+}
+```
+
+Bucket **3** might look like: `23 → 33 → 43` (linked entries at one index).
 
 ---
 
@@ -183,8 +222,10 @@ Hash tables use **O(n)** extra space for **n** stored keys (plus empty slots). Y
 
 ## Frequency counter pattern
 
+**Array / numeric keys:**
+
 ```js
-function frequency(arr) {
+function frequencyNums(arr) {
   const map = new Map();
   for (const num of arr) {
     map.set(num, (map.get(num) ?? 0) + 1);
@@ -193,7 +234,19 @@ function frequency(arr) {
 }
 ```
 
-Use **`Map`** when keys might be **non-strings** or you want clean iteration without `hasOwnProperty` checks.
+**String characters:**
+
+```js
+function frequencyChars(str) {
+  const map = new Map();
+  for (const char of str) {
+    map.set(char, (map.get(char) ?? 0) + 1);
+  }
+  return map;
+}
+```
+
+Use **`Map`** when keys might be **non-strings** or you want clean iteration without `hasOwnProperty` checks. **Valid anagram:** two strings have the same character counts (compare two frequency maps or one map with add/subtract).
 
 ---
 
@@ -269,21 +322,94 @@ The map is a **memo**: subproblem → result. Same **key → value** idea as a h
 
 ---
 
-## Hashing + prefix sum (preview)
+## Prefix sum + `Map`
 
-Problems like **“subarray sum equals k”** use a **prefix sum** together with a **`Map` from prefix → count** to turn a range question into **O(n)** lookups. You will deepen this in the prefix-sum / hashing topics.
+**Problem:** count subarrays whose sum equals **k** (works with **negative** numbers too).
+
+**Idea:** if prefix sum at `j` minus prefix at `i` equals **k**, then subarray `(i, j]` sums to **k**. Store how many times each prefix sum has appeared.
+
+```js
+function subarraySum(nums, k) {
+  const countByPrefix = new Map();
+  countByPrefix.set(0, 1);
+
+  let sum = 0;
+  let count = 0;
+
+  for (const num of nums) {
+    sum += num;
+
+    if (countByPrefix.has(sum - k)) {
+      count += countByPrefix.get(sum - k);
+    }
+
+    countByPrefix.set(sum, (countByPrefix.get(sum) ?? 0) + 1);
+  }
+
+  return count;
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(n)** for the map.
+
+`countByPrefix.set(0, 1)` handles subarrays that start at index **0**.
 
 ---
 
-## Longest consecutive sequence (idea)
+## Longest consecutive sequence
 
-Sort gives **O(n log n)**. With a **`Set`** of all numbers, for each **start of a streak** (only when `num - 1` is missing), walk **num+1, num+2, …** in **O(1)** expected per step → **O(n)** total **average** time with a good `Set` implementation model.
+Sort → **O(n log n)**. **`Set`** + only start streaks at **sequence starts**:
+
+```js
+function longestConsecutive(nums) {
+  const set = new Set(nums);
+  let longest = 0;
+
+  for (const num of set) {
+    if (set.has(num - 1)) continue;
+
+    let current = num;
+    let streak = 1;
+
+    while (set.has(current + 1)) {
+      current++;
+      streak++;
+    }
+
+    longest = Math.max(longest, streak);
+  }
+
+  return longest;
+}
+```
+
+**Time:** **O(n)** average with **O(1)** `Set` lookups. **Space:** **O(n)**.
+
+**Insight:** only begin counting when `num - 1` is **not** in the set (avoids restarting every element in the streak).
 
 ---
 
-## Distributed systems (context)
+## Common hashing patterns
 
-**Consistent hashing** maps keys to a **ring** of nodes to reduce reshuffling when nodes are added/removed. It is related to **partitioning** and **caches** (Redis Cluster, Dynamo-style systems), but the **math and data structures** differ from one in-process `Map`.
+| Pattern | Structure | Example |
+| ------- | --------- | ------- |
+| **Frequency** | `Map` key → count | Anagrams, top K frequent |
+| **Fast lookup** | `Map` / `Set` | Two sum, contains duplicate |
+| **Dedup** | `Set` | Unique elements |
+| **Prefix + map** | prefix sum → count | Subarray sum equals k |
+| **Memo / cache** | `Map` state → result | DP, repeated subproblems |
+
+**Group anagrams:** bucket strings by sorted letters or by a 26-char frequency signature as map key.
+
+---
+
+## Distributed systems: consistent hashing
+
+When servers are added or removed, a plain `hash(key) % n` reshuffles **most** keys. **Consistent hashing** places servers and keys on a **ring**; a key is served by the **next** server clockwise. Only keys near the changed node move.
+
+Typical uses: **Redis Cluster**, distributed caches, load balancers.
+
+**In-process `Map`** vs **consistent hashing:** same word “hash,” different layer—one is a single-process table; the other is **partitioning** across machines.
 
 ---
 
@@ -349,10 +475,24 @@ Signals: **frequency**, **duplicates**, **pair with complement**, **“seen befo
 
 ## Problem-solving framework
 
-1. Is there **repeated lookup** or **membership** inside a loop?  
-2. Can you **encode state** as a string/number key (prefix sum, window signature)?  
-3. Pick **`Map`** (key → value/count/index) vs **`Set`** (presence only).  
-4. Analyze **average** vs **worst**; watch **space** tradeoff.
+| Step | Action |
+| ---- | ------ |
+| 1 | Is there **repeated lookup** in a loop? |
+| 2 | Can a **`Map`/`Set`** replace nested scans? |
+| 3 | Choose **`Map`** (counts, indices, prefix sums) vs **`Set`** (uniqueness only) |
+| 4 | State **average O(1)**; mention **collisions**, **load factor**, and **O(n)** space |
+
+---
+
+## Two pointers vs hashing
+
+| | **Hash map / set** | **Two pointers** |
+| --- | ------------------ | ---------------- |
+| **Needs sort** | No | Often yes |
+| **Extra space** | **O(n)** | **O(1)** typical |
+| **Best for** | Unsorted complement, counts | Sorted pair sum |
+
+See [Two Pointers in JavaScript](/data-structures-algorithms/two-pointers-javascript) when the array is sorted and you want **O(1)** space.
 
 ---
 
@@ -394,6 +534,29 @@ Signals: **frequency**, **duplicates**, **pair with complement**, **“seen befo
   N --> S
 `} />
 
+**Consistent hashing (conceptual ring)**
+
+<Mermaid chart={`flowchart LR
+  R["hash ring 0..360"]
+  A["Server A"]
+  B["Server B"]
+  C["Server C"]
+  K["key K"]
+  R --> A
+  R --> B
+  R --> C
+  K -->|"clockwise nearest"| B
+`} />
+
+**Open addressing: linear probing**
+
+<Mermaid chart={`flowchart LR
+  I3["index 3 occupied"]
+  I4["try 4"]
+  I5["try 5 empty"]
+  I3 --> I4 --> I5
+`} />
+
 ---
 
 ## Summary
@@ -404,13 +567,14 @@ Signals: **frequency**, **duplicates**, **pair with complement**, **“seen befo
 
 ### Key takeaways
 
-- Average **O(1)** lookup; worst **O(n)** if everything collides.  
-- **`Map`** for associative data; **`Set`** for uniqueness.  
-- **Frequency** and **complement lookup** are the two most common patterns.
+- Average **O(1)** lookup; worst **O(n)** if everything collides — know **chaining** vs **open addressing**.  
+- **`Map`** for associative data; **`Set`** for uniqueness; prefer **`Map`** over `{}` for interview clarity.  
+- **Frequency**, **two sum**, and **prefix sum + map** are the highest-yield patterns.  
+- **Cryptographic** hashes (SHA-256, bcrypt) are not the same as bucket hashing in `Map`.
 
 ### Recommended next topic
 
-**HashMap / HashSet** design details, **collision handling** deep dive, or **rolling hash**—depending on your roadmap order after this overview.
+[Two Pointers in JavaScript](/data-structures-algorithms/two-pointers-javascript) (sorted pair sums) or drill **subarray sum equals k** and **group anagrams**.
 
 ### Pattern tips
 

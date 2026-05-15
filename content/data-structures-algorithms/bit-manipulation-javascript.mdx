@@ -1,0 +1,460 @@
+---
+title: Bit Manipulation in JavaScript
+category: Data Structures & Algorithms
+description: Binary representation, bitwise operators in JS, XOR tricks, set-bit counting, power-of-two checks, bitmask subsets, and when 32-bit integer rules matter.
+---
+
+## Introduction
+
+### What is bit manipulation?
+
+**Bit manipulation** operates on the **binary digits** (bits) of integers using **bitwise operators** instead of only decimal math. It is used for fast checks, compact flags, subset enumeration, and problems where **parity** or **presence** cancels with **XOR**.
+
+### Beginner model
+
+Computers store numbers as **0** and **1**. Decimal **13** is binary **`1101`** (8 + 4 + 1). Bit tricks read or change **individual bits** in that representation.
+
+### JavaScript caveat (important)
+
+`&`, `|`, `^`, `~`, `<<`, `>>`, `>>>` convert operands to **32-bit signed integers**. Values outside that range or non-integers behave differently than you might expect. For interview problems, inputs are usually safe 32-bit ints; for production crypto or large IDs, consider **`BigInt`** explicitly.
+
+```js
+(0xffffffff).toString(2); // 32 ones in 32-bit view
+```
+
+---
+
+## Why bit manipulation exists
+
+| Benefit | Detail |
+| ------- | ------ |
+| **Speed** | Bit ops are single CPU instructions |
+| **Space** | Pack many booleans into one integer (flags) |
+| **Patterns** | XOR cancels duplicates; masks select subsets |
+
+---
+
+## Binary representation
+
+**Decimal 13:**
+
+| Bit value (place) | 8 | 4 | 2 | 1 |
+| ----------------- | - | - | - | - |
+| Digit | 1 | 1 | 0 | 1 |
+
+**13 = 8 + 4 + 1** → binary **`1101`**.
+
+```js
+(13).toString(2); // "1101"
+parseInt("1101", 2); // 13
+```
+
+---
+
+## Real-world applications
+
+| Domain | Use |
+| ------ | --- |
+| **Permissions / flags** | READ \| WRITE \| EXECUTE in one int |
+| **Networking** | Subnet masks, IP bitwise logic |
+| **Games** | Layer masks, compact entity state |
+| **Databases** | Bitmap indexes for filters |
+| **Crypto** | XOR streams (not the same as “interview XOR trick”) |
+| **Distributed systems** | Compact feature toggles, shard bits |
+
+---
+
+## JavaScript bitwise operators
+
+| Operator | Name | Rule (per bit) |
+| -------- | ---- | -------------- |
+| `&` | AND | 1 only if **both** 1 |
+| `\|` | OR | 1 if **either** 1 |
+| `^` | XOR | 1 if **different** |
+| `~` | NOT | flip bit (32-bit two’s complement) |
+| `<<` | Left shift | shift left; `x << 1` ≈ `x * 2` for non-negative ints |
+| `>>` | Signed right shift | divide by 2 with sign extension |
+| `>>>` | Unsigned right shift | fill with **0** on the left |
+
+### AND — `5 & 3`
+
+```
+  0101  (5)
+& 0011  (3)
+  ----
+  0001  (1)
+```
+
+```js
+console.log(5 & 3); // 1
+```
+
+### OR — `5 | 3` → **7**
+
+```js
+console.log(5 | 3); // 7
+```
+
+### XOR — `5 ^ 3` → **6**
+
+```js
+console.log(5 ^ 3); // 6
+```
+
+**XOR identities (memorize):**
+
+| Rule | Meaning |
+| ---- | ------- |
+| `a ^ a === 0` | Duplicates cancel |
+| `a ^ 0 === a` | XOR with 0 is identity |
+| `a ^ b ^ b === a` | Undo with same mask |
+
+### NOT — `~5`
+
+In JS, `~n` is `-(n + 1)` for 32-bit ints: `~5 === -6`.
+
+### Shifts
+
+```js
+console.log(5 << 1);  // 10  (0101 → 1010)
+console.log(10 >> 1); // 5   (1010 → 0101)
+```
+
+Use **`>>>`** when you need **unsigned** right shift (e.g. treating input as unsigned 32-bit).
+
+---
+
+## Essential bit tricks
+
+### Check even or odd
+
+```js
+function isEven(n) {
+  return (n & 1) === 0;
+}
+```
+
+Last bit **0** → even; **1** → odd. Faster than `% 2` in low-level languages; in JS both are fine—know the **pattern**.
+
+### Swap without temp (interview only)
+
+```js
+let a = 5;
+let b = 7;
+a ^= b;
+b ^= a;
+a ^= b;
+// a === 7, b === 5
+```
+
+Works with XOR; prefer a temp variable in real code for clarity.
+
+### Isolate lowest set bit
+
+`n & -n` (in languages with two’s complement) or `n & (~n + 1)` — useful in advanced problems.
+
+### Clear lowest set bit (Brian Kernighan step)
+
+```js
+n = n & (n - 1); // removes rightmost 1
+```
+
+---
+
+## Single Number (XOR)
+
+Every element appears **twice** except one. Find the unique value.
+
+```js
+function singleNumber(nums) {
+  let result = 0;
+  for (const num of nums) {
+    result ^= num;
+  }
+  return result;
+}
+```
+
+**Why:** pairs XOR to **0**; order does not matter (`^` is commutative and associative).
+
+**Time:** **O(n)**. **Space:** **O(1)**.
+
+---
+
+## Count set bits (1-bits)
+
+### Shift loop — **O(number of bits)**
+
+```js
+function countBitsShift(n) {
+  let count = 0;
+  while (n > 0) {
+    count += n & 1;
+    n >>= 1;
+  }
+  return count;
+}
+```
+
+### Brian Kernighan — **O(number of set bits)**
+
+```js
+function countBitsKernighan(n) {
+  let count = 0;
+  while (n) {
+    n = n & (n - 1);
+    count++;
+  }
+  return count;
+}
+```
+
+LeetCode **Number of 1 Bits** often uses Kernighan or built-in `n.toString(2)` for learning only—not in interviews as the final answer unless allowed.
+
+---
+
+## Power of two
+
+Exactly one set bit iff `n > 0` and clearing the lowest bit yields **0**:
+
+```js
+function isPowerOfTwo(n) {
+  return n > 0 && (n & (n - 1)) === 0;
+}
+```
+
+Examples: `1, 2, 4, 8` → yes. `6` (`110`) → no.
+
+---
+
+## Missing number (0 … n)
+
+Array length **n** contains **n** distinct numbers from `0..n` with one missing. XOR indices and values:
+
+```js
+function missingNumber(nums) {
+  let xor = nums.length;
+
+  for (let i = 0; i < nums.length; i++) {
+    xor ^= i ^ nums[i];
+  }
+
+  return xor;
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(1)**.
+
+---
+
+## Subsets via bitmask
+
+For **n** elements, masks `0 .. (1 << n) - 1` encode include/exclude per bit.
+
+```js
+function subsets(nums) {
+  const result = [];
+  const total = 1 << nums.length;
+
+  for (let mask = 0; mask < total; mask++) {
+    const subset = [];
+    for (let i = 0; i < nums.length; i++) {
+      if (mask & (1 << i)) {
+        subset.push(nums[i]);
+      }
+    }
+    result.push(subset);
+  }
+
+  return result;
+}
+```
+
+For `nums = [1, 2]`:
+
+| Mask | Subset |
+| ---- | ------ |
+| `00` | `[]` |
+| `01` | `[1]` |
+| `10` | `[2]` |
+| `11` | `[1, 2]` |
+
+**Time:** **O(n × 2ⁿ)**. Use only when **n** is small (≈ ≤ 20 depending on limits).
+
+---
+
+## Bitmask dynamic programming (preview)
+
+When state is “which subset of items is chosen,” compress state into an integer **mask** and transition with `mask | (1 << i)`. Classic hard problems: **TSP** on small **n**, **parallel courses** with prerequisites as bits. Requires comfort with **2ⁿ** states.
+
+---
+
+## Permission flags (production pattern)
+
+```js
+const READ = 1 << 0; // 001
+const WRITE = 1 << 1; // 010
+const EXECUTE = 1 << 2; // 100
+
+let perms = READ | WRITE; // 011
+
+function canRead(p) {
+  return (p & READ) !== 0;
+}
+
+function addExecute(p) {
+  return p | EXECUTE;
+}
+
+function removeWrite(p) {
+  return p & ~WRITE;
+}
+```
+
+One integer holds many booleans; **O(1)** to test or flip a flag.
+
+---
+
+## Bit manipulation vs normal math
+
+| Goal | Math | Bitwise (ints) |
+| ---- | ---- | -------------- |
+| Multiply by 2 | `n * 2` | `n << 1` |
+| Divide by 2 (floor, non-negative) | `n / 2` | `n >> 1` |
+| Check odd | `n % 2 === 1` | `n & 1` |
+| Power of two | loop / log | `n & (n-1) === 0` |
+
+In JavaScript, prefer readable `*` and `/` unless the problem is explicitly bitwise or you need mask semantics.
+
+---
+
+## Common mistakes
+
+| Mistake | Issue |
+| ------- | ----- |
+| Confuse `\|` and `^` | OR keeps bits; XOR toggles / cancels |
+| Ignore **32-bit** conversion | Large numbers truncate |
+| Signed `>>` on negatives | Unexpected fill bits; use `>>>` if unsigned intent |
+| Operator precedence | Use parentheses: `(n & (n - 1)) === 0` |
+| Bitmask subsets for large **n** | **O(2ⁿ)** timeout |
+
+---
+
+## Pattern recognition
+
+Signals: **single / unique** element, **pairs** canceling, **all subsets**, **power of two**, **count 1-bits**, **missing** in range, **flags**, **toggle** k-th bit, **maximum XOR** (trie on bits).
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Single number, number of 1 bits, power of two, missing number, reverse bits |
+| **Medium** | Subsets, bitwise AND of numbers range, counting bits for all 0..n, sum of two integers without `+`, maximum XOR of two numbers |
+| **Hard** | N-queens with bitmasks, TSP bitmask DP, minimum XOR pair variants |
+
+---
+
+## Complexity cheat sheet
+
+| Operation | Time |
+| --------- | ---- |
+| `&`, `\|`, `^`, shifts | **O(1)** per op |
+| Scan array with XOR | **O(n)** |
+| Count bits (shift) | **O(32)** or **O(log n)** |
+| Count bits (Kernighan) | **O(set bits)** |
+| All subsets bitmask | **O(n × 2ⁿ)** |
+
+---
+
+## Problem-solving framework
+
+| Step | Question |
+| ---- | -------- |
+| 1 | Does binary structure (even/odd, one bit set, pairs) appear? |
+| 2 | Can **XOR** cancel duplicates or combine ranges? |
+| 3 | Is state a **subset** → bitmask `0..2ⁿ-1`? |
+| 4 | Watch **JS 32-bit** limits and **O(2ⁿ)** blowups |
+
+---
+
+## Diagrams (Mermaid)
+
+**Binary places for 13:**
+
+<Mermaid chart={`flowchart LR
+  B8["8: 1"]
+  B4["4: 1"]
+  B2["2: 0"]
+  B1["1: 1"]
+  B8 --> B4 --> B2 --> B1
+`} />
+
+**XOR cancels duplicates:**
+
+<Mermaid chart={`flowchart TD
+  A["a ^ a = 0"]
+  B["xor all nums"]
+  C["pairs vanish"]
+  D["unique remains"]
+  B --> C --> D
+  A --> C
+`} />
+
+**Bitmask subsets for n = 2:**
+
+<Mermaid chart={`flowchart TB
+  M0["mask 00 → []"]
+  M1["mask 01 → [1]"]
+  M2["mask 10 → [2]"]
+  M3["mask 11 → [1,2]"]
+`} />
+
+---
+
+## Summary
+
+- **Bit manipulation** uses **32-bit integer** ops in JS to solve parity, flags, and subset problems efficiently.  
+- **XOR** is the star: cancel pairs, find missing, merge ranges.  
+- **`n & (n-1)`** clears the lowest **1** — power-of-two and bit counting.
+
+### Key takeaways
+
+- Learn **binary** and **XOR identities** first.  
+- **`n & (n-1) === 0`** (with `n > 0`) ⇔ power of two.  
+- **Bitmask** generates all subsets in **O(2ⁿ)**.  
+- Distinguish **interview bit tricks** from **cryptographic** hashing.
+
+### Recommended next topic
+
+[Hashing in JavaScript](/data-structures-algorithms/hashing-javascript) (XOR vs hash maps for “unique” problems) or practice **Single Number II** (bits mod 3).
+
+### Ten practice prompts
+
+1. Single number (XOR). (easy)  
+2. Number of 1 bits (Kernighan). (easy)  
+3. Power of two. (easy)  
+4. Missing number (XOR). (easy)  
+5. Reverse bits of 32-bit integer. (easy)  
+6. Subsets via bitmask. (medium)  
+7. Sum of two integers without `+`/`-`. (medium)  
+8. Maximum XOR of two numbers in array (bit trie). (medium)  
+9. Counting bits for every `0..n`. (medium)  
+10. N-queens or TSP with bitmask DP (small n). (hard)
+
+### Revision notes
+
+- XOR: order does not matter.  
+- `1 << n` is `2ⁿ`; subset count `2ⁿ`.  
+- `~x` in JS is not “flip within n bits” unless you mask.
+
+### Interviewer expectations
+
+- Write XOR solution and explain cancellation.  
+- State **32-bit** assumption in JavaScript.  
+- Give time/space for bitmask **O(2ⁿ)**.
+
+### Advanced insight
+
+**Sum of two integers** without arithmetic operators uses XOR for sum without carry and AND+shift for carry—same idea as binary adders. **Maximum XOR** uses a **trie** on bits from MSB to LSB.

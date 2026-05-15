@@ -1,0 +1,362 @@
+---
+title: Trie (Prefix Tree) in JavaScript
+category: Data Structures & Algorithms
+description: Prefix trees for fast string lookup, insert and search in O(L), autocomplete, trie vs hash map, deletion pitfalls, and compressed tries in production.
+---
+
+## Introduction
+
+### What is a trie?
+
+A **trie** (pronounced “try”) is a **tree** where each edge/step represents a **character**. Paths from the **root** spell **prefixes** of stored strings. It is also called a **prefix tree**.
+
+Words like `app`, `apple`, and `apply` **share** the path `a → p → p` instead of storing three separate full strings.
+
+### Beginner model
+
+**Autocomplete:** after typing `app`, the system suggests `apple`, `apply`, `application` by walking to the node for prefix `app` and listing words below—without scanning every word in the dictionary.
+
+### Core idea
+
+| Approach | Cost flavor |
+| -------- | ----------- |
+| Compare every word in a list | **O(n × L)** for **n** words, length **L** |
+| Walk **L** trie edges for a query | **O(L)** per lookup (alphabet factor hidden in child map) |
+
+**L** = length of the query word or prefix.
+
+---
+
+## Why tries exist
+
+- **Prefix** queries: “does any word start with `app`?”  
+- **Autocomplete** and **search suggestions**  
+- **Word search** on grids (with DFS + trie)  
+- **IP / binary tries** for routing and XOR problems (advanced)
+
+---
+
+## Real-world applications
+
+| Domain | Use |
+| ------ | --- |
+| **Search / keyboards** | Suggestions as user types |
+| **Dictionaries** | Spell-check lexicons |
+| **Networking** | Longest-prefix IP match (binary trie) |
+| **NLP** | Token vocabularies (often with compression at scale) |
+
+---
+
+## Trie node structure
+
+| Field | Role |
+| ----- | ---- |
+| `children` | Map from character → child node |
+| `isEnd` | `true` if a complete word ends here |
+
+```js
+class TrieNode {
+  constructor() {
+    this.children = {};
+    this.isEnd = false;
+  }
+}
+```
+
+Using a **plain object** or **`Map`** for `children` is standard in JS interviews (`Map` helps if characters are not only `a-z`).
+
+---
+
+## Full trie implementation
+
+```js
+class Trie {
+  constructor() {
+    this.root = new TrieNode();
+  }
+
+  insert(word) {
+    let node = this.root;
+    for (const char of word) {
+      if (!node.children[char]) {
+        node.children[char] = new TrieNode();
+      }
+      node = node.children[char];
+    }
+    node.isEnd = true;
+  }
+
+  search(word) {
+    const node = this._traverse(word);
+    return node !== null && node.isEnd;
+  }
+
+  startsWith(prefix) {
+    return this._traverse(prefix) !== null;
+  }
+
+  _traverse(str) {
+    let node = this.root;
+    for (const char of str) {
+      if (!node.children[char]) return null;
+      node = node.children[char];
+    }
+    return node;
+  }
+}
+```
+
+### Insert visualization (`cat`)
+
+```
+root → c → a → t  (isEnd at t)
+```
+
+### Search vs prefix
+
+```js
+const trie = new Trie();
+trie.insert('apple');
+
+trie.search('apple');    // true  — full word exists
+trie.search('app');      // false — prefix only, isEnd false
+trie.startsWith('app');  // true  — some word extends this prefix
+```
+
+---
+
+## Autocomplete / collect words under prefix
+
+```js
+function collectWords(node, prefix, result) {
+  if (node.isEnd) {
+    result.push(prefix);
+  }
+  for (const char of Object.keys(node.children).sort()) {
+    collectWords(node.children[char], prefix + char, result);
+  }
+}
+
+Trie.prototype.suggest = function (prefix) {
+  const node = this._traverse(prefix);
+  if (!node) return [];
+  const result = [];
+  collectWords(node, prefix, result);
+  return result;
+};
+```
+
+**Example:** after inserting `apple`, `apply`, `application`, `suggest('app')` returns all words whose path continues from the `app` node.
+
+**Time:** **O(L + M)** where **M** is total characters in all matching words (output size can dominate).
+
+---
+
+## Complexity
+
+| Operation | Time | Notes |
+| --------- | ---- | ----- |
+| **Insert** | **O(L)** | **L** = word length |
+| **Search** (exact) | **O(L)** | Must end at `isEnd` |
+| **startsWith** | **O(L)** | No `isEnd` required |
+| **Space** | **O(total characters stored)** | Shared prefixes reduce duplication vs naive list |
+
+**Alpabet:** if you use an array of size 26 per node instead of a map, each step is **O(1)** for lowercase English; sparse maps trade memory for flexibility.
+
+---
+
+## Space and cache behavior
+
+Tries can use **lots of memory**—one node per character along paths (many small objects in JS). **Compressed tries** (radix trees) merge chains like `c→a→t` into a single edge label `"cat"`. Production systems also use **DAWGs**, **burst tries**, etc.
+
+Pointer chasing can hurt **cache locality** versus one flat hash table—but prefix operations win logically.
+
+---
+
+## Deletion (careful with shared prefixes)
+
+Words: `car`, `card`, `care`. Deleting **`car`** must:
+
+1. Walk to the node for `car`.  
+2. Clear `isEnd` at that node (word removed).  
+3. **Not** remove nodes still needed by `card` / `care`.
+
+Only prune nodes **after** the deleted word that are **not** `isEnd` and have **no** children.
+
+```js
+Trie.prototype.delete = function (word) {
+  const remove = (node, depth) => {
+    if (!node) return false;
+
+    if (depth === word.length) {
+      if (!node.isEnd) return false;
+      node.isEnd = false;
+      return Object.keys(node.children).length === 0;
+    }
+
+    const char = word[depth];
+    const child = node.children[char];
+    const shouldDeleteChild = remove(child, depth + 1);
+
+    if (shouldDeleteChild) {
+      delete node.children[char];
+      return Object.keys(node.children).length === 0 && !node.isEnd;
+    }
+    return false;
+  };
+
+  remove(this.root, 0);
+};
+```
+
+---
+
+## Compressed trie (radix tree)
+
+Instead of one node per character, store **strings** on edges. Cuts node count for long shared paths. Same **O(L)** navigation, better memory on real dictionaries.
+
+---
+
+## Trie vs `Map` / `Set`
+
+| | **Trie** | **Hash map (whole words)** |
+| --- | -------- | -------------------------- |
+| Exact word lookup | **O(L)** | **O(L)** hash + compare |
+| **Prefix** / `startsWith` | **O(L)** | Poor—must scan keys or use another structure |
+| **Autocomplete** | Natural DFS from prefix node | Awkward |
+| Memory | Often **higher** (nodes + pointers) | Often **lower** for exact match only |
+
+Use a **trie** when the problem is **prefix-shaped**; use a **hash set** when you only need exact membership.
+
+---
+
+## Trie vs BST
+
+BST orders **whole keys**; finding all keys with prefix `app` is not a single **O(log n)** path. Tries align with **character-by-character** structure.
+
+---
+
+## Bitwise trie (preview)
+
+For **maximum XOR** subarray problems, bits `0/1` replace letters; each number walks **31** (or **32**) levels. Same trie idea, different alphabet.
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| Forgetting **`isEnd`** | `search('app')` true when only `apple` was inserted |
+| Deleting nodes shared by other words | Only prune leaf chains with no `isEnd` below |
+| 26-size array for Unicode | Use `Map` or normalize charset |
+| Expecting trie to sort all words for free | DFS with sorted children if you need lex order |
+
+---
+
+## Pattern recognition
+
+Signals: **startsWith**, **autocomplete**, **dictionary**, **word search II**, **replace words**, **stream of characters**, **longest common prefix** (also solvable with sorting).
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Implement trie, search word, prefix matching, replace words, longest common prefix |
+| **Medium** | Word search II, add and search word (with `.`), map sum pairs, stream checker, search suggestions |
+| **Hard** | Word break II, maximum XOR (bit trie), palindrome pairs, prefix and suffix search |
+
+---
+
+## Problem-solving framework
+
+1. Need **prefix** or **all words with prefix**? → trie.  
+2. Only **exact** words, no prefix? → **Set** / **Map** may be simpler.  
+3. Grid + dictionary? → trie of words + DFS on grid.  
+4. Huge memory? → mention **compression** or limit alphabet.
+
+---
+
+## Diagrams (Mermaid)
+
+**Shared prefix `app`:**
+
+<Mermaid chart={`flowchart TB
+  R["root"]
+  A["a"]
+  P1["p"]
+  P2["p"]
+  R --> A --> P1 --> P2
+  P2 --> W1["le → apple"]
+  P2 --> W2["ly → apply"]
+`} />
+
+**Insert path for `cat`:**
+
+<Mermaid chart={`flowchart LR
+  root["root"] --> c["c"] --> a["a"] --> t["t ✓ isEnd"]
+`} />
+
+**search vs startsWith:**
+
+<Mermaid chart={`flowchart TD
+  Q["query string"]
+  T["traverse L steps"]
+  E{"isEnd?"}
+  P["search: must be true"]
+  S["startsWith: ignore isEnd"]
+  Q --> T
+  T --> E
+  E --> P
+  T --> S
+`} />
+
+---
+
+## Summary
+
+- A **trie** stores strings by **shared prefixes**; each query walks **L** characters.  
+- **`isEnd`** marks complete words; **`startsWith`** ignores it.  
+- **Autocomplete** = find prefix node + DFS collect.  
+- **Memory** can be high; **radix/compressed** tries help at scale.
+
+### Key takeaways
+
+- **O(L)** insert, search, prefix check per query.  
+- **Prefix problems** → trie; **exact-only** → consider hash.  
+- **Deletion** must respect shared nodes.  
+- **Bit trie** for XOR / routing variants.
+
+### Recommended next topic
+
+**Word search II** (grid + trie) or **maximum XOR** with a bitwise trie.
+
+### Ten practice prompts
+
+1. Implement trie with insert/search/startsWith. (medium)  
+2. Autocomplete `suggest(prefix)`. (medium)  
+3. Longest common prefix (trie or sort). (easy)  
+4. Replace words (trie of dictionary). (medium)  
+5. Implement trie delete. (medium)  
+6. Add and search word with `.` wildcard. (medium)  
+7. Word search II. (hard)  
+8. Search suggestions system. (medium)  
+9. Maximum XOR of two numbers in array (bit trie). (medium)  
+10. Count words equal to sum of prefixes (map sum pairs). (medium)
+
+### Revision notes
+
+- `search` = path exists **and** `isEnd`.  
+- `startsWith` = path exists only.  
+- Shared prefix = one chain in the tree.
+
+### Interviewer expectations
+
+- Write **insert** and **startsWith** cleanly.  
+- State **O(L)** and **space ~ total chars**.  
+- Know when **hash set** is enough.
+
+### Advanced insight
+
+Phone keyboards and search boxes at scale combine **tries** (or finite-state transducers) with **frequency ranking**—the trie finds candidates; heaps sort by popularity.

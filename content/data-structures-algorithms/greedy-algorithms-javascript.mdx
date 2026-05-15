@@ -1,0 +1,334 @@
+---
+title: Greedy Algorithms in JavaScript
+category: Data Structures & Algorithms
+description: Greedy choice and optimal substructure, activity selection, fractional knapsack, interval patterns, jump game, and when greedy fails vs dynamic programming.
+---
+
+## Introduction
+
+### What is a greedy algorithm?
+
+A **greedy algorithm** builds a solution by repeatedly taking the **locally best** option at each step, **without** undoing earlier choices. When the problem has the right structure, those local choices form a **globally optimal** solution.
+
+### Beginner model
+
+**Making change** with denominations `[50, 20, 10, 5, 2, 1]` for ₹87: always take the **largest** coin that fits. That is greedy—and it works for this coin system, but **not** for every denomination set.
+
+### Core idea
+
+| Step | Action |
+| ---- | ------ |
+| 1 | Define a **local rule** (earliest finish, best ratio, farthest reach) |
+| 2 | **Sort** or use a **heap** if needed |
+| 3 | Scan once, commit choices |
+| 4 | **Prove** (or cite) why local optimum ⇒ global optimum |
+
+---
+
+## When greedy works (and when it does not)
+
+| Property | Meaning |
+| -------- | ------- |
+| **Greedy choice property** | A globally optimal solution can be reached by making a safe local choice first |
+| **Optimal substructure** | Optimal solution contains optimal solutions to subproblems |
+
+**Greedy is not universal.** If a counterexample exists, use **DP**, **backtracking**, or another method.
+
+| Problem | Greedy OK? |
+| ------- | ---------- |
+| Activity selection (by finish time) | Yes |
+| Fractional knapsack | Yes |
+| 0/1 knapsack | No — use DP |
+| Coin change (min coins) | Only for **canonical** coin systems (e.g. US cents) |
+| Huffman coding | Yes (merge two smallest frequencies) |
+
+---
+
+## Greedy vs dynamic programming
+
+| | **Greedy** | **DP** |
+| --- | ---------- | ------ |
+| Choices | One pass, no backtrack | Explore overlapping subproblems |
+| Time | Often **O(n log n)** after sort | Often **O(n²)** or **O(n × W)** |
+| Correctness | Only with proof | Broader class of problems |
+| Memory | Usually **O(1)** extra | Often table |
+
+Use greedy when you can **justify** the first greedy pick is always part of some optimal solution.
+
+---
+
+## Common greedy patterns
+
+| Pattern | Signal |
+| ------- | ------ |
+| **Sort + scan** | Intervals, deadlines, ratios |
+| **Min / max heap** | “Always process smallest/largest next” |
+| **Interval merge** | Overlapping ranges |
+| **Reach / farthest** | Jump game, minimum refueling |
+| **Exchange argument** | Prove swapping greedy choice into optimal solution |
+
+---
+
+## Activity selection (maximum non-overlapping intervals)
+
+**Rule:** sort by **finish time**; take next activity that **starts ≥** last chosen finish.
+
+```js
+function activitySelection(activities) {
+  if (activities.length === 0) return 0;
+
+  activities.sort((a, b) => a.end - b.end);
+
+  let count = 1;
+  let lastEnd = activities[0].end;
+
+  for (let i = 1; i < activities.length; i++) {
+    if (activities[i].start >= lastEnd) {
+      count++;
+      lastEnd = activities[i].end;
+    }
+  }
+
+  return count;
+}
+```
+
+**Time:** **O(n log n)**. **Space:** **O(1)** extra after sort.
+
+**Why it works:** finishing earliest leaves the most room for future activities (exchange argument on finish times).
+
+---
+
+## Fractional knapsack
+
+Items can be **split**. Greedy by **value / weight** ratio descending.
+
+```js
+function fractionalKnapsack(items, capacity) {
+  items.sort((a, b) => b.value / b.weight - a.value / b.weight);
+
+  let total = 0;
+
+  for (const item of items) {
+    if (capacity <= 0) break;
+
+    if (capacity >= item.weight) {
+      total += item.value;
+      capacity -= item.weight;
+    } else {
+      total += (item.value / item.weight) * capacity;
+      capacity = 0;
+    }
+  }
+
+  return total;
+}
+```
+
+**0/1 knapsack** (whole items only) is **not** solved by this greedy rule—need **DP**.
+
+---
+
+## Coin change — greedy caveat
+
+Coins `[1, 2, 5, 10]`, target **18** → `10 + 5 + 2 + 1` works.
+
+Coins `[1, 3, 4]`, target **6**:
+
+- Greedy: `4 + 1 + 1` → **3** coins  
+- Optimal: `3 + 3` → **2** coins  
+
+**Lesson:** greedy min-coins fails unless the system is **canonical** (or you prove it for the problem). Interview default: try greedy, then disprove or use DP.
+
+---
+
+## Jump game (reachability)
+
+Track **farthest index** reachable so far.
+
+```js
+function canJump(nums) {
+  let maxReach = 0;
+
+  for (let i = 0; i < nums.length; i++) {
+    if (i > maxReach) return false;
+    maxReach = Math.max(maxReach, i + nums[i]);
+    if (maxReach >= nums.length - 1) return true;
+  }
+
+  return true;
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(1)**.
+
+**Variant:** `jumpGameII` minimizes jumps—greedy when you track current jump end and farthest in window.
+
+---
+
+## Gas station (circular tour)
+
+If `totalGas >= totalCost`, a solution exists. Track **tank**; if tank goes negative at index `i`, restart from `i + 1`. **O(n)** single pass after checking sum condition.
+
+---
+
+## Huffman coding (overview)
+
+Repeatedly merge the **two smallest** frequency nodes (min-heap). Produces prefix codes with minimum expected length—classic greedy with proof.
+
+Used in: DEFLATE (ZIP), JPEG, many compression pipelines.
+
+---
+
+## Interval problems (greedy family)
+
+| Problem | Typical greedy rule |
+| ------- | ------------------- |
+| Meeting rooms | Sort by start or end |
+| Non-overlapping intervals | Sort by **end**, keep if start ≥ last end |
+| Merge intervals | Sort by start, extend or push |
+| Minimum platforms | Sort all start/end events on timeline |
+
+---
+
+## Real-world applications
+
+| Domain | Greedy flavor |
+| ------ | ------------- |
+| **Scheduling** | Earliest deadline first (when valid) |
+| **Compression** | Huffman |
+| **Routing** | Some heuristics (not always globally optimal) |
+| **Cloud** | Fast placement heuristics |
+
+Always distinguish **heuristic** (fast, approximate) from **proven optimal** greedy.
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| Greedy on 0/1 knapsack | Use DP |
+| Coin change without proof | Counterexample or DP |
+| Wrong sort key (start vs end) | Match problem proof |
+| Skip empty / single-element cases | Guard `activities.length` |
+
+---
+
+## Pattern recognition
+
+Signals: **intervals**, **schedule**, **maximize count**, **minimize number of X**, **ratio**, **farthest reach**, **“if total supply ≥ demand”**.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Assign cookies, lemonade change, can place flowers, max units on truck |
+| **Medium** | Jump game, gas station, partition labels, queue reconstruction, task scheduler |
+| **Hard** | Candy, minimum refueling stops, IPO, course schedule III |
+
+---
+
+## Complexity cheat sheet
+
+| Technique | Typical time |
+| --------- | ------------ |
+| Sort + greedy scan | **O(n log n)** |
+| Heap-based greedy | **O(n log n)** |
+| Single pass (jump game) | **O(n)** |
+
+---
+
+## Problem-solving framework
+
+1. Is the goal **minimize** or **maximize**?  
+2. What **local** decision looks plausible?  
+3. Can you **prove** greedy choice property (exchange or stay-ahead)?  
+4. Try a **counterexample**; if it breaks, switch to **DP**.  
+5. **Sort** key is usually the whole trick—state it in interviews.
+
+---
+
+## Diagrams (Mermaid)
+
+**Greedy vs DP decision:**
+
+<Mermaid chart={`flowchart TD
+  P["optimization problem"]
+  G{"greedy choice property?"}
+  Y["sort / scan / heap — greedy"]
+  N["DP or backtracking"]
+  P --> G
+  G -->|yes| Y
+  G -->|no / unsure| N
+`} />
+
+**Activity selection (by finish time):**
+
+<Mermaid chart={`flowchart LR
+  A1["pick earliest finish"]
+  A2["skip overlaps"]
+  A3["repeat"]
+  A1 --> A2 --> A3
+`} />
+
+**Jump game — max reach:**
+
+<Mermaid chart={`flowchart LR
+  I["index i"]
+  R["maxReach = max(maxReach, i + nums[i])"]
+  F{"i > maxReach?"}
+  I --> F
+  F -->|yes| X["fail"]
+  F -->|no| R
+`} />
+
+---
+
+## Summary
+
+- **Greedy** = fast, one-pass feel when the problem structure allows it.  
+- Always ask: **why** does the first greedy choice belong in an optimal solution?  
+- **Sort** and **ratio** rules cover most interview greedy problems.
+
+### Key takeaways
+
+- **Fractional knapsack** yes; **0/1 knapsack** no (same name, different problem).  
+- **Coin change** greedy needs a **canonical** system or a proof.  
+- **Intervals** → often sort by **end** or **start**.  
+- **Jump game** → track **farthest reachable**.
+
+### Recommended next topic
+
+**Interval problems** drill set, or **dynamic programming** when greedy counterexamples appear.
+
+### Ten practice prompts
+
+1. Activity selection. (medium)  
+2. Fractional knapsack. (medium)  
+3. Jump game I and II. (medium)  
+4. Gas station circuit. (medium)  
+5. Merge intervals. (medium)  
+6. Non-overlapping intervals. (medium)  
+7. Partition labels. (medium)  
+8. Task scheduler (heap + greedy). (medium)  
+9. Minimum refueling stops. (hard)  
+10. Assign cookies (sort + two pointers). (easy)
+
+### Revision notes
+
+- Prove or cite **greedy choice** before coding.  
+- Wrong sort key = wrong algorithm.  
+- If greedy fails small case → **DP**.
+
+### Interviewer expectations
+
+- State **sort key** and **why** it is safe.  
+- Give **counterexample** when greedy does not work (coins `[1,3,4]`, 0/1 knapsack).  
+- State **O(n log n)** when sort dominates.
+
+### Advanced insight
+
+Production schedulers often blend **greedy heuristics** with **constraints** (fairness, SLAs)—optimal in theory is not always optimal in product.

@@ -1,0 +1,367 @@
+---
+title: Queues in JavaScript
+category: Data Structures & Algorithms
+description: FIFO order, why plain arrays are risky for dequeue in JS, linked-list and ring-buffer queues, deque and priority queue roles, and BFS patterns.
+---
+
+## Introduction
+
+### What is a queue?
+
+A **queue** is a **linear** structure with **FIFO** order: **First In, First Out**. The element that arrived **first** is served **first**; new items join at the **rear** and leave from the **front**.
+
+```
+Front → [10] [20] [30] ← Rear
+```
+
+**Dequeue order:** 10 → 20 → 30.
+
+### Beginner model
+
+A **ticket line**: the first person in line is served first; newcomers join the **back**.
+
+---
+
+## Why queues exist
+
+Queues model **fair ordering** and **buffered** work:
+
+- **Scheduling** (who runs next)
+- **Request** and **job** pipelines
+- **Async** work ordering (macro/microtasks in runtimes—conceptually queue-shaped)
+- **Breadth-first** graph traversal (process current “layer” before deeper nodes)
+
+---
+
+## Core operations
+
+| Operation | Role |
+| --------- | ---- |
+| **enqueue** | Insert at **rear** |
+| **dequeue** | Remove from **front** |
+| **peek** / **front** | Read front without removing |
+| **isEmpty** | Whether queue has elements |
+| **size** | Count (optional if you track length) |
+
+### Target complexity
+
+For a correct pointer-based implementation:
+
+| Operation | Time |
+| --------- | ---- |
+| enqueue | **O(1)** |
+| dequeue | **O(1)** |
+| peek | **O(1)** |
+
+**Search** for an arbitrary value is **O(n)** (queues are not lookup structures).
+
+---
+
+## The JavaScript `Array` trap: `shift()`
+
+Using the **front** of a native array as the queue head:
+
+```js
+const q = ['a', 'b', 'c'];
+q.shift(); // removes 'a' — but shifts all remaining elements
+```
+
+In typical engines, **`shift` is O(n)** in the length of the array because indices are **renumbered**. A loop that **`push` + `shift`** can become **O(n²)** for **n** operations.
+
+**Better patterns in JS:**
+
+1. **Pointer index** — keep `head` index, dequeue by incrementing `head` (amortized O(1) push; occasionally compact or slice discarded prefix if memory matters).  
+2. **Linked list** — `front` / `rear` pointers; true **O(1)** dequeue without shifting a dense array.  
+3. **Ring buffer** — fixed capacity, `front`/`rear` indices modulo capacity.
+
+---
+
+## Queue using a linked list
+
+```js
+class ListNode {
+  constructor(value) {
+    this.value = value;
+    this.next = null;
+  }
+}
+
+class Queue {
+  constructor() {
+    /** @type {ListNode | null} */
+    this.frontNode = null;
+    /** @type {ListNode | null} */
+    this.rearNode = null;
+    this._size = 0;
+  }
+
+  enqueue(value) {
+    const node = new ListNode(value);
+    if (!this.rearNode) {
+      this.frontNode = this.rearNode = node;
+    } else {
+      this.rearNode.next = node;
+      this.rearNode = node;
+    }
+    this._size++;
+  }
+
+  dequeue() {
+    if (!this.frontNode) return undefined;
+    const value = this.frontNode.value;
+    this.frontNode = this.frontNode.next;
+    if (!this.frontNode) this.rearNode = null;
+    this._size--;
+    return value;
+  }
+
+  peek() {
+    return this.frontNode?.value;
+  }
+
+  isEmpty() {
+    return this.frontNode === null;
+  }
+
+  size() {
+    return this._size;
+  }
+}
+```
+
+**After** `enqueue(10)`, `enqueue(20)`, `enqueue(30)`: `front → 10 → 20 → 30 ← rear`.
+
+**After** one `dequeue`: `front → 20 → 30`.
+
+---
+
+## Circular queue (ring buffer)
+
+A **fixed-capacity** array with **`front`** and **`rear`** (or `count`) advancing **modulo capacity** avoids empty slots in the middle and avoids **`shift`**.
+
+**Why:** constant-time enqueue/dequeue **without** linked-node allocation; used in **embedded buffers**, **audio/video** rings, and **bounded** channels.
+
+**Overflow / underflow:** enqueue when full → overflow; dequeue when empty → underflow—production code must **check** bounds.
+
+---
+
+## Deque (double-ended queue)
+
+Supports **O(1)** insert/remove at **both** ends (with a good implementation—e.g. doubly linked structure or dynamic ring).
+
+**Uses:** sliding-window max/min (**monotonic deque**), palindrome checks with two ends, work-stealing **deques** in runtimes.
+
+---
+
+## Priority queue
+
+Items leave in **priority** order, not strict arrival order. Usually implemented with a **binary heap** (or fancier structures)—**O(log n)** insert, **O(log n)** extract-min/max.
+
+**Uses:** Dijkstra’s algorithm, OS schedulers, **top-K** streaming, **merge K** sorted lists.
+
+---
+
+## BFS and the queue invariant
+
+**BFS** explores a graph **layer by layer**. A FIFO queue guarantees nodes are processed in **non-decreasing distance** from the start (for **unweighted** graphs).
+
+### Avoid `shift` in hot BFS: use a read index
+
+```js
+function bfs(graph, start) {
+  const queue = [start];
+  const visited = new Set([start]);
+  let head = 0;
+
+  while (head < queue.length) {
+    const node = queue[head++];
+
+    for (const neighbor of graph[node] ?? []) {
+      if (!visited.has(neighbor)) {
+        visited.add(neighbor);
+        queue.push(neighbor);
+      }
+    }
+  }
+}
+```
+
+**Time:** **O(V + E)**. **Space:** **O(V)** for the queue + visited set. Each vertex enters the queue **once**; each edge examined from its source once.
+
+**Note:** the earlier pattern `while (queue.length) { const v = queue.shift(); ... }` is correct logically but **`shift` is not O(1)** per step in JS arrays—prefer **`head` pointer** or a **linked queue** for clarity and predictable performance.
+
+---
+
+## Level-order traversal (binary tree)
+
+Process row by row: enqueue root, then repeatedly dequeue a node, enqueue its **left** then **right** children. Same FIFO idea as BFS on a tree.
+
+```
+        1
+      /   \
+     2     3
+    / \
+   4   5
+```
+
+**Level order:** 1 → 2 → 3 → 4 → 5.
+
+---
+
+## Queue vs stack
+
+| | **Queue** | **Stack** |
+| --- | --------- | --------- |
+| Order | **FIFO** | **LIFO** |
+| Typical algorithms | **BFS**, scheduling layers | **DFS**, nesting, undo |
+| Remove from | **Front** | **Top** |
+
+---
+
+## Memory and implementation choices
+
+| Backing | enqueue | dequeue | Notes |
+| ------- | ------- | ------- | ----- |
+| JS array + **`shift`** | O(1) amortized push | **O(n)** | Simple but dangerous in loops |
+| JS array + **head index** | O(1) push | **O(1)** amortized | May need occasional trim |
+| **Linked** queue | **O(1)** | **O(1)** | Extra pointer per node |
+| **Circular** buffer | **O(1)** | **O(1)** | Fixed capacity unless resized |
+
+---
+
+## Production engineering
+
+| System | Queue idea |
+| ------ | ---------- |
+| **Kafka / SQS / RabbitMQ** | Durable, partitioned FIFO-ish streams (with caveats per product) |
+| **Node.js event loop** | Multiple internal **queues** (timers, I/O callbacks, microtasks) |
+| **Thread pools** | Job queue of runnable work |
+| **OS scheduling** | Ready queues; priority queues for preemptive scheduling |
+
+Kafka topics are not a single in-memory FIFO, but **ordering per partition** and **consumer** processing are queue-shaped mental models.
+
+---
+
+## Common mistakes
+
+| Mistake | Problem |
+| ------- | ------- |
+| **`shift()` in tight loops** | Hidden **O(n²)** |
+| Dequeue on **empty** | `undefined` / errors |
+| Using **stack** for unweighted shortest path | Wrong traversal order |
+| Ignoring **bounded** queue semantics | Overflow in fixed buffers |
+
+---
+
+## Best practices
+
+- For interview BFS in JS, prefer **`head` index** or **linked queue**, not **`shift`**.  
+- For **sliding window min/max**, learn **deque + monotonic** pattern.  
+- For **priority** work, reach for a **heap** (or `PriorityQueue` when available), not a plain FIFO queue.
+
+---
+
+## Pattern recognition
+
+Signals: **level order**, **shortest steps** on unweighted graph, **round-robin**, **producer–consumer**, **BFS**.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Queue API, moving average from stream, recent calls counter, stack using queues / queues using stacks |
+| **Medium** | Binary tree level order, rotting oranges, open lock, sliding window maximum (deque), design circular queue |
+| **Hard** | Shortest path in binary matrix, word ladder, bus routes, trapping rain water II |
+
+---
+
+## Problem-solving framework
+
+1. Is the required processing order **FIFO**?  
+2. Is the graph **unweighted** and do you need **minimum steps**? → **BFS + queue**.  
+3. Do you need **both-end** O(1) moves for a window? → **Deque**.  
+4. Do you need **best next** by score? → **Priority queue (heap)**.
+
+---
+
+## Diagrams (Mermaid)
+
+**FIFO enqueue/dequeue:**
+
+<Mermaid chart={`flowchart LR
+  subgraph q["Queue"]
+    F["front"]
+    A["10"]
+    B["20"]
+    C["30"]
+    R["rear"]
+  end
+  F --> A --> B --> C
+  C --> R
+`} />
+
+**BFS layer expansion (concept):**
+
+<Mermaid chart={`flowchart TB
+  S["start"] --> L1["distance 1 neighbors"]
+  L1 --> L2["distance 2 neighbors"]
+  L2 --> L3["..."]
+`} />
+
+**Array shift cost (indices move):**
+
+<Mermaid chart={`flowchart LR
+  A1["[a,b,c,d]"]
+  A2["shift: remove a"]
+  A3["[b,c,d] reindexed"]
+  A1 --> A2 --> A3
+`} />
+
+---
+
+## Summary
+
+- A queue enforces **FIFO**; it is the right mental model for **BFS** and **fair scheduling**.  
+- In JS, **`array.shift()`** in a loop is a common performance footgun—use a **head pointer** or **linked** implementation.  
+- **Deque** and **priority queue** solve different problems; do not confuse them with a strict FIFO queue.
+
+### Key takeaways
+
+- **enqueue / dequeue / peek** should be **O(1)** with the right backing store.  
+- **BFS** ↔ queue; **DFS** ↔ stack/recursion.  
+- **Circular queues** save space for **fixed** capacity; **linked queues** grow dynamically.
+
+### Recommended next topic
+
+**Deque / monotonic deque** for sliding window max, or **priority queue (heap)** for scheduling and Dijkstra.
+
+### Ten practice prompts
+
+1. Implement `Queue` with `O(1)` operations (linked list). (easy)  
+2. BFS shortest path in unweighted grid (use head index queue). (medium)  
+3. Level order traversal return **list of levels**. (medium)  
+4. Rotting oranges (multi-source BFS). (medium)  
+5. Design hit counter / moving average with queue or circular buffer. (medium)  
+6. Sliding window maximum (deque). (hard)  
+7. Implement **circular queue** with fixed `k`. (medium)  
+8. Zigzag level order traversal. (medium)  
+9. Word ladder (BFS on implicit graph). (hard)  
+10. Serialize binary tree with level-order (queue). (hard)
+
+### Revision notes
+
+- FIFO = **front** out, **rear** in.  
+- **`shift`** ≠ free dequeue in JS.  
+- **BFS** distance property holds for **unweighted** edges.
+
+### Interviewer expectations
+
+- State **why** queue fits BFS.  
+- Mention **JS `shift` cost** if you use an array.  
+- Separate **queue** vs **priority queue** vs **deque**.
+
+### Advanced insight
+
+Distributed queues add **durability**, **retries**, and **ordering** tradeoffs (exactly-once is hard); in-process queues focus on **latency** and **correctness under concurrency** (locks, lock-free rings).

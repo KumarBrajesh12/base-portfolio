@@ -1,0 +1,430 @@
+---
+title: Trees in JavaScript
+category: Data Structures & Algorithms
+description: Hierarchical trees, binary trees and BSTs, DFS and BFS traversals, height and balance, and how trees appear in DOM, indexes, and interviews.
+---
+
+## Introduction
+
+### What is a tree?
+
+A **tree** is a **hierarchical** structure of **nodes** connected by **edges**. Each node (except the **root**) has exactly one **parent**; nodes can have zero or more **children**. Unlike arrays or linked lists, data is **not** stored in a single linear sequence.
+
+```
+        A
+      / | \
+     B  C  D
+    / \
+   E   F
+```
+
+### Beginner model
+
+**Folder structure**, **org chart**, or **family tree**: one **root**, branches downward, **leaves** at the bottom with no children.
+
+---
+
+## Core terminology
+
+| Term | Meaning |
+| ---- | ------- |
+| **Root** | Top node (no parent) |
+| **Parent / child** | Direct link above / below |
+| **Leaf** | Node with no children |
+| **Edge** | Link between parent and child |
+| **Depth** | Edges from **root** to node |
+| **Height** | Longest path from node to deepest leaf (often **height of tree** = root’s height) |
+| **Subtree** | A node and all its descendants |
+
+**Example:**
+
+```
+        10
+       /  \
+      20   30
+     / \
+    40  50
+```
+
+| Node | Role |
+| ---- | ---- |
+| 10 | Root |
+| 20 | Parent of 40, 50 |
+| 40, 50 | Leaves |
+
+---
+
+## Why trees exist
+
+Linear structures are awkward for **nested** or **partitioned** data. Trees support:
+
+- **Hierarchical** modeling (permissions, routes, DOM)
+- **Log-time** search when balanced (BST, B-trees)
+- **Structured traversal** (DFS/BFS) for aggregation and search
+
+---
+
+## Real-world applications
+
+| Domain | Examples |
+| ------ | -------- |
+| **Frontend** | DOM tree, component trees, accessibility trees |
+| **Backend** | File systems, org/permission trees, routing tries |
+| **Databases** | **B-trees** / B+ trees for indexes |
+| **AI** | Decision trees, game search trees |
+| **Distributed** | Cluster topology, routing hierarchies |
+
+---
+
+## Binary tree
+
+Each node has **at most two** children: **left** and **right**.
+
+```js
+class TreeNode {
+  constructor(value) {
+    this.value = value;
+    this.left = null;
+    this.right = null;
+  }
+}
+```
+
+```js
+const root = new TreeNode(1);
+root.left = new TreeNode(2);
+root.right = new TreeNode(3);
+root.left.left = new TreeNode(4);
+root.left.right = new TreeNode(5);
+```
+
+```
+        1
+      /   \
+     2     3
+    / \
+   4   5
+```
+
+---
+
+## Types of trees (roadmap)
+
+| Type | Idea |
+| ---- | ---- |
+| **Binary tree** | ≤ 2 children per node |
+| **BST** | Left &lt; root &lt; right (typical definition) |
+| **AVL / Red-Black** | Self-balancing BST |
+| **Heap** | Complete tree + heap property (priority queue) |
+| **Trie** | Prefix tree for strings |
+| **Segment / Fenwick** | Range queries on arrays (advanced) |
+| **B-tree** | Wide nodes for disk indexes |
+
+---
+
+## Binary search tree (BST)
+
+For every node: **left subtree** values &lt; node, **right subtree** values &gt; node (handle duplicates per problem spec).
+
+```
+        8
+      /   \
+     3     10
+    / \      \
+   1   6      14
+```
+
+**Average** search / insert / delete: **O(log n)** when height is **O(log n)**.
+
+**Worst case** (skewed chain): **O(n)** — looks like a linked list.
+
+```js
+function searchBST(root, target) {
+  if (!root) return false;
+  if (root.value === target) return true;
+  if (target < root.value) return searchBST(root.left, target);
+  return searchBST(root.right, target);
+}
+```
+
+Balanced trees (AVL, red-black) and B-trees exist to keep height logarithmic in production.
+
+---
+
+## DFS traversals
+
+All visit **n** nodes once → **O(n)** time, **O(h)** recursion stack space (**h** = height).
+
+| Order | Visit order | Common use |
+| ----- | ----------- | ---------- |
+| **Preorder** | Root → left → right | Copy tree, prefix expression |
+| **Inorder** | Left → root → right | **BST → sorted values** |
+| **Postorder** | Left → right → root | Delete tree, evaluate postfix |
+
+### Preorder
+
+```js
+function preorder(root) {
+  if (!root) return;
+  console.log(root.value);
+  preorder(root.left);
+  preorder(root.right);
+}
+// Example tree above: 1, 2, 4, 5, 3
+```
+
+### Inorder
+
+```js
+function inorder(root) {
+  if (!root) return;
+  inorder(root.left);
+  console.log(root.value);
+  inorder(root.right);
+}
+// On a valid BST: values print in sorted order
+```
+
+### Postorder
+
+```js
+function postorder(root) {
+  if (!root) return;
+  postorder(root.left);
+  postorder(root.right);
+  console.log(root.value);
+}
+```
+
+---
+
+## BFS (level order)
+
+Process **level by level** using a **queue**. Same FIFO idea as graph BFS.
+
+```js
+function levelOrder(root) {
+  if (!root) return [];
+
+  const result = [];
+  const queue = [root];
+  let head = 0;
+
+  while (head < queue.length) {
+    const node = queue[head++];
+
+    result.push(node.value);
+
+    if (node.left) queue.push(node.left);
+    if (node.right) queue.push(node.right);
+  }
+
+  return result;
+}
+// [1, 2, 3, 4, 5] for the sample tree
+```
+
+**Why not `queue.shift()`?** In JS arrays, **`shift` is O(n)** per call. Use a **head index** (or a linked queue) for **O(n)** total level order.
+
+**Space:** **O(w)** where **w** is max width (last level can be ~**n/2** in a complete tree).
+
+---
+
+## DFS vs BFS on trees
+
+| | **DFS** (pre/in/post) | **BFS** (level order) |
+| --- | --------------------- | ---------------------- |
+| Structure | Call stack / explicit stack | Queue |
+| Order | Deep paths first (preorder) | Level by level |
+| Typical use | Path sums, structure, BST order | **Level lists**, min depth by levels, zigzag |
+| Shortest path on **unweighted** tree | Same as BFS for edge-count | Natural fit |
+
+On a **tree**, any path from root is unique—BFS from root gives **shortest** path in **edges** to each node.
+
+---
+
+## Height of a tree
+
+Longest number of **edges** from root to a leaf (common interview definition; some define “height of empty tree” as 0 or -1—state your choice).
+
+```js
+function height(root) {
+  if (!root) return 0;
+  return 1 + Math.max(height(root.left), height(root.right));
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(h)** stack.
+
+---
+
+## Balanced vs unbalanced
+
+| Balanced (ideal BST) | Skewed |
+| -------------------- | ------ |
+| Height **O(log n)** | Height **O(n)** |
+| Operations **O(log n)** avg | Operations **O(n)** worst |
+
+```
+Balanced:     4          Skewed:  1
+            /   \                  \
+           2     6                  2
+                                      \
+                                       3
+```
+
+---
+
+## Heaps and tries (pointers)
+
+- **Heap:** complete binary tree with min-heap or max-heap property → **priority queue**, top-K, Dijkstra.  
+- **Trie:** character edges → autocomplete, prefix search.
+
+Dedicated lessons cover these in depth.
+
+---
+
+## Memory and cache
+
+Tree nodes are usually **heap-allocated objects** with pointers—**worse cache locality** than a dense array, but flexible shape. Database **B-trees** widen nodes to match **disk pages**, not binary nodes.
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| Missing `if (!root) return` | Base case stops infinite recursion |
+| Wrong traversal order | Match problem (inorder for BST sorted) |
+| **`shift()` in BFS** | Use **head index** or linked queue |
+| BST insert without duplicate rule | Clarify `<=` / `>=` placement |
+
+---
+
+## Best practices
+
+1. **Draw** the tree and trace recursion on paper.  
+2. Learn **one** traversal template, then vary (collect array vs sum vs max).  
+3. For BST problems, use **BST invariant** before brute force.  
+4. State **height** definition in interviews.
+
+---
+
+## Pattern recognition
+
+Signals: **root-to-leaf**, **subtree**, **LCA**, **depth/height**, **validate BST**, **level order**, **serialize**, **path sum**.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Max depth, same tree, invert tree, symmetric tree, path sum |
+| **Medium** | Validate BST, level order, LCA, construct from preorder/inorder, kth smallest in BST |
+| **Hard** | Serialize/deserialize, max path sum, recover BST, vertical order |
+
+---
+
+## Complexity cheat sheet
+
+| Operation | Balanced BST | Skewed BST |
+| --------- | ------------ | ---------- |
+| Search | **O(log n)** | **O(n)** |
+| Insert / delete | **O(log n)** avg | **O(n)** |
+| Any traversal | **O(n)** | **O(n)** |
+
+---
+
+## Problem-solving framework
+
+1. **Tree shape?** Binary, BST, N-ary?  
+2. Need **order** along a path, **levels**, or **global** aggregate? → pick DFS variant or BFS.  
+3. Recurrence on **left/right** subtrees + combine at **root**.  
+4. Base: `null` node returns sensible sentinel (0, true, empty array).
+
+---
+
+## Diagrams (Mermaid)
+
+**Tree hierarchy:**
+
+<Mermaid chart={`flowchart TB
+  R["root A"]
+  B["B"]
+  C["C"]
+  D["D"]
+  E["E"]
+  F["F"]
+  R --> B
+  R --> C
+  R --> D
+  B --> E
+  B --> F
+`} />
+
+**DFS preorder walk (concept):**
+
+<Mermaid chart={`flowchart LR
+  N1["visit root"]
+  N2["left subtree"]
+  N3["right subtree"]
+  N1 --> N2 --> N3
+`} />
+
+**BFS levels:**
+
+<Mermaid chart={`flowchart TB
+  L0["level 0: root"]
+  L1["level 1"]
+  L2["level 2"]
+  L0 --> L1 --> L2
+`} />
+
+---
+
+## Summary
+
+- Trees model **hierarchy**; **binary trees** are the default interview shape.  
+- **BST** gives ordered structure and **O(log n)** when balanced.  
+- **DFS** (pre/in/post) and **BFS** (queue, level order) are the core mechanics—master both.
+
+### Key takeaways
+
+- **Inorder** on BST → sorted order.  
+- **BFS** in JS: avoid **`shift()`** in a loop.  
+- **Height** drives stack space **O(h)**.  
+- Skewed BST → **O(n)** worst case.
+
+### Recommended next topic
+
+**Tree traversals** (Morris, iterative stacks) or **binary search tree** insert/delete, then **heaps**.
+
+### Ten practice prompts
+
+1. Max depth of binary tree. (easy)  
+2. Invert binary tree. (easy)  
+3. Level order traversal (return levels as arrays). (medium)  
+4. Validate BST. (medium)  
+5. Kth smallest element in BST. (medium)  
+6. Lowest common ancestor of BST. (medium)  
+7. Diameter of binary tree. (medium)  
+8. Binary tree maximum path sum. (hard)  
+9. Serialize and deserialize binary tree. (hard)  
+10. Construct tree from preorder + inorder. (medium)
+
+### Revision notes
+
+- Null base case on every recursive DFS.  
+- Subtree problems = answer from **left**, **right**, and **root** combine step.  
+- BST search: go left if smaller, right if larger.
+
+### Interviewer expectations
+
+- Write traversals from memory.  
+- State **time O(n)** and **space O(h)**.  
+- Explain why skewed BST degrades to linked-list performance.
+
+### Advanced insight
+
+Production indexes use **multi-way B-trees** to minimize disk seeks; interview binary trees teach the same **partition-by-key** intuition in a simpler form.

@@ -1,0 +1,373 @@
+---
+title: Sliding Window in JavaScript
+category: Data Structures & Algorithms
+description: Fixed and dynamic windows, left/right pointers, frequency maps, when to avoid nested loops, and O(n) contiguous subarray and substring patterns.
+---
+
+## Introduction
+
+### What is sliding window?
+
+**Sliding window** is a technique for **contiguous** segments in an **array** or **string**. Instead of recomputing every subarray from scratch, you **update** the window as it moves—often turning **O(n²)** or **O(n × k)** brute force into **O(n)**.
+
+### Beginner model
+
+Like a **train window**: you only see a **slice** of the landscape. As the train moves, the **left** edge leaves and the **right** edge enters—you do not re-scan the whole route each time.
+
+### Core idea
+
+| Approach | Typical cost |
+| -------- | ------------ |
+| Check every window of size **k** with inner loop | **O(n × k)** or **O(n²)** |
+| Slide one step: **add** entering element, **remove** leaving | **O(n)** |
+
+---
+
+## Why sliding window exists
+
+Brute force for “every subarray of length **k**” or “every substring satisfying X” revisits the same elements many times. Sliding window **reuses** the previous window’s aggregate (sum, counts, set membership) and adjusts in **O(1)** amortized per step when the invariant is maintained.
+
+---
+
+## When to use it
+
+| Signal in the problem | Likely pattern |
+| --------------------- | -------------- |
+| **Subarray** / **substring** | Contiguous window |
+| **Longest** / **shortest** with a constraint | Dynamic window |
+| **Fixed** length **k** | Fixed window |
+| “At most **K** distinct”, “sum ≥ target” | Dynamic + map or two pointers |
+
+**Requirement:** elements must be **contiguous**. Non-contiguous subsets need other patterns (DP, combinatorics, etc.).
+
+---
+
+## Types
+
+| Type | Window size | Typical move |
+| ---- | ----------- | -------------- |
+| **Fixed** | Constant **k** | Slide right: add `arr[i]`, subtract `arr[i - k]` |
+| **Dynamic** | Grows/shrinks | **Expand** `right`, **shrink** `left` while invariant breaks |
+
+---
+
+## 1. Fixed-size window
+
+### Problem: maximum sum of subarray of length `k`
+
+**Brute force** — re-sum each window:
+
+```js
+function maxSumBrute(arr, k) {
+  let max = -Infinity;
+
+  for (let i = 0; i <= arr.length - k; i++) {
+    let sum = 0;
+    for (let j = i; j < i + k; j++) {
+      sum += arr[j];
+    }
+    max = Math.max(max, sum);
+  }
+
+  return max;
+}
+```
+
+**Time:** **O(n × k)**.
+
+**Sliding window:**
+
+```js
+function maxSum(arr, k) {
+  if (k > arr.length) return -Infinity;
+
+  let windowSum = 0;
+  for (let i = 0; i < k; i++) {
+    windowSum += arr[i];
+  }
+
+  let max = windowSum;
+
+  for (let i = k; i < arr.length; i++) {
+    windowSum += arr[i] - arr[i - k];
+    max = Math.max(max, windowSum);
+  }
+
+  return max;
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(1)**.
+
+### Dry run
+
+Array `[2, 1, 5, 1, 3, 2]`, **k = 3**:
+
+| Step | Window | Sum |
+| ---- | ------ | --- |
+| Start | `[2,1,5]` | 8 |
+| Slide | `[1,5,1]` | 8 − 2 + 1 = 7 |
+| Slide | `[5,1,3]` | 7 − 1 + 3 = 9 |
+| … | … | max tracks best |
+
+---
+
+## 2. Dynamic window
+
+Window size **changes** while you maintain a **constraint** (e.g. all unique chars, sum ≥ target, at most K distinct).
+
+### Longest substring without repeating characters
+
+```js
+function lengthOfLongestSubstring(str) {
+  let left = 0;
+  let max = 0;
+  const seen = new Set();
+
+  for (let right = 0; right < str.length; right++) {
+    while (seen.has(str[right])) {
+      seen.delete(str[left]);
+      left++;
+    }
+    seen.add(str[right]);
+    max = Math.max(max, right - left + 1);
+  }
+
+  return max;
+}
+```
+
+**Why it works:** `right` only moves forward; `left` only moves forward when shrinking. Each index enters and leaves the set at most once → **O(n)** time. **Space:** **O(min(n, alphabet))** for the set.
+
+**Invariant:** window `[left, right]` has **no duplicate** characters.
+
+### Generic dynamic template
+
+```js
+let left = 0;
+let answer = 0; // or Infinity for "shortest"
+
+for (let right = 0; right < arr.length; right++) {
+  // 1. include arr[right] in window state
+
+  while (/* window invalid */) {
+    // 2. remove arr[left] from window state
+    left++;
+  }
+
+  // 3. window [left, right] is valid — update answer
+  answer = Math.max(answer, right - left + 1);
+}
+```
+
+**Expand right, shrink left** is the usual rhythm for “longest valid window.” For “shortest valid window,” update answer **inside** the shrink loop when valid.
+
+---
+
+## Frequency map + sliding window
+
+For **anagrams**, **permutation in string**, **minimum window substring**—track **counts** in `need` vs `window` and a **`valid`** counter for how many character frequencies match.
+
+### Find all anagrams of `p` in `s`
+
+```js
+function findAnagrams(s, p) {
+  if (p.length > s.length) return [];
+
+  const need = {};
+  for (const char of p) {
+    need[char] = (need[char] ?? 0) + 1;
+  }
+
+  const window = {};
+  const result = [];
+  let left = 0;
+  let valid = 0;
+  const needKeys = Object.keys(need).length;
+
+  for (let right = 0; right < s.length; right++) {
+    const c = s[right];
+    if (c in need) {
+      window[c] = (window[c] ?? 0) + 1;
+      if (window[c] === need[c]) valid++;
+    }
+
+    while (right - left + 1 >= p.length) {
+      if (valid === needKeys) result.push(left);
+
+      const d = s[left];
+      if (d in need) {
+        if (window[d] === need[d]) valid--;
+        window[d]--;
+      }
+      left++;
+    }
+  }
+
+  return result;
+}
+```
+
+**Time:** **O(n)** — each pointer moves at most **n** steps. **Space:** **O(1)** if alphabet is bounded (26 letters), else **O(unique chars in p)**.
+
+---
+
+## Monotonic deque + sliding window
+
+**Sliding window maximum** needs the max in each window of size **k** in **O(n)**. A **deque** of indices stores candidates in **decreasing** value order; drop indices outside the window from the **front**, drop smaller values from the **back** before pushing `i`.
+
+**Complexity:** **O(n)** — each index pushed and popped at most once. (Full deque implementation is a separate drill; recognize the **pattern** in interviews.)
+
+---
+
+## Sliding window vs nested loops
+
+| Approach | Typical complexity |
+| -------- | ------------------ |
+| All subarrays / naive re-sum | **O(n²)** or **O(n × k)** |
+| Sliding window with maintained state | **O(n)** |
+
+---
+
+## Real-world applications
+
+| Domain | Example |
+| ------ | ------- |
+| **Rate limiting** | Count requests in the last **N** seconds (rolling window) |
+| **Analytics** | Rolling averages, active users in last 7 days |
+| **Streaming** | Flink/Kafka **windowed** aggregations (tumbling, sliding, session) |
+| **Frontend** | Recent keystrokes for debounce/autocomplete context |
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| Moving **`left`** incorrectly | Re-check invariant after each shrink |
+| **`while` shrink** missing | Duplicates or sum overflow → infinite or wrong length |
+| Recomputing full window sum each step | Only **delta** add/remove |
+| Using window on **non-contiguous** picks | Wrong pattern |
+| Off-by-one on window length | Use `right - left + 1` consistently |
+
+---
+
+## When not to use sliding window
+
+- Need **non-contiguous** elements (subsequence ≠ substring).  
+- Must **sort** first without a contiguous constraint (often two pointers on sorted array, not classic window).  
+- **Graph/tree** reachability → BFS/DFS, not array window.
+
+---
+
+## Pattern recognition
+
+Clues: **substring**, **subarray**, **contiguous**, **longest/shortest** with a budget, **at most K**, **exactly K** (sometimes prefix sum + map instead), **fixed k**.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Max average subarray I, contains duplicate II, min size subarray sum, diet plan |
+| **Medium** | Longest substring without repeating, permutation in string, find all anagrams, fruit into baskets, longest repeating character replacement |
+| **Hard** | Minimum window substring, sliding window maximum, subarrays with K different integers, shortest subarray with sum at least K |
+
+---
+
+## Problem-solving framework
+
+1. Is the answer over a **contiguous** range?  
+2. **Fixed k** or **dynamic** constraint?  
+3. What **state** does the window maintain (sum, `Set`, frequency map)?  
+4. **Expand** `right`; **shrink** `left` until valid; update answer at the right moment (longest vs shortest).
+
+---
+
+## Diagrams (Mermaid)
+
+**Fixed window slide** (`k = 3`):
+
+<Mermaid chart={`flowchart LR
+  subgraph w1["window 1"]
+    A1["2"]
+    A2["1"]
+    A3["5"]
+  end
+  subgraph w2["window 2 — drop 2, add 1"]
+    B1["1"]
+    B2["5"]
+    B3["1"]
+  end
+  w1 -->|"slide"| w2
+`} />
+
+**Dynamic window pointers**:
+
+<Mermaid chart={`flowchart TB
+  R["right expands → include s[right]"]
+  INV{"invariant OK?"}
+  L["left shrinks ← remove s[left]"]
+  OK["update best answer"]
+  R --> INV
+  INV -->|no| L
+  L --> INV
+  INV -->|yes| OK
+  OK --> R
+`} />
+
+**Brute vs sliding (concept)**:
+
+<Mermaid chart={`flowchart LR
+  BF["recompute each window O(n×k)"]
+  SW["add + remove ends O(n)"]
+  BF --> SW
+`} />
+
+---
+
+## Summary
+
+- Sliding window applies to **contiguous** arrays/strings.  
+- **Fixed** windows update with one add and one subtract; **dynamic** windows use **left/right** and a maintained **state**.  
+- Pair with **`Map` / `Set`** for frequency and uniqueness constraints.
+
+### Key takeaways
+
+- **O(n)** when each index enters and leaves the window at most once.  
+- **Longest** valid → often update after shrink; **shortest** valid → often update while shrinking.  
+- **Deque** extends the pattern for window **min/max**.
+
+### Recommended next topic
+
+**Two pointers** (sorted arrays) or **prefix sum + hash** for “subarray sum equals k” when the window is not contiguous in value space.
+
+### Ten practice prompts
+
+1. Max sum subarray of size k. (easy)  
+2. Max average subarray I. (easy)  
+3. Longest substring without repeating characters. (medium)  
+4. Minimum size subarray with sum ≥ target. (medium)  
+5. Permutation in string. (medium)  
+6. Find all anagrams in a string. (medium)  
+7. Fruit into baskets (at most 2 types). (medium)  
+8. Minimum window substring. (hard)  
+9. Sliding window maximum (deque). (hard)  
+10. Longest repeating character replacement (at most k changes). (medium)
+
+### Revision notes
+
+- Contiguous only.  
+- Fixed: `sum += arr[i] - arr[i-k]`.  
+- Dynamic: expand **right**, shrink **left** until valid.
+
+### Interviewer expectations
+
+- State **invariant** in one sentence.  
+- Prove **O(n)** by counting pointer moves.  
+- Know when **prefix sum** beats sliding window.
+
+### Advanced insight
+
+Production **rate limits** often use **token bucket** or **sliding log** in Redis—not identical to interview array windows, but the same “recent time slice” intuition applies.

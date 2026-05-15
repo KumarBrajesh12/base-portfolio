@@ -1,0 +1,372 @@
+---
+title: Dynamic Programming in JavaScript
+category: Data Structures & Algorithms
+description: Overlapping subproblems, optimal substructure, memoization vs tabulation, 1D/2D DP, knapsack and LCS, and the state-transition framework for interviews.
+---
+
+## Introduction
+
+### What is dynamic programming?
+
+**Dynamic programming (DP)** solves problems by breaking them into **overlapping subproblems**, solving each **once**, and **reusing** stored answers. It turns many exponential recursions into **polynomial** time when the structure fits.
+
+### Core idea
+
+**Recursion + memory** — or the same logic **bottom-up** in a table.
+
+Without DP, `fib(5)` recomputes `fib(3)` many times. With DP, each subproblem is computed **once**.
+
+### Beginner model
+
+**Climbing stairs:** ways to reach step **n** depend on ways to reach **n−1** and **n−2**. Store those counts instead of recomputing the whole subtree every time.
+
+---
+
+## When DP applies
+
+| Property | Meaning |
+| -------- | ------- |
+| **Overlapping subproblems** | Same subproblem appears many times in recursion |
+| **Optimal substructure** | Optimal solution combines optimal solutions to subproblems |
+
+If subproblems do **not** overlap, use plain recursion or divide-and-conquer (merge sort), not DP.
+
+---
+
+## Fibonacci: the canonical example
+
+### Naive recursion — **O(2ⁿ)**
+
+```
+                 fib(5)
+               /       \
+          fib(4)      fib(3)
+          /    \       /   \
+     fib(3) fib(2) fib(2) fib(1)
+```
+
+`fib(3)` is computed **twice** (and more below).
+
+### Memoization (top-down)
+
+```js
+function fibMemo(n, memo = new Map()) {
+  if (n <= 1) return n;
+  if (memo.has(n)) return memo.get(n);
+
+  const val = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);
+  memo.set(n, val);
+  return val;
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(n)** memo + **O(n)** stack.
+
+### Tabulation (bottom-up)
+
+```js
+function fibTab(n) {
+  if (n <= 1) return n;
+
+  const dp = [0, 1];
+  for (let i = 2; i <= n; i++) {
+    dp[i] = dp[i - 1] + dp[i - 2];
+  }
+  return dp[n];
+}
+```
+
+| | **Memoization** | **Tabulation** |
+| --- | --------------- | -------------- |
+| Direction | Top-down | Bottom-up |
+| Style | Recursive | Iterative |
+| Stack | **O(n)** depth | **O(1)** stack (loop) |
+| Table fill | Only needed states | Often full table |
+
+---
+
+## Space-optimized 1D DP
+
+When `dp[i]` only depends on the last one or two values:
+
+```js
+function fibOptimized(n) {
+  if (n <= 1) return n;
+
+  let prev2 = 0;
+  let prev1 = 1;
+
+  for (let i = 2; i <= n; i++) {
+    const cur = prev1 + prev2;
+    prev2 = prev1;
+    prev1 = cur;
+  }
+  return prev1;
+}
+```
+
+**Space:** **O(1)** extra.
+
+---
+
+## DP thinking framework
+
+| Step | Action |
+| ---- | ------ |
+| 1 | Define **state** (what does `dp[i]` or `dp[i][j]` mean?) |
+| 2 | Write **recurrence** (how state relates to smaller states) |
+| 3 | Set **base cases** |
+| 4 | Choose **memo** or **tabulation** |
+| 5 | **Optimize space** if only few prior states matter |
+
+---
+
+## Climbing stairs
+
+You can take **1** or **2** steps. How many distinct ways to reach step **n**?
+
+**Recurrence:** `ways(n) = ways(n-1) + ways(n-2)` — same as Fibonacci offset.
+
+```js
+function climbStairs(n) {
+  if (n <= 2) return n;
+
+  let a = 1; // ways(1)
+  let b = 2; // ways(2)
+
+  for (let i = 3; i <= n; i++) {
+    const c = a + b;
+    a = b;
+    b = c;
+  }
+  return b;
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(1)**.
+
+---
+
+## 0/1 knapsack
+
+Each item: use **once** or skip. Maximize value with capacity **W**.
+
+**State:** `dp[i][w]` = max value using items `0..i-1` with capacity **w**.
+
+**Recurrence:**
+
+```txt
+if weight[i] > w:
+  dp[i][w] = dp[i-1][w]
+else:
+  dp[i][w] = max(
+    dp[i-1][w],                              // skip
+    value[i] + dp[i-1][w - weight[i]]       // take
+  )
+```
+
+**Time:** **O(n × W)** where **n** = items, **W** = capacity (pseudo-polynomial). **Space:** **O(n × W)**, or **O(W)** with one row rolled.
+
+Greedy works only for **fractional** knapsack, not **0/1**.
+
+---
+
+## Longest common subsequence (LCS)
+
+Longest sequence appearing in **both** strings (not necessarily contiguous).
+
+```js
+function lcs(text1, text2) {
+  const m = text1.length;
+  const n = text2.length;
+  const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (text1[i - 1] === text2[j - 1]) {
+        dp[i][j] = 1 + dp[i - 1][j - 1];
+      } else {
+        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+      }
+    }
+  }
+
+  return dp[m][n];
+}
+```
+
+Example: `"abcde"` and `"ace"` → length **3** (`"ace"`).
+
+**Time:** **O(m × n)**. **Space:** **O(m × n)**, or **O(min(m,n))** with two rows.
+
+---
+
+## Common DP patterns (roadmap)
+
+| Pattern | Examples |
+| ------- | -------- |
+| **1D DP** | Fibonacci, climbing stairs, house robber, decode ways |
+| **2D DP** | LCS, edit distance, unique paths |
+| **Knapsack** | 0/1 knapsack, subset sum, partition equal subset |
+| **Grid DP** | Minimum path sum, unique paths |
+| **Interval DP** | Burst balloons, matrix chain multiplication |
+| **Bitmask DP** | Travelling salesman–style state compression |
+| **Tree DP** | Max path sum on tree (often DFS + memo) |
+
+---
+
+## State transition
+
+The **recurrence** is the whole game. Example:
+
+```js
+dp[i] = dp[i - 1] + dp[i - 2];
+```
+
+Write it in words before coding: “best value at step **i** equals …”
+
+---
+
+## DP vs greedy vs backtracking
+
+| | **Greedy** | **Backtracking** | **DP** |
+| --- | ---------- | ---------------- | ------ |
+| Explores | One committed path | All paths (with prune) | Overlapping subproblems once |
+| Optimal? | Sometimes | All valid solutions | When structure fits |
+| Typical time | Low | Exponential | Polynomial (often) |
+
+---
+
+## Real-world applications
+
+| Domain | Use |
+| ------ | --- |
+| **Routing** | Shortest paths (Bellman–Ford / Floyd–Warshall are DP-flavored) |
+| **Bioinformatics** | Sequence alignment (edit distance / LCS variants) |
+| **ML** | Training uses other math; **DP** names appear in sequence models historically (RNN “dynamic programming” connection) |
+| **Scheduling** | Resource allocation when states repeat |
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| Wrong **state** meaning | Redefine `dp[i]` in one English sentence |
+| Bad **recurrence** | Trace small example on paper |
+| No **base case** | Infinite recursion or zero table |
+| Return wrong cell | LCS answer is `dp[m][n]`, not swapped indices |
+| **O(n²)** space when **O(1)** possible | Roll array for 1D |
+
+---
+
+## Pattern recognition
+
+Signals: **count ways**, **min/max cost**, **can you reach / achieve sum**, **two strings / grids**, **repeated recursion tree**, **pick or skip** each item once.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Fibonacci, climbing stairs, house robber, min cost climbing stairs |
+| **Medium** | Coin change, LIS, partition equal subset sum, decode ways, unique paths |
+| **Hard** | Edit distance, burst balloons, regex matching DP, matrix chain, palindrome partitioning II |
+
+---
+
+## Complexity cheat sheet
+
+| Type | Typical time | Notes |
+| ---- | ------------ | ----- |
+| 1D DP | **O(n)** | Often **O(1)** space |
+| 2D DP | **O(n × m)** | Often **O(n)** space with rolling row |
+| 0/1 knapsack | **O(n × W)** | **W** = capacity |
+| Bitmask DP | **O(2ⁿ × n)** | Small **n** only |
+
+---
+
+## Diagrams (Mermaid)
+
+**Overlapping subproblems (Fibonacci):**
+
+<Mermaid chart={`flowchart TB
+  F5["fib(5)"]
+  F4["fib(4)"]
+  F3a["fib(3)"]
+  F3b["fib(3) duplicate"]
+  F5 --> F4
+  F5 --> F3a
+  F4 --> F3b
+  note1["DP stores fib(3) once"]
+`} />
+
+**Top-down vs bottom-up:**
+
+<Mermaid chart={`flowchart LR
+  TD["memoization: top-down + cache"]
+  BU["tabulation: fill table from base"]
+  TD --- BU
+`} />
+
+**0/1 knapsack decision at item i:**
+
+<Mermaid chart={`flowchart TD
+  S["state dp[i][w]"]
+  SK["skip → dp[i-1][w]"]
+  TK["take → value[i] + dp[i-1][w-weight[i]]"]
+  S --> SK
+  S --> TK
+  M["dp[i][w] = max(skip, take)"]
+  SK --> M
+  TK --> M
+`} />
+
+---
+
+## Summary
+
+- **DP** = optimal substructure + overlapping subproblems + stored results.  
+- **Define state and recurrence** before writing loops.  
+- **Memoization** vs **tabulation** is implementation style; same math.
+
+### Key takeaways
+
+- If recursion tree **repeats** nodes → consider DP.  
+- **1D** problems often compress to **O(1)** space.  
+- **Knapsack** is **O(n × W)** — know pseudo-polynomial.  
+- **LCS / edit distance** = classic **2D** tables.
+
+### Recommended next topic
+
+**Coin change** and **longest increasing subsequence**, or **0/1 knapsack** implementation drill.
+
+### Ten practice prompts
+
+1. Fibonacci (memo + tab + O(1) space). (easy)  
+2. Climbing stairs. (easy)  
+3. House robber I and II. (medium)  
+4. Coin change (min coins). (medium)  
+5. Partition equal subset sum (0/1 knapsack). (medium)  
+6. Longest increasing subsequence. (medium)  
+7. Unique paths I and II. (medium)  
+8. Edit distance. (hard)  
+9. 0/1 knapsack full table. (medium)  
+10. Decode ways. (medium)
+
+### Revision notes
+
+- State first, code second.  
+- Base cases: `dp[0][*]`, `dp[*][0]`, empty string, zero capacity.  
+- Rolling array: only keep previous row for 2D knapsack/LCS.
+
+### Interviewer expectations
+
+- State recurrence in words.  
+- Time **and** space complexity.  
+- One small worked example on the table.
+
+### Advanced insight
+
+Do not memorize 50 templates—recognize **state shape** (index, index pair, capacity, mask). Same shape ⇒ same transition pattern family.

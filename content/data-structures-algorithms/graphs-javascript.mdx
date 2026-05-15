@@ -1,0 +1,385 @@
+---
+title: Graphs in JavaScript
+category: Data Structures & Algorithms
+description: Vertices and edges, adjacency list vs matrix, DFS and BFS, cycles, DAGs, shortest paths, and how graphs model real networks in JS.
+---
+
+## Introduction
+
+### What is a graph?
+
+A **graph** **G = (V, E)** consists of **vertices** (nodes) **V** and **edges** **E** that connect them. Graphs model **relationships**: friends, roads, dependencies, services.
+
+Unlike **trees**:
+
+- No single root required  
+- **Cycles** allowed  
+- Any vertex can connect to any other (subject to edge rules)
+
+```
+    A ----- B
+   / \       \
+  C---D------E
+```
+
+### Beginner model
+
+**Maps**, **social networks**, **flight routes**, and **microservice calls** are all graphs: **places** or **services** are nodes; **roads** or **API calls** are edges.
+
+---
+
+## Core terminology
+
+| Term | Meaning |
+| ---- | ------- |
+| **Vertex / node** | Entity |
+| **Edge** | Connection between two vertices |
+| **Directed** | Edge has direction **u → v** |
+| **Undirected** | Edge works both ways (often stored as two directed edges) |
+| **Weighted** | Edge has cost (distance, time, latency) |
+| **Degree** | Number of edges incident to a vertex |
+| **Path** | Sequence of vertices connected by edges |
+| **Cycle** | Path that starts and ends at the same vertex |
+| **DAG** | **Directed acyclic graph** — no cycles; used for task order |
+
+---
+
+## Why graphs exist
+
+Linear structures cannot express arbitrary **networks**. Graphs support:
+
+- **Connectivity** (reachable? connected components?)  
+- **Shortest paths** (routing, latency)  
+- **Ordering** (topological sort on DAGs)  
+- **Flows** and **matching** (advanced)
+
+---
+
+## Types of graphs
+
+| Type | Description |
+| ---- | ----------- |
+| **Undirected** | `A — B` both ways |
+| **Directed** | `A → B` one way |
+| **Weighted** | Edge has numeric weight |
+| **Cyclic** | At least one cycle |
+| **Acyclic** | No cycles (trees are acyclic; DAGs are directed acyclic) |
+
+---
+
+## Graph representations
+
+### Adjacency matrix
+
+`matrix[i][j] = 1` (or weight) if edge **i → j** exists.
+
+```js
+// Vertices 0,1,2 — undirected example as symmetric matrix
+const matrix = [
+  [0, 1, 1],
+  [1, 0, 0],
+  [1, 0, 0],
+];
+```
+
+| Operation | Time | Space |
+| --------- | ---- | ----- |
+| Add / check edge | **O(1)** | **O(V²)** |
+
+Best when graph is **dense** (many edges). **Sparse** graphs waste memory.
+
+### Adjacency list (industry default)
+
+Each vertex maps to a list of neighbors.
+
+```js
+const graph = {
+  A: ['B', 'C'],
+  B: ['A', 'D'],
+  C: ['A', 'D'],
+  D: ['B', 'C', 'E'],
+  E: ['D'],
+};
+```
+
+| Operation | Time | Space |
+| --------- | ---- | ----- |
+| Add edge (append neighbor) | **O(1)** amortized | **O(V + E)** |
+
+**Sparse** real networks (social, web, services) almost always use **lists**.
+
+### Building a directed weighted list
+
+```js
+function buildGraph(edges) {
+  const graph = {};
+  for (const [u, v, w = 1] of edges) {
+    if (!graph[u]) graph[u] = [];
+    graph[u].push({ node: v, weight: w });
+  }
+  return graph;
+}
+```
+
+For **undirected** graphs, add both directions unless the problem says otherwise.
+
+---
+
+## DFS — depth-first search
+
+Explore as **deep** as possible before backtracking. Use **recursion** or an **explicit stack**.
+
+```js
+function dfs(graph, start, visited = new Set()) {
+  if (visited.has(start)) return;
+
+  visited.add(start);
+  console.log(start);
+
+  for (const neighbor of graph[start] ?? []) {
+    const next = typeof neighbor === 'object' ? neighbor.node : neighbor;
+    dfs(graph, next, visited);
+  }
+}
+```
+
+**Time:** **O(V + E)** — each vertex and edge touched once with a `visited` set.  
+**Space:** **O(V)** for `visited` + **O(V)** recursion stack in worst case.
+
+**Uses:** detect cycles (with colors), count islands, path existence, connected components.
+
+---
+
+## BFS — breadth-first search
+
+Explore **level by level**. Use a **queue**.
+
+```js
+function bfs(graph, start) {
+  const visited = new Set([start]);
+  const queue = [start];
+  let head = 0;
+
+  while (head < queue.length) {
+    const node = queue[head++];
+
+    console.log(node);
+
+    for (const neighbor of graph[node] ?? []) {
+      const next = typeof neighbor === 'object' ? neighbor.node : neighbor;
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+}
+```
+
+**Why mark `visited` on enqueue?** Prevents duplicate queue entries.  
+**Why not `shift()`?** **O(n)** per call in JS arrays—use a **head index**.
+
+**Time:** **O(V + E)**. **Space:** **O(V)** queue + visited.
+
+**Unweighted shortest path:** BFS from `start` gives **minimum number of edges** to each reachable node (store `parent` or `distance` while traversing).
+
+---
+
+## DFS vs BFS
+
+| | **DFS** | **BFS** |
+| --- | ------- | ------- |
+| Structure | Stack / recursion | Queue |
+| Shortest path (unweighted) | No guarantee | **Yes** |
+| Memory | Often lower queue width | Can be wide at last level |
+| Typical use | Exhaust paths, cycles, components | Shortest steps, level order |
+
+---
+
+## Cycle detection (overview)
+
+- **Undirected:** DFS; if you see a neighbor **already visited** and it is **not** your parent → cycle.  
+- **Directed:** DFS with **3 colors** (unvisited / in-stack / done) or track **in-degree** for Kahn’s topo sort.
+
+Used in: dependency validation, deadlock detection, “can we finish all courses?”
+
+---
+
+## Topological sort (DAG)
+
+Linear ordering of vertices so every edge **u → v** has **u** before **v**.
+
+**Kahn (BFS):** repeatedly remove nodes with **in-degree 0**.  
+**DFS:** post-order finish times, reverse.
+
+Example pipeline: install deps → compile → test → deploy.
+
+---
+
+## Shortest path algorithms (roadmap)
+
+| Algorithm | When |
+| --------- | ---- |
+| **BFS** | Unweighted (or all weights equal) |
+| **Dijkstra** | Non-negative weights; **min-heap** on distance |
+| **Bellman–Ford** | Negative edges allowed (no negative cycles) |
+| **Floyd–Warshall** | All-pairs, **O(V³)**, small **V** |
+
+**Dijkstra** powers many map routers; **BFS** is enough for grid “number of steps” problems.
+
+---
+
+## Minimum spanning tree (MST)
+
+Connect all vertices with **minimum total edge weight** (undirected, connected).
+
+| Algorithm | Idea |
+| --------- | ---- |
+| **Prim’s** | Grow tree from a start node with min-heap |
+| **Kruskal’s** | Sort edges; **union–find** to avoid cycles |
+
+---
+
+## Sparse vs dense
+
+| | **Sparse** (E ≈ V) | **Dense** (E ≈ V²) |
+| --- | ------------------ | ------------------- |
+| Representation | **Adjacency list** | Matrix can be OK |
+| Examples | Social graphs, road networks | Small complete graphs |
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| No **`visited`** | Infinite loops on cycles |
+| **`shift()` in BFS** | Use **head index** |
+| Matrix for huge sparse graph | **O(V²)** memory blowup |
+| BFS when you need weighted shortest path | Use **Dijkstra** |
+| Forgetting directed vs undirected | Add reverse edge if needed |
+
+---
+
+## Pattern recognition
+
+Signals: **connected components**, **islands**, **shortest path**, **can reach**, **dependencies / course schedule**, **rotting oranges** (multi-source BFS), **word ladder**, **network delay**.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Path exists, number of islands, clone graph, flood fill |
+| **Medium** | Course schedule, rotting oranges, word ladder, network delay time, Pacific Atlantic |
+| **Hard** | Alien dictionary, critical connections, reconstruct itinerary, visiting all nodes |
+
+---
+
+## Complexity cheat sheet
+
+| Algorithm | Time |
+| --------- | ---- |
+| DFS / BFS | **O(V + E)** |
+| Dijkstra (binary heap) | **O((V + E) log V)** |
+| Bellman–Ford | **O(V × E)** |
+| Floyd–Warshall | **O(V³)** |
+| Kruskal MST | **O(E log E)** |
+
+---
+
+## Problem-solving framework
+
+1. What are **nodes** and **edges**? Directed? Weighted?  
+2. Build **adjacency list** (most interviews).  
+3. Need **levels / shortest steps**? → **BFS**. Need **all paths / deep structure**? → **DFS**.  
+4. DAG + order? → **Topological sort**. Non-negative weights? → **Dijkstra**.
+
+---
+
+## Recommended learning order
+
+1. DFS / BFS + `visited`  
+2. Cycle detection + topological sort  
+3. Union–find (components, Kruskal)  
+4. Dijkstra + heap  
+5. Advanced (Bellman–Ford, Floyd–Warshall, MST)
+
+---
+
+## Diagrams (Mermaid)
+
+**Undirected sample:**
+
+<Mermaid chart={`flowchart LR
+  A --- B
+  A --- C
+  C --- D
+  B --- D
+  D --- E
+`} />
+
+**BFS layers from A:**
+
+<Mermaid chart={`flowchart TB
+  L0["level 0: A"]
+  L1["level 1: B, C"]
+  L2["level 2: D"]
+  L3["level 3: E"]
+  L0 --> L1 --> L2 --> L3
+`} />
+
+**DAG topological idea:**
+
+<Mermaid chart={`flowchart LR
+  deps["install deps"] --> build["compile"]
+  build --> test["test"]
+  test --> deploy["deploy"]
+`} />
+
+---
+
+## Summary
+
+- Graphs model **arbitrary relationships**; **adjacency lists** are the default in practice.  
+- **DFS** and **BFS** are **O(V + E)** with proper `visited` handling.  
+- **BFS** = unweighted shortest paths; **Dijkstra** = non-negative weights.
+
+### Key takeaways
+
+- Always **`visited`** (or in-degree / color) on cyclic graphs.  
+- **BFS in JS:** avoid **`queue.shift()`** in loops.  
+- Many “grid” problems are **graphs** (cells = nodes, 4-direction = edges).
+
+### Recommended next topic
+
+**BFS** and **DFS** deep dives, then **Dijkstra** or **union–find**.
+
+### Ten practice prompts
+
+1. Number of islands (DFS/BFS on grid). (medium)  
+2. Clone graph. (medium)  
+3. Course schedule (topo / cycle). (medium)  
+4. Rotting oranges (multi-source BFS). (medium)  
+5. Word ladder. (hard)  
+6. Network delay time (Dijkstra). (medium)  
+7. Pacific Atlantic water flow. (medium)  
+8. Number of connected components (DFS or UF). (medium)  
+9. Cheapest flights within K stops (Bellman–Ford variant). (medium)  
+10. Min cost to connect all points (MST). (medium)
+
+### Revision notes
+
+- **V** vertices, **E** edges → **O(V + E)** traversals.  
+- Undirected edge **u—v** → add **u→v** and **v→u** unless directed.  
+- Multi-source BFS: enqueue **all** sources first.
+
+### Interviewer expectations
+
+- Draw graph, list adjacency list, pick DFS/BFS, state complexity.  
+- For shortest path, state **unweighted vs weighted** before coding.
+
+### Advanced insight
+
+Large production graphs are **sharded** and **compressed** (Neo4j, Pregel-style systems); interview adjacency lists teach the same **local neighbor** abstraction.

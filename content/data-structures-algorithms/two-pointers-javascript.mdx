@@ -1,0 +1,469 @@
+---
+title: Two Pointers in JavaScript
+category: Data Structures & Algorithms
+description: Opposite-direction and same-direction pointers, fast/slow on linked lists, pair sums on sorted arrays, container water, trapping rain, and when to prefer hash maps.
+---
+
+## Introduction
+
+### What is the two-pointer technique?
+
+**Two pointers** use **two indices** moving through an array, string, or linked structure—often from **opposite ends** or in **parallel**—to cut nested loops and reach **O(n)** where brute force is **O(n²)**.
+
+### Beginner model
+
+Find a pair in a **sorted** array that sums to a target. Instead of every `(i, j)`, put **left** at the start and **right** at the end. If the sum is too small, move **left** right; if too large, move **right** left.
+
+### Core idea
+
+| Pointer | Typical role |
+| ------- | -------------- |
+| **Left** | Start, slow walker, or window start |
+| **Right** | End, fast walker, or window end |
+
+```
+[1, 2, 3, 4, 6, 8, 9]
+  L                 R
+```
+
+---
+
+## Why two pointers exist
+
+Brute force repeats comparisons. When order or a **monotone** invariant holds (sorted values, increasing window sum with only non-negative adds, cycle closure), you can **skip** regions that cannot improve the answer.
+
+---
+
+## Common patterns
+
+| Pattern | Direction | Examples |
+| ------- | --------- | -------- |
+| **Opposite** | `left` ↑, `right` ↓ | Pair sum, palindrome, container water |
+| **Same direction** | Both → (window) | Remove duplicates, sliding window |
+| **Fast & slow** | Different speeds | Cycle, middle node |
+| **Merge / partition** | Two sequences or regions | Merge sorted arrays, Dutch flag |
+
+For **sliding window** depth (fixed/dynamic windows, frequency maps), see [Sliding Window in JavaScript](/data-structures-algorithms/sliding-window-javascript).
+
+---
+
+## Opposite-direction pointers
+
+### Pair sum in sorted array
+
+**Input:** `[1, 2, 3, 4, 6]`, `target = 6` → `[2, 4]`.
+
+**Brute force — O(n²):**
+
+```js
+function pairSumBrute(arr, target) {
+  for (let i = 0; i < arr.length; i++) {
+    for (let j = i + 1; j < arr.length; j++) {
+      if (arr[i] + arr[j] === target) {
+        return [arr[i], arr[j]];
+      }
+    }
+  }
+  return [];
+}
+```
+
+**Two pointers — O(n) time, O(1) space:**
+
+```js
+function pairSum(arr, target) {
+  let left = 0;
+  let right = arr.length - 1;
+
+  while (left < right) {
+    const sum = arr[left] + arr[right];
+
+    if (sum === target) {
+      return [arr[left], arr[right]];
+    }
+    if (sum < target) {
+      left++;
+    } else {
+      right--;
+    }
+  }
+
+  return [];
+}
+```
+
+**Why it works:** if `arr[left] + arr[right] < target`, every partner for `arr[left]` with index `< right` is also too small—so **left** must increase. Symmetrically for a sum that is too large.
+
+**Requires:** array **sorted** (or sort first in **O(n log n)**). Unsorted **two sum** → hash map in **O(n)**.
+
+### Two Sum II (sorted)
+
+Same template; return **indices** (1-based in LeetCode) instead of values.
+
+---
+
+## Valid palindrome (string)
+
+Opposite pointers on cleaned characters:
+
+```js
+function isPalindrome(s) {
+  const t = s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  let left = 0;
+  let right = t.length - 1;
+
+  while (left < right) {
+    if (t[left] !== t[right]) return false;
+    left++;
+    right--;
+  }
+  return true;
+}
+```
+
+**Time:** **O(n)**. **Space:** **O(n)** for cleaned string, or **O(1)** with in-place skip on indices.
+
+---
+
+## Same-direction pointers
+
+### Remove duplicates from sorted array (in-place)
+
+`left` = last unique position; `right` scans ahead.
+
+```js
+function removeDuplicates(nums) {
+  if (nums.length === 0) return 0;
+
+  let left = 0;
+
+  for (let right = 1; right < nums.length; right++) {
+    if (nums[left] !== nums[right]) {
+      left++;
+      nums[left] = nums[right];
+    }
+  }
+
+  return left + 1;
+}
+```
+
+Return **length** of unique prefix; values live in `nums[0..left]`.
+
+### Sliding window (same direction)
+
+**left** and **right** both move forward; expand with **right**, shrink with **left** while invalid.
+
+```js
+function longestSubarraySumAtMostK(nums, k) {
+  let left = 0;
+  let sum = 0;
+  let maxLen = 0;
+
+  for (let right = 0; right < nums.length; right++) {
+    sum += nums[right];
+
+    while (sum > k) {
+      sum -= nums[left];
+      left++;
+    }
+
+    maxLen = Math.max(maxLen, right - left + 1);
+  }
+
+  return maxLen;
+}
+```
+
+**Note:** this “shrink while sum too big” trick assumes adding to the window **increases** sum and removing from the left **decreases** it (e.g. **non-negative** numbers). With negatives, use other tools (prefix sum + hash, DP).
+
+---
+
+## Fast and slow pointers
+
+Used on **linked lists** and implicit sequences (happy number).
+
+### Cycle detection (Floyd)
+
+```js
+function hasCycle(head) {
+  let slow = head;
+  let fast = head;
+
+  while (fast && fast.next) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow === fast) return true;
+  }
+
+  return false;
+}
+```
+
+**Slow:** 1 step. **Fast:** 2 steps. Inside a cycle they meet.
+
+### Middle of linked list
+
+When `fast` reaches the end, `slow` is at the middle (for even length, define which “middle” you need).
+
+---
+
+## Container with most water
+
+Heights `[1,8,6,2,5,4,8,3,7]` — max area between two lines.
+
+```js
+function maxArea(height) {
+  let left = 0;
+  let right = height.length - 1;
+  let best = 0;
+
+  while (left < right) {
+    const w = right - left;
+    const h = Math.min(height[left], height[right]);
+    best = Math.max(best, h * w);
+
+    if (height[left] < height[right]) {
+      left++;
+    } else {
+      right--;
+    }
+  }
+
+  return best;
+}
+```
+
+**Insight:** area is limited by the **shorter** side. Moving the **taller** pointer inward cannot increase height (width only shrinks), so move the **shorter** side.
+
+**Time:** **O(n)**. **Space:** **O(1)**.
+
+---
+
+## Trapping rain water
+
+Opposite pointers with running maxes:
+
+```js
+function trap(height) {
+  let left = 0;
+  let right = height.length - 1;
+  let leftMax = 0;
+  let rightMax = 0;
+  let water = 0;
+
+  while (left < right) {
+    if (height[left] < height[right]) {
+      leftMax = Math.max(leftMax, height[left]);
+      water += leftMax - height[left];
+      left++;
+    } else {
+      rightMax = Math.max(rightMax, height[right]);
+      water += rightMax - height[right];
+      right--;
+    }
+  }
+
+  return water;
+}
+```
+
+Process the **shorter** side: water at that index is bounded by the max on that side.
+
+---
+
+## Merge two sorted arrays
+
+Classic **two-pointer merge** (also used in merge sort’s combine step):
+
+```js
+function mergeSorted(a, b) {
+  const out = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < a.length && j < b.length) {
+    if (a[i] <= b[j]) out.push(a[i++]);
+    else out.push(b[j++]);
+  }
+
+  while (i < a.length) out.push(a[i++]);
+  while (j < b.length) out.push(b[j++]);
+
+  return out;
+}
+```
+
+**Time:** **O(n + m)**. **Space:** **O(n + m)** for output.
+
+---
+
+## 3Sum (nested two pointers)
+
+Sort the array. Fix index `i`, then run **opposite** pointers on `i+1 .. n-1` for `target = -nums[i]`. Skip duplicates at each level.
+
+**Time:** **O(n²)** after sort — still better than **O(n³)** triple loops.
+
+---
+
+## Two pointers vs hash map
+
+| | **Two pointers** | **Hash map** |
+| --- | ---------------- | ------------ |
+| **Extra space** | **O(1)** typical | **O(n)** |
+| **Needs sort** | Often yes | No |
+| **Best for** | Sorted pairs, in-place, palindrome | Unsorted lookup, counts |
+| **Time** | **O(n)** after sort | **O(n)** |
+
+**Two Sum (unsorted):** `Map` for complement. **Two Sum II (sorted):** two pointers.
+
+---
+
+## Real-world applications
+
+| Domain | Use |
+| ------ | --- |
+| **Databases** | Merge join on sorted keys |
+| **Streams** | Windowed metrics (with sliding window) |
+| **Logs / intervals** | Merge overlapping ranges |
+| **NLP** | Palindrome / symmetric checks, aligned scans |
+
+---
+
+## Common mistakes
+
+| Mistake | Consequence |
+| ------- | ----------- |
+| Opposite pointers on **unsorted** data without sort | Wrong pair |
+| Wrong move rule (`sum < target` but move `right`) | Missed answer |
+| `while (left <= right)` when you need `left < right` | Off-by-one |
+| Sliding window on **negative** numbers with sum-only shrink | Incorrect window |
+| Fast/slow without `fast.next` null check | Runtime error |
+
+---
+
+## Problem-solving framework
+
+| Step | Question |
+| ---- | -------- |
+| 1 | Is data **sorted** or can we sort? Is there a **monotone** invariant? |
+| 2 | **Opposite** (pair, palindrome) or **same direction** (window, dedup)? |
+| 3 | When does **left** move? When does **right** move? |
+| 4 | Can we avoid **O(n)** extra space with in-place writes? |
+
+---
+
+## Pattern recognition
+
+Signals: **pair sum**, **sorted**, **palindrome**, **in-place** overwrite, **contiguous** subarray with expand/shrink, **linked list** cycle/middle, **merge** sorted sequences, **max area** between bounds.
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Two Sum II, valid palindrome, remove duplicates, merge sorted array, squares of sorted array |
+| **Medium** | 3Sum, container water, longest substring without repeating, minimum size subarray sum |
+| **Hard** | Trapping rain water, minimum window substring, sliding window maximum, subarrays with K distinct |
+
+---
+
+## Complexity cheat sheet
+
+| Pattern | Time | Extra space |
+| ------- | ---- | ----------- |
+| Opposite on sorted array | **O(n)** | **O(1)** |
+| Sort + opposite | **O(n log n)** | **O(1)** or **O(n)** |
+| Same-direction scan | **O(n)** | **O(1)** |
+| Fast / slow | **O(n)** | **O(1)** |
+| 3Sum (sort + 2 pointers) | **O(n²)** | **O(1)** aside from sort |
+
+---
+
+## Diagrams (Mermaid)
+
+**Opposite pointers on sorted pair sum:**
+
+<Mermaid chart={`flowchart LR
+  A["left at start"]
+  B["right at end"]
+  C{"sum vs target"}
+  D["left++ if too small"]
+  E["right-- if too large"]
+  F["found pair"]
+  A --> C
+  B --> C
+  C -->|less| D
+  C -->|greater| E
+  C -->|equal| F
+`} />
+
+**Same-direction window:**
+
+<Mermaid chart={`flowchart LR
+  R["right expands window"]
+  S{"valid?"}
+  L["left shrinks until valid"]
+  R --> S
+  S -->|no| L
+  S -->|yes| R
+`} />
+
+**Fast and slow in a cycle:**
+
+<Mermaid chart={`flowchart TD
+  S["slow: 1 step"]
+  F["fast: 2 steps"]
+  M["meet inside cycle"]
+  S --> F
+  F --> M
+`} />
+
+---
+
+## Summary
+
+- **Two pointers** replace many **O(n²)** scans with a single **O(n)** pass when order or monotonicity guides moves.  
+- **Opposite** for sorted pairs and palindromes; **same direction** for dedup and windows; **fast/slow** for cycles.  
+- Know when **hash map** wins (unsorted, frequency counts).
+
+### Key takeaways
+
+- Sort first when the problem allows **O(n log n)** + **O(n)** scan.  
+- Always state **why** a pointer move cannot discard the answer.  
+- **Container water** and **trap rain** are classic opposite-pointer proofs.  
+- **Sliding window** is the same-direction family—study it as a dedicated pattern.
+
+### Recommended next topic
+
+[Sliding Window in JavaScript](/data-structures-algorithms/sliding-window-javascript) or **3Sum** with duplicate skipping.
+
+### Ten practice prompts
+
+1. Two Sum II (sorted, two pointers). (easy)  
+2. Valid palindrome. (easy)  
+3. Remove duplicates from sorted array. (easy)  
+4. Merge two sorted lists / arrays. (easy)  
+5. Squares of a sorted array (opposite from ends). (easy)  
+6. 3Sum. (medium)  
+7. Container with most water. (medium)  
+8. Minimum size subarray sum ≥ target. (medium)  
+9. Trapping rain water. (hard)  
+10. Linked list cycle + find cycle start. (medium / hard)
+
+### Revision notes
+
+- Opposite: `while (left < right)`.  
+- Dedup in 3Sum: skip same `nums[i]` after processing.  
+- Window: `right - left + 1` is length.
+
+### Interviewer expectations
+
+- State sorted requirement or sort cost.  
+- Prove one pointer move is safe (one sentence).  
+- Time and space complexity.
+
+### Advanced insight
+
+**Minimum window substring** and **K distinct** often need **same-direction** pointers plus a **frequency map**—still **O(n)** amortized, but the invariant is on counts, not sum alone.

@@ -1,0 +1,373 @@
+---
+title: Backtracking in JavaScript
+category: Data Structures & Algorithms
+description: Choose-explore-undo pattern, subsets and permutations, pruning, grid search, and how backtracking differs from DFS and dynamic programming.
+---
+
+## Introduction
+
+### What is backtracking?
+
+**Backtracking** explores a **decision tree** with **depth-first** search. At each step you **choose**, **recurse**, and if the path fails you **undo** the choice and try the next option.
+
+```
+Choose → Explore → Undo (backtrack)
+```
+
+Invalid branches are **pruned** early so you do not waste time on dead ends.
+
+### Beginner model
+
+**Maze solving:** walk forward; at a dead end, **return** to the last junction and try another branch. In code, **undo** usually means `path.pop()`, unmark a cell, or restore a variable.
+
+### Core idea
+
+Backtracking is **DFS on choices** plus **state restoration**. Each recursive level picks one valid option; when you return, the parent tries the next sibling.
+
+---
+
+## Why backtracking exists
+
+Problems that need:
+
+- **All** subsets, permutations, or combinations  
+- **Constraint satisfaction** (N-Queens, Sudoku)  
+- **Path** search on grids with constraints  
+
+Pure brute force enumerates everything; backtracking **cuts** branches that already violate rules.
+
+---
+
+## Real-world applications
+
+| Domain | Examples |
+| ------ | -------- |
+| **Puzzles** | Sudoku, N-Queens, crosswords |
+| **Games** | Move generation, puzzle solvers |
+| **Scheduling** | Timetables with constraints (often with pruning) |
+| **CSP / AI** | Constraint satisfaction problems |
+
+---
+
+## Core characteristics
+
+| Property | Meaning |
+| -------- | ------- |
+| **Recursive** | Natural fit for decision trees |
+| **DFS order** | Go deep before trying siblings |
+| **Undo** | Reverse mutations after recursive call |
+| **Pruning** | Skip choices that cannot lead to a solution |
+
+---
+
+## Generic template
+
+```js
+function backtrack(path, choices, result) {
+  if (isSolution(path)) {
+    result.push([...path]); // copy if storing paths
+    return;
+  }
+
+  for (const choice of choices) {
+    if (!isValid(choice, path)) continue;
+
+    path.push(choice);           // choose
+    backtrack(path, choices, result); // explore
+    path.pop();                  // undo ← backtrack
+  }
+}
+```
+
+The **`path.pop()`** (or unmark / revert) line is what separates backtracking from plain DFS that only records visits.
+
+---
+
+## Subsets (power set)
+
+Generate all subsets of `nums`.
+
+```js
+function subsets(nums) {
+  const result = [];
+
+  function dfs(start, path) {
+    result.push([...path]);
+
+    for (let i = start; i < nums.length; i++) {
+      path.push(nums[i]);
+      dfs(i + 1, path);
+      path.pop();
+    }
+  }
+
+  dfs(0, []);
+  return result;
+}
+```
+
+`[1, 2]` → `[]`, `[1]`, `[1,2]`, `[2]`.
+
+**Time:** **O(n × 2ⁿ)** — **2ⁿ** subsets, each copied up to length **n**.
+
+---
+
+## Permutations
+
+All orderings of `nums` (no duplicates in input for this version).
+
+```js
+function permute(nums) {
+  const result = [];
+  const used = new Array(nums.length).fill(false);
+
+  function dfs(path) {
+    if (path.length === nums.length) {
+      result.push([...path]);
+      return;
+    }
+
+    for (let i = 0; i < nums.length; i++) {
+      if (used[i]) continue;
+
+      used[i] = true;
+      path.push(nums[i]);
+      dfs(path);
+      path.pop();
+      used[i] = false;
+    }
+  }
+
+  dfs([]);
+  return result;
+}
+```
+
+**Time:** **O(n × n!)**. Use a **`used`** array instead of `path.includes(num)` for **O(1)** membership checks.
+
+**With duplicate values:** sort first, skip `nums[i] === nums[i-1]` when `used[i-1]` is still false.
+
+---
+
+## N-Queens (concept)
+
+Place **N** queens on an **N×N** board so no two share a row, column, or diagonal.
+
+**Backtracking:** try a column for each row; if placement conflicts, skip; on failure after deeper calls, remove queen and try next column.
+
+**Pruning:** track occupied columns and diagonals with sets or bitmasks instead of scanning the whole board each time.
+
+---
+
+## Sudoku (concept)
+
+For each empty cell, try digits `1–9`; validate row, column, and 3×3 box; recurse; **undo** digit on failure. Heavy **pruning** when a digit is illegal immediately.
+
+---
+
+## Word search on a grid
+
+Search for `word` in a 2D board; each cell used at most once per path.
+
+```js
+function exist(board, word) {
+  const rows = board.length;
+  const cols = board[0].length;
+
+  function dfs(r, c, i) {
+    if (i === word.length) return true;
+
+    if (
+      r < 0 ||
+      c < 0 ||
+      r >= rows ||
+      c >= cols ||
+      board[r][c] !== word[i]
+    ) {
+      return false;
+    }
+
+    const temp = board[r][c];
+    board[r][c] = '#'; // mark visited (choose)
+
+    const found =
+      dfs(r + 1, c, i + 1) ||
+      dfs(r - 1, c, i + 1) ||
+      dfs(r, c + 1, i + 1) ||
+      dfs(r, c - 1, i + 1);
+
+    board[r][c] = temp; // undo
+
+    return found;
+  }
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (dfs(r, c, 0)) return true;
+    }
+  }
+
+  return false;
+}
+```
+
+**Mark → recurse → unmark** is backtracking on implicit graph edges (4 directions).
+
+---
+
+## Pruning
+
+Stop as soon as constraints fail (invalid Sudoku row, remaining queens impossible, path sum exceeds target). Pruning is what makes backtracking usable in interviews and solvers.
+
+---
+
+## Backtracking vs DFS vs DP
+
+| | **DFS (graph)** | **Backtracking** | **DP** |
+| --- | --------------- | ---------------- | ------ |
+| Goal | Reach / traverse | Enumerate **valid** configurations | Optimal value, count with overlap |
+| Undo state | Usually `visited` only | **Required** on backtrack | Table, no undo tree |
+| Repeated subproblems | Graph cycles handled | Often none (all paths distinct) | **Memoize** when subproblems repeat |
+| Typical complexity | **O(V + E)** | Exponential / factorial | Polynomial when applicable |
+
+Use **DP** when the same subproblem appears many times; use **backtracking** when you need **all** solutions or constraint search without overlapping optimal substructure.
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| No **undo** (`pop`, unmark) | Corrupts shared state |
+| Missing **base case** | Stack overflow |
+| Push reference without copy to `result` | All entries look identical |
+| No **pruning** | TLE on large **n** |
+| `path.includes` in permutations | Use **`used`** array |
+
+---
+
+## Best practices
+
+1. Draw the **recursion tree** for small input.  
+2. Keep **state** small (indices, bitmask, path).  
+3. **Prune** before recursing when possible.  
+4. Copy with `[...path]` when storing answers.
+
+---
+
+## Pattern recognition
+
+Signals: **all subsets/combinations/permutations**, **place N objects with rules**, **grid path with constraints**, **partition** into groups, **generate** valid strings (parentheses, IP).
+
+---
+
+## Interview anchors
+
+| Level | Examples |
+| ----- | -------- |
+| **Easy** | Subsets, permutations, combination sum, letter combinations, generate parentheses |
+| **Medium** | Word search, palindrome partitioning, restore IP, Sudoku, partition to k subsets |
+| **Hard** | N-Queens, expression add operators, word search II (trie + backtrack), remove invalid parentheses |
+
+---
+
+## Complexity cheat sheet
+
+| Problem | Typical time |
+| ------- | ------------ |
+| Subsets | **O(n × 2ⁿ)** |
+| Permutations | **O(n × n!)** |
+| Combinations (choose k) | **O(k × C(n,k))** |
+| N-Queens | Exponential in **n** |
+| Sudoku | Exponential (heavy pruning in practice) |
+
+---
+
+## Problem-solving framework
+
+1. What are **choices** at each step?  
+2. What **constraints** invalidate a choice?  
+3. Write **choose → recurse → undo**.  
+4. Add **pruning** checks before recurse.  
+5. Estimate **branching** — will it TLE?
+
+---
+
+## Diagrams (Mermaid)
+
+**Choose–explore–undo:**
+
+<Mermaid chart={`flowchart TD
+  C["choose: push / mark"]
+  E["recurse deeper"]
+  U["undo: pop / unmark"]
+  C --> E --> U
+  U --> N["try next sibling choice"]
+`} />
+
+**Subsets recursion sketch for [1,2]:**
+
+<Mermaid chart={`flowchart TB
+  R["[]"]
+  R --> A["[1]"]
+  A --> AB["[1,2]"]
+  R --> B["[2]"]
+`} />
+
+**Decision tree with prune:**
+
+<Mermaid chart={`flowchart TD
+  S["start"]
+  S --> A["choice A"]
+  S --> B["choice B"]
+  A --> OK["valid → deeper"]
+  A --> X["invalid → prune"]
+`} />
+
+---
+
+## Summary
+
+- Backtracking = **DFS on decisions** + **restore state** after each branch.  
+- **`path.pop()`** and **unmark cell** are the undo step.  
+- **Pruning** separates usable search from brute enumeration.
+
+### Key takeaways
+
+- Template: **choose → recurse → undo**.  
+- Store snapshots: **`result.push([...path])`**.  
+- Permutations: **`used`** array, not `includes`.  
+- Expect **exponential** or **factorial** time unless heavily pruned.
+
+### Recommended next topic
+
+**Combination sum** variants, **N-Queens** with diagonal sets, or **DP** when subproblems repeat.
+
+### Ten practice prompts
+
+1. Subsets and subsets II (duplicates). (medium)  
+2. Permutations and permutations II. (medium)  
+3. Combination sum I–III. (medium)  
+4. Generate parentheses. (medium)  
+5. Letter combinations of phone number. (medium)  
+6. Word search. (medium)  
+7. Palindrome partitioning. (medium)  
+8. N-Queens I and II. (hard)  
+9. Sudoku solver. (hard)  
+10. Restore IP addresses. (medium)
+
+### Revision notes
+
+- Every **mutation** needs matching **undo**.  
+- **Start index** in subsets/combinations avoids duplicate picks.  
+- Grid: **mark** with `#` or `visited`, restore after DFS.
+
+### Interviewer expectations
+
+- State **choices**, **constraints**, and **base case** aloud.  
+- Give **time** bound (often exponential).  
+- Mention **pruning** rule explicitly.
+
+### Advanced insight
+
+Industrial CSP solvers add **variable ordering**, **forward checking**, and **arc consistency**—backtracking plus stronger pruning than naive recursive templates.
