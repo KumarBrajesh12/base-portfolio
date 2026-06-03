@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
+import { config } from "@/lib/config";
 import { logger } from "@/lib/logger";
-
-const MONGODB_URI = process.env.MONGODB_URI;
 
 interface MongooseCache {
   conn: typeof mongoose | null;
@@ -23,10 +22,8 @@ function getCache(): MongooseCache {
  * Reuses a single Mongoose connection across hot reloads and serverless invocations.
  */
 export async function connectDB(): Promise<typeof mongoose> {
-  if (!MONGODB_URI) {
-    throw new Error(
-      "MONGODB_URI is not set. Add it to .env.local (see .env.example).",
-    );
+  if (!config.mongodbUri) {
+    throw new Error("MONGODB_URI is not set. Add it to .env.local (see .env.example).");
   }
 
   const cached = getCache();
@@ -36,7 +33,7 @@ export async function connectDB(): Promise<typeof mongoose> {
   }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI, {
+    cached.promise = mongoose.connect(config.mongodbUri, {
       bufferCommands: false,
     });
   }

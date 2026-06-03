@@ -1,8 +1,9 @@
 import pino from "pino";
+import { config } from "@/lib/config";
 
 const baseLogger = pino({
   name: "learning-base",
-  level: process.env.LOG_LEVEL ?? "info",
+  level: config.logLevel,
 });
 
 /** Structured logs via Pino. Avoid `name` in meta — it overrides the logger name. */

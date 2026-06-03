@@ -14,8 +14,10 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 MongoDB + Mongoose connection is configured for future API use.
 
-1. Run MongoDB locally (or use Atlas) and set `MONGODB_URI` in `.env.local` (see `.env.example`).
+1. Run MongoDB locally (or use Atlas) and set variables in `.env.local` (see `.env.example`).
    - If logs show `querySrv EREFUSED`, your DNS blocks SRV lookups — use the **standard** `mongodb://` URI (not `mongodb+srv://`) from Atlas or `.env.example`.
+
+Server env vars are in `src/lib/config.ts`. Import `config` from `@/lib/config`.
 
 ### Logs
 
