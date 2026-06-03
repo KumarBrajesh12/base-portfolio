@@ -2,19 +2,26 @@ This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
+cp .env.example .env.local   # set MONGODB_URI
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+## Database setup
+
+MongoDB + Mongoose connection is configured for future API use.
+
+1. Run MongoDB locally (or use Atlas) and set `MONGODB_URI` in `.env.local` (see `.env.example`).
+   - If logs show `querySrv EREFUSED`, your DNS blocks SRV lookups — use the **standard** `mongodb://` URI (not `mongodb+srv://`) from Atlas or `.env.example`.
+
+### Logs
+
+Logging uses [Pino](https://getpino.io/). Set `LOG_LEVEL=debug` in `.env.local` for more detail. On server start you should see `Backend runtime ready`. MongoDB logs only on connection errors until you call `connectDB` from an API route.
+
+Connection logic: `src/lib/db/connect.ts`. Import `connectDB` from `@/lib/db` in API routes before using Mongoose models.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
