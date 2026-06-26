@@ -8,6 +8,7 @@ import ArchitectureFlow from '@/components/mdx/ArchitectureFlow';
 import VisitTracker from '@/components/mdx/VisitTracker';
 import ShortcutPills from '@/components/ui/ShortcutPills';
 import ContentCard from '@/components/ui/ContentCard';
+import TopicReaderOverlay from '@/components/ui/TopicReaderOverlay';
 
 const slugify = (text: string) =>
   text.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
@@ -62,10 +63,11 @@ export default async function TopicPage({ params }: { params: { slug: string[] }
               <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-2">
                 {meta.title}
               </h1>
-              <div className="flex items-center gap-3 text-sm text-gray-400">
+              <div className="flex items-center justify-between gap-3 text-sm text-gray-400 flex-wrap">
                 <span className="bg-[#272727] px-2.5 py-1 rounded-md text-gray-300">
                   {meta.category}
                 </span>
+                <TopicReaderOverlay text={content} title={meta.title} category={meta.category} />
               </div>
             </header>
 

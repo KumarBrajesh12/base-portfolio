@@ -2,12 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Home, Cloud, Server, Database, Shield, Settings, PenLine, History, X, Menu, Search, Globe, Layers, Share2, Brain, Terminal } from 'lucide-react';
+import { Home, Cloud, Server, Database, Shield, Settings, PenLine, History, X, Menu, Search, Globe, Layers, Share2, Brain, Terminal, Volume2 } from 'lucide-react';
 
 const navItems = [
   { name: 'Home', href: '/', icon: Home },
   { name: 'Recent', href: '/recent', icon: History },
   { name: 'My Notes', href: '/my-notes', icon: PenLine },
+  { name: 'Audio Reader', href: '/audio-reader', icon: Volume2 },
   { name: 'Cheat Sheets', href: '/cheat-sheets', icon: Terminal },
   { name: 'Architecture', href: '/architecture', icon: Layers },
   { name: 'AI/ML', href: '/aiml', icon: Brain },
